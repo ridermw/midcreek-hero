@@ -117,7 +117,7 @@ func menu_model() -> Dictionary:
 			return model
 		model["prompt"] = hud.prompt_model()
 		model["slide_nearby"] = main.screen.slide_nearby() if main.screen.error_message.is_empty() else false
-		model["status"] = "%s | Health %d/5" % [hud.timer_label.text, health.segments]
+		model["status"] = "Explore" if main.screen.explore else "%s | Health %d/5" % [hud.timer_label.text, health.segments]
 		model["tasks"] = "\n".join(hud.task_lines())
 		model["carry"] = hud.carry_label.text
 	if model["screen"] == "level" and not get_tree().paused:
@@ -140,7 +140,7 @@ func menu_model() -> Dictionary:
 			model["controls"].append({"id": id, "kind": "slider", "text": last_label, "value": node.value, "min": node.min_value, "max": node.max_value, "step": node.step, "focused": node.has_focus(), "rect": _rect(node)})
 	if main.screen_name == "results":
 		labels.append("%d stars" % main.screen.stars)
-	if main.screen_name == "level_select":
+	if main.screen_name == "level_select" and not main.screen.explore:
 		for id: String in main.level_ids():
 			labels.append("Work order %s: %d stars" % [id, main.save.stars(id)])
 	model["summary"] = "\n".join(labels)

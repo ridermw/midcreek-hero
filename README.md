@@ -39,6 +39,19 @@ Settings also selects Keyboard, Gamepad, or Touch control graphics.
 This choice changes the displayed controls, not which input devices work.
 Without a saved choice, detected phones use Touch and other devices use Keyboard.
 
+### Explore
+
+On desktop, choose **Explore** below **Start** with the mouse or press Down
+and Enter, then scroll to a level. On a phone, turn to landscape, tap
+**Explore**, then tap a number from 01 to 15. The Explore label replaces the countdown.
+Use the usual movement controls. Hazards cannot hurt you, falls return you
+to the last checkpoint or start, and every exit is open without repairs.
+Each exit, including level 15, returns to Explore selection.
+
+Press Escape or tap Pause to restart or choose **Quit to level select**.
+Choose **Back** there to return to the title. **Start** remains the default
+campaign. Explore never records results or unlocks campaign levels.
+
 Open How to Play from the title screen for graphical controls and animated
 examples of the five original and six expansion work order types. During a level, press Escape and open
 How to Play from the pause menu. Back returns to the pause menu without

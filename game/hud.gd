@@ -77,6 +77,13 @@ func _ready() -> void:
 	add_child(message_label)
 
 
+func show_explore() -> void:
+	segments[0].get_parent().hide()
+	$Panel.size = Vector2(100, 36)
+	timer_label.position = Vector2(16, 14)
+	timer_label.text = "Explore"
+
+
 func bind(health: Health, timer: SlaTimer, tasks: TaskSystem) -> void:
 	_timer = timer
 	_tasks = tasks

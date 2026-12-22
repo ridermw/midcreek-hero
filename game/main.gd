@@ -30,6 +30,7 @@ var screen_name: String = ""
 var current_level_id: String = ""
 var pause_menu: CanvasLayer
 var _pause_first: Button
+var _restart: Button
 var error_message: String = ""
 var audio: AudioDirector
 var last_sfx: String = ""
@@ -276,6 +277,8 @@ func go_to(target: String, data: Dictionary = {}) -> void:
 		var level := LEVEL_SCENE.instantiate()
 		level.level_path = _level_files[current_level_id]
 		level.character = save.character
+		level.explore = data.get("explore", false)
+		_restart.text = "Restart level" if level.explore else "Restart work order"
 		level.process_mode = Node.PROCESS_MODE_PAUSABLE
 		level.mobile_input = mobile.input
 		level.finished.connect(_on_level_finished)
@@ -285,6 +288,8 @@ func go_to(target: String, data: Dictionary = {}) -> void:
 		var control := Control.new()
 		control.set_script(SCREENS[target])
 		screen = control
+		if target == "level_select":
+			screen.explore = data.get("explore", false)
 	add_child(screen)
 	move_child(screen, 0)
 	if target == "results":
@@ -309,9 +314,9 @@ func choose_character(character: String) -> void:
 	go_to("level_select")
 
 
-func start_level(level_id: String) -> void:
+func start_level(level_id: String, explore := false) -> void:
 	current_level_id = level_id
-	go_to("level")
+	go_to("level", {"explore": explore})
 
 
 func toggle_pause() -> void:
@@ -397,6 +402,9 @@ func _discard_help() -> void:
 
 
 func _on_level_finished(result: Dictionary) -> void:
+	if screen.explore:
+		go_to.call_deferred("level_select", {"explore": true})
+		return
 	if not smoke:
 		save.record(current_level_id, int(result["stars"]), float(result["elapsed"]), int(result["optional_done"]))
 		_persist()
@@ -450,8 +458,8 @@ func _build_pause_menu() -> void:
 	for entry: Array in [
 		["Resume", toggle_pause],
 		["How to Play", open_help],
-		["Restart work order", func() -> void: start_level(current_level_id)],
-		["Quit to level select", func() -> void: go_to("level_select")],
+		["Restart work order", func() -> void: start_level(current_level_id, screen.explore)],
+		["Quit to level select", func() -> void: go_to("level_select", {"explore": screen.explore})],
 	]:
 		var item := UiKit.button(entry[0], art)
 		item.pressed.connect(entry[1])
@@ -459,6 +467,7 @@ func _build_pause_menu() -> void:
 		box.add_child(item)
 		buttons.append(item)
 	_pause_first = buttons[0]
+	_restart = buttons[2]
 	for i: int in range(buttons.size()):
 		var current: Button = buttons[i]
 		current.focus_neighbor_top = current.get_path_to(buttons[(i - 1 + buttons.size()) % buttons.size()])
