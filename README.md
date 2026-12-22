@@ -46,7 +46,9 @@ and Enter, then scroll to a level. On a phone, turn to landscape, tap
 **Explore**, then tap a number from 01 to 15. The Explore label replaces the countdown.
 Use the usual movement controls. Hazards cannot hurt you, falls return you
 to the last checkpoint or start, and every exit is open without repairs.
-Each exit, including level 15, returns to Explore selection.
+Walk past an open door to keep exploring. At the door, press **W** or **Up**,
+drag the joystick up, or tap **Up** to return to Explore selection, including
+from level 15.
 
 Press Escape or tap Pause to restart or choose **Quit to level select**.
 Choose **Back** there to return to the title. **Start** remains the default

@@ -270,7 +270,9 @@ func step(delta: float) -> void:
 			_respawn()
 		_update_traversal(player.position)
 		camera.position = player.position
-		if entities["exit"].in_range(player.position):
+		var at_exit: bool = entities["exit"].in_range(player.position)
+		hud.set_prompt(ControlPrompt.make("move_up", "press", "exit", "Exit") if at_exit else ControlPrompt.make())
+		if at_exit and _action_pressed(&"move_up"):
 			completed = true
 			sound.emit("win")
 			finished.emit({})

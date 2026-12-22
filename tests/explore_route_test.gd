@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	await check_pump_station()
 	await check_snag()
 	await check_recovery()
 	await check_lift()
@@ -36,9 +37,16 @@ func run() -> void:
 				if step.hold.is_empty():
 					steps[i] = {"wait": step.seconds}
 		var runner := Runner.new(steps)
-		while not level.completed and not runner.failed and not runner.done():
+		while not level.completed and not runner.failed and not runner.done() and not level.entities.exit.in_range(level.player.position):
 			runner.apply(level, DT)
 			await physics_frame
+		level.use_action_override = false
+		level.player.use_override = false
+		await process_frame
+		check(not level.completed and level.hud.prompt.action == "move_up", file + ": arrival offers a choice.")
+		Input.action_press("move_up")
+		await process_frame
+		Input.action_release("move_up")
 		check(level.completed and not runner.failed and level.respawns == 0, file + ": movement reaches exit. " + runner.error_message)
 		check(level.tasks.completed_ids().is_empty() and level.health.hits_taken == 0 and level.timer.elapsed == 0, file + ": no work, hits or time.")
 		level.queue_free()
@@ -47,6 +55,25 @@ func run() -> void:
 	check(count == 15, "All 15 Explore routes ran.")
 	print("EXPLORE_ROUTE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func check_pump_station() -> void:
+	var level := LEVEL.instantiate()
+	level.explore = true
+	level.level_path = "res://levels/11-pump-station.level"
+	root.add_child(level)
+	Input.action_press("move_right")
+	var crossed := false
+	for frame in range(120):
+		await physics_frame
+		if level.entities.exit.in_range(level.player.position):
+			crossed = true
+		if level.completed or level.player.position.x >= 336:
+			break
+	Input.action_release("move_right")
+	check(crossed and not level.completed and level.player.on_ladder and level.hud.prompt.action == "", "Walk past the Pump Station exit to the first ladder.")
+	level.queue_free()
+	await process_frame
 
 
 func check_snag() -> void:
@@ -90,11 +117,17 @@ func check_recovery() -> void:
 	var spawn: Vector2 = level.checkpoints.spawn_position
 	check(level.checkpoints.index >= 0, "Reached a real checkpoint.")
 	level.player.position.y = level.level.height * 32 + 60
-	level.player.velocity.y = 500
-	for frame in range(4):
+	for frame in range(60):
 		await physics_frame
+		if level.respawns > 0:
+			break
 	check(level.respawns == 1 and level.player.position.distance_to(spawn) < 2, "Fall returns to checkpoint.")
 	check(not level.timer.running and level.entities.exit.open and not level.player.locked, "Recovery cannot restore work or a deadline.")
+	Input.action_press("move_right")
+	for frame in range(10):
+		await physics_frame
+	Input.action_release("move_right")
+	check(level.respawns == 1 and level.player.position.x > spawn.x, "Move after a single recovery.")
 	level.queue_free()
 	await process_frame
 
