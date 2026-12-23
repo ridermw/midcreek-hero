@@ -230,13 +230,24 @@ class AssetPipelineTest(unittest.TestCase):
                 with self.subTest(variant=variant, pair=(i + 1, i + 5)):
                     self.assertLess(deltas[i] * deltas[i + 4], 0, "Opposite phases exchange the lit near leg and darker far leg.")
 
-    def test_run_opposite_phases_exchange_leg_depth(self):
+    def test_run_legs_take_turns_landing(self):
+        # Positive: the lit near leg leads. Negative: the darker far leg leads.
         for variant in animation_assets.VARIANTS:
             frames = animation_assets.ART / "frames" / variant / "run"
             deltas = [self.walk_denim_depth_delta(frames / f"{i:02}.png") for i in range(8)]
-            for i in range(4):
-                with self.subTest(variant=variant, pair=(i + 1, i + 5)):
-                    self.assertLess(deltas[i] * deltas[i + 4], 0, "The far, darker leg does in the second half what the near leg does in the first.")
+            with self.subTest(variant=variant, deltas=deltas):
+                self.assertTrue(all(deltas[i] > 5 for i in (6, 7, 0)), "The near leg drives forward, reaches ahead and lands.")
+                self.assertTrue(all(deltas[i] < -5 for i in (2, 3, 4)), "The far leg drives forward, reaches ahead and lands next.")
+
+    def test_run_near_arm_swings_opposite_the_near_leg(self):
+        for variant in animation_assets.VARIANTS:
+            visible = []
+            for i in range(8):
+                with Image.open(animation_assets.ART / "frames" / variant / "run" / f"{i:02}.png") as frame:
+                    colors = frame.convert("RGBA").getcolors(208 * 208)
+                visible.append(sum(n for n, (r, g, b, a) in colors if a and r > 150 and g > 150 and b < 150))
+            with self.subTest(variant=variant, visible=visible):
+                self.assertLess(max(visible[2:5]), 0.85 * min(visible[i] for i in (6, 7, 0)), "The near arm crosses the vest while the far leg leads, and clears it while the near leg leads.")
 
     def test_walk_opposite_phases_keep_head_registration(self):
         for variant in animation_assets.VARIANTS:
