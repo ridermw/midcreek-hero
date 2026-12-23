@@ -249,11 +249,33 @@ func _build_background(background: String) -> bool:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.scale = Vector2.ONE * background_scale
 		sprite.position = Vector2(0, floor_y - texture.get_height() * background_scale)
+		if layer["floor_row"] >= 0.0:
+			var feet_y := floor_y - LevelBuilder.TILE
+			sprite.position.y = feet_y - layer["floor_above_feet"] - layer["floor_row"] * background_scale
+			sprite.set_meta("floor_y", feet_y - layer["floor_above_feet"])
 		parallax.add_child(sprite)
+		if layer["floor_row"] >= 0.0 and String(layer["name"]).to_lower() in ["far", "shell"] and sprite.position.y > 0.0:
+			parallax.add_child(_fill_above(texture, sprite, parallax.repeat_size.x))
 		$World.add_child(parallax)
 		$World.move_child(parallax, 0)
 		z += 10
 	return true
+
+
+# Extends the far image's top edge above itself to avoid a hard color seam.
+func _fill_above(texture: Texture2D, sprite: Sprite2D, width: float) -> Sprite2D:
+	var image := texture.get_image()
+	var edge := Image.create_empty(image.get_width(), 1, false, Image.FORMAT_RGBA8)
+	for x in image.get_width():
+		edge.set_pixel(x, 0, image.get_pixel(x, 0))
+	var fill := Sprite2D.new()
+	fill.name = "Fill"
+	fill.texture = ImageTexture.create_from_image(edge)
+	fill.centered = false
+	fill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fill.position = Vector2(0, -2000)
+	fill.scale = Vector2(width / image.get_width(), sprite.position.y + 2000)
+	return fill
 
 
 func _physics_process(delta: float) -> void:

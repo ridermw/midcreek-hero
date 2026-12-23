@@ -21,7 +21,11 @@ func run() -> void:
 		var sprite := far.get_child(0) as Sprite2D
 		var top := sprite.position.y
 		var bottom := top + sprite.texture.get_height() * sprite.scale.y
-		check(top <= level.camera.limit_top, file + " distant artwork covers the highest camera view.")
+		var covered_top := top
+		for child in far.get_children():
+			if child.name == "Fill":
+				covered_top = minf(covered_top, child.position.y)
+		check(covered_top <= level.camera.limit_top, file + " distant artwork covers the highest camera view.")
 		check(bottom >= level.camera.limit_bottom, file + " distant artwork covers the lowest camera view.")
 		check(is_equal_approx(far.repeat_size.x, sprite.texture.get_width() * sprite.scale.x), file + " scaled artwork repeats without horizontal gaps.")
 		var equipment := level.get_node("World/Equipment").get_child(0) as Sprite2D

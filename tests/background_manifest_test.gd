@@ -45,8 +45,8 @@ func run() -> void:
 		invalid.merge(change, true)
 		check(not background.parse({"version": 1, "layers": [invalid]}), "Invalid layer is rejected: " + str(change))
 	for change: Dictionary in [
-		{"scale": 1.5}, {"name": "Far", "scale": 1.0},
-		{"name": "Shell", "scale": 1.0}, {"name": "Equipment", "scale": 2.0},
+		{"scale": 1.5}, {"name": "Far", "scale": 3.0},
+		{"name": "Shell", "scale": 4.0}, {"name": "Equipment", "scale": 2.0},
 		{"name": "Racks", "scale": 2.0},
 	]:
 		var invalid_scale: Dictionary = layer.duplicate(true)
@@ -65,7 +65,8 @@ func run() -> void:
 				check(is_equal_approx(item["scale"], 1.0), name + " " + layer_name + " uses 1.0 world px per texel.")
 				check(item["coverage"] == "native", name + " " + layer_name + " uses only native scale.")
 			elif layer_name in ["far", "shell"]:
-				check(is_equal_approx(item["scale"], 2.0), name + " " + layer_name + " uses 2.0 world px per texel.")
+				var perspective: bool = item["floor_row"] >= 0.0
+				check(is_equal_approx(item["scale"], 1.0 if perspective else 2.0), name + " " + layer_name + " uses 1.0 world px per texel with a floor line, else 2.0.")
 				check(item["coverage"] == "native", name + " " + layer_name + " uses only native scale.")
 	check(not background.load_set("../layers"), "Set names cannot escape their directory.")
 
