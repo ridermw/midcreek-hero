@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
 
       - name: Check asset pipeline contracts
         run: |
@@ -57,6 +59,11 @@ jobs:
         run: |
           godot --headless --editor --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           ! grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|Parse Error)' "$RUNNER_TEMP/import.log"
+
+      # A pull request is built as a merge commit, so its first parent is the base.
+      - name: Prove the changed tests fail without the change
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-test-proof')
+        run: python3 tools/prove_tests.py HEAD^1
 
       - name: Run Godot tests
         run: |
