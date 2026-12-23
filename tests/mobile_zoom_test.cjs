@@ -72,6 +72,7 @@ function boot({resettable = true} = {}) {
       window.MidcreekTouch.render(JSON.stringify({screen: "level", paused, revision: ++revision, controls: [], prompt: {}}));
     },
     settle() { while (timers.length) timers.shift()?.(); },
+    tick() { timers.shift()?.(); },
     zoom(scale) { visualViewport.scale = scale; visualViewport.fire("resize"); },
     prevents(name, fingers, matches = "") {
       let prevented = false;
@@ -128,6 +129,28 @@ test("starting play resets a zoom left over from a menu", () => {
   page.show(false);
   page.settle();
   assert.equal(page.visualViewport.scale, 1);
+});
+
+test("pausing right after a reset still leaves zoom allowed", () => {
+  const page = boot();
+  page.show(false);
+  page.settle();
+  page.zoom(2.5);
+  page.tick();
+  assert.equal(page.visualViewport.scale, 1, "The reset has happened, but its cleanup has not.");
+  page.show(true);
+  page.settle();
+  assert.doesNotMatch(page.meta.content, /maximum-scale/);
+});
+
+test("moving between menus keeps the zoom someone is reading with", () => {
+  const page = boot();
+  page.show(true);
+  page.settle();
+  page.zoom(2);
+  page.show(true);
+  page.settle();
+  assert.equal(page.visualViewport.scale, 2);
 });
 
 test("a browser that refuses the reset pauses and offers a pinch back to full size", () => {

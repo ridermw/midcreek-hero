@@ -157,11 +157,13 @@
     event.preventDefault();
   }
   function setViewport(limits = "") {
-    document.querySelector('meta[name="viewport"]').content = VIEWPORT + limits;
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (meta.content !== VIEWPORT + limits) meta.content = VIEWPORT + limits;
   }
   function resetZoom() {
     clearTimeout(zoomTimer);
-    if (!isZoomed()) return;
+    // The timer may have been waiting to lift the limits from an earlier reset.
+    if (!isZoomed()) return setViewport();
     setViewport(", minimum-scale=1, maximum-scale=1");
     zoomTimer = setTimeout(() => {
       setViewport();
@@ -481,7 +483,7 @@
     revision = model.revision;
     taskList.parentElement.open = false;
     releaseAll();
-    resetZoom();
+    if (inPlay()) resetZoom();
     notice.hidden = true;
     menu.replaceChildren();
     twins.clear();
