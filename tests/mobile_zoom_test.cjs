@@ -313,7 +313,11 @@ function tapper(page, node) {
       node.fire("pointerdown", {pointerId: id, pointerType: "touch", clientX: 10, clientY: 10});
       node.fire("pointerup", {pointerId: id, pointerType: "touch", clientX: 10, clientY: 10});
     },
-    click() { node.fire("click", {preventDefault() {}}); },
+    click({pointerId, pointerType, detail} = {}) {
+      let defaultPrevented = false;
+      node.fire("click", {pointerId, pointerType, detail, preventDefault() { defaultPrevented = true; }});
+      return defaultPrevented;
+    },
   };
 }
 
@@ -330,10 +334,14 @@ test("Pause opens from a tap while another finger holds the stick, and its click
   const pauses = () => page.commands.filter(c => c.type === "pause").length;
   assert.equal(pauses(), 1, "A second finger's tap pauses without waiting for a click.");
   assert.deepEqual(page.commands.slice(-2).map(c => c.type), ["clear", "pause"], "The held direction is released on pause.");
-  pause.click();
-  assert.equal(pauses(), 1, "The click after a normal tap is ignored.");
-  pause.click();
-  assert.equal(pauses(), 2, "A keyboard or mouse click still pauses.");
+  assert.equal(pause.click({detail: 0}), false, "A keyboard click is not suppressed when a two-finger tap has no follow-up click.");
+  assert.equal(pauses(), 2);
+  assert.equal(pause.click({pointerType: "mouse", pointerId: 1}), false, "A mouse click is not suppressed.");
+  assert.equal(pauses(), 3);
+  pause.tap(3);
+  assert.equal(pauses(), 4);
+  assert.equal(pause.click({pointerType: "touch", pointerId: 3}), true, "The originating touch click is suppressed.");
+  assert.equal(pauses(), 4);
 });
 
 test("Tasks and Full screen respond to a tap while the stick is held, once per tap", async () => {
@@ -345,12 +353,14 @@ test("Tasks and Full screen respond to a tap while the stick is held, once per t
   const tasks = tapper(page, summary);
   tasks.tap(2);
   assert.equal(details.open, true, "A tap opens the task list.");
-  tasks.click();
+  assert.equal(tasks.click({pointerType: "touch", pointerId: 2}), true);
   assert.equal(details.open, true, "The native click after a tap does not toggle it again.");
-  tasks.click();
+  assert.equal(tasks.click({detail: 0}), false, "An immediate keyboard click remains available.");
+  details.open = !details.open;
+  assert.equal(details.open, false, "The native keyboard click closes the task list.");
   const full = tapper(page, page.node("mobile-fullscreen"));
   full.tap(3);
-  full.click();
+  assert.equal(full.click({pointerType: "touch", pointerId: 3}), true);
   assert.equal(page.requested, 1);
 });
 
