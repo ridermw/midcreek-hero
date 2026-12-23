@@ -197,7 +197,7 @@ func task_icon(index: int) -> Texture2D:
 	return (task_list.get_child(index).get_child(0) as TextureRect).texture
 
 
-func show_stars(count: int) -> void:
+func show_stars(count: int, hidden := false) -> void:
 	if star_row.get_parent() == null:
 		star_row.position = Vector2(400, 380)
 		add_child(star_row)
@@ -209,6 +209,25 @@ func show_stars(count: int) -> void:
 		var icon := _icon("star-on" if i < count else "star-off", 3)
 		star_row.add_child(icon)
 		star_icons.append(icon)
+		icon.modulate.a = 0.0 if hidden else 1.0
+
+
+# A star drops in at double size for one beat, then settles at its normal size.
+func land_star(index: int) -> void:
+	if index < 0 or index >= star_icons.size():
+		return
+	var icon := star_icons[index]
+	icon.modulate.a = 1.0
+	icon.pivot_offset = icon.size / 2.0
+	icon.scale = Vector2.ONE if reduced_motion else Vector2(2, 2)
+	if not reduced_motion:
+		get_tree().create_timer(0.06).timeout.connect(icon.set_scale.bind(Vector2.ONE), CONNECT_ONE_SHOT)
+
+
+func land_all_stars() -> void:
+	for icon: TextureRect in star_icons:
+		icon.modulate.a = 1.0
+		icon.scale = Vector2.ONE
 
 
 func set_carry(text: String) -> void:

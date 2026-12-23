@@ -102,9 +102,11 @@ layer. The command keeps `environment/layers/` for the older data hall art
 test and writes the runtime cold aisle set under `environment/cold-aisle/`.
 Other level sets use `render --set <name> --layer far` or `--layer equipment`,
 then `normalize --set <name>`.
-It uses nearest-neighbor sampling. Far layers use 2.0 world px per texel and
-are normalized to exactly half of the campaign level height, so runtime load
-rejects a far texture whose scaled height does not match the level. Equipment
+It uses nearest-neighbor sampling. Far layers on levels 01 to 10 use 1.0 world
+px per texel and are normalized to exactly half of the campaign level height,
+so runtime load rejects a far texture whose scaled height does not match the
+level. Levels 11 to 15 still draw far layers at 2.0 and the full level height
+until they get the same rework. Equipment
 layers use 1.0 world px per texel and binary alpha. For levels 06 to 15,
 this changes rendered equipment from scale 2 to scale 1, so existing objects
 and their horizontal repeat render at half their previous size. The source
@@ -120,6 +122,36 @@ rendering too slow to measure. `HEIGHT_KNOWN_GAPS` in
 Level 07 now measures 98 world px for floor-connected equipment against the
 92 world px limit, so it remains listed. Each entry is strict and must be
 removed when new art is generated.
+
+### Background perspective
+
+The camera sits at the hero's eye level, so every layer is sized from one
+vanishing point about 62 px above the floor he stands on. Further away means
+smaller, closer to eye level and slower:
+
+| Layer | Size (world px per texel) | Floor line | Scroll speed |
+|---|---|---|---|
+| Hero, platforms, objects | Full | His feet | 1.0 |
+| Equipment row | 1.0 | Just behind his feet (6 px above) | 0.8 to 0.9 |
+| Far wall or outdoor view | 1.0, half of the old 2.0 | 31 px above his feet | 0.5 |
+
+```text
+ vanishing point  --------------------  62 px above the feet
+ far wall meets floor  ~~~~~~~~~~~~~~~~  31 px above the feet
+ equipment base  ____________________    6 px above the feet
+ hero's feet  ======================    floor
+```
+
+A layer opts in with `floor_row` (the texture row where its floor line sits)
+and `floor_above_feet` (world px) in its `manifest.json`. The space above a
+shrunken far picture continues its top edge so the fill meets it without a
+visible seam. Levels 01 to 10 follow the rule, and
+`tests/background_perspective_test.gd` checks every one. The equipment rows on
+levels 01 to 05 are normalized to 320x180 like the other levels, so their racks
+are about 100 px tall instead of about 205 px, close to the racks the hero
+repairs. Levels 11 to 15 still draw far layers at 2.0, so
+`game/background_set.gd` accepts that size only for those five sets and
+requires a floor line everywhere else.
 
 Animation source sheets use 512x512 cells. The normalizer uses one fixed
 512-to-171 scale and writes 208x208 frames. It reuses the published animation
@@ -194,6 +226,12 @@ and Rooftop Air Handlers are playable as levels 10 through 12. Generator
 Courtyard, Facility Approach, and Expansion Site complete levels 13 through 15.
 Expansion Site combines all six expansion mechanics. Level 15 ends the campaign.
 The original five level definitions, routes, and targets remain unchanged.
+Cable jobs draw each finished stretch as a heavy blue cable in the spool's
+colors. It hangs from both connection points, sags, rests on the floor, bends
+over ledges and stays out of solid tiles. It is only drawn, so it never blocks
+or hurts the hero. A new stretch drops and settles in about a second; with
+reduced motion, or after a respawn, it appears already settled.
+`game/entities/draped_cable.gd` draws a draped cable between any two points.
 
 Expansion resources have task labels. Press Repair at a source to collect its
 item. If the inventory slot is occupied, the prompt offers an explicit exchange
@@ -274,6 +312,16 @@ size. Slide stays left of Jump, above the work button, and glows near low trays 
 between Diagnose and Repair as the task changes. Hold Repair at a rack.
 Cable sequences show Repair, Diagnose, or Jump. Use Repair at each numbered
 switch in order. Multiple fingers can hold different controls at the same time.
+
+The camera looks a little ahead of the hero, eases across when he turns, and
+ignores small hops while following falls and climbs quickly. Jumping, landing,
+starting, stopping and turning leave small square dust puffs, and a landing
+squashes the sprite slightly. A level opens with a short stepped wipe around the
+hero; a respawn uses the same wipe in a quarter of a second. Finishing holds on
+the room, lands the stars one at a time with a sound each, then closes the wipe.
+Any key, click or tap skips the finish. These effects never delay a press or move
+the collision shape. When the browser asks for reduced motion, wipes become quick
+fades and there is no squash or shake.
 
 In landscape the game fills the browser viewport without stretching the art.
 The translucent controls stay clear of notches and the home indicator.

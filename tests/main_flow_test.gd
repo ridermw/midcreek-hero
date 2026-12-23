@@ -82,12 +82,27 @@ func run() -> void:
 	await process_frame
 	check(main.screen_name == "level_select", "Results return to level select.")
 	check(main.save.stars("02") == 0 and not main.save.is_unlocked("03"), "Level 2 has no saved progress before the smoke run.")
+
+	main.start_level("02")
+	await process_frame
+	var interrupted_level = main.screen
+	interrupted_level._begin_exit(1, true)
+	interrupted_level.finished.emit({"elapsed": 40.0, "hits": 0, "respawns": 0, "stars": 1, "optional_done": 0})
+	await process_frame
+	check(main.screen_name == "level" and main.save.stars("02") == 1, "Campaign results save before the cosmetic exit completes.")
+	var interrupted_progress := preload("res://game/save_store.gd").new(SAVE_PATH)
+	interrupted_progress.load_data()
+	check(interrupted_progress.stars("02") == 1, "Campaign progress reaches disk before the cosmetic exit completes.")
+	main.go_to("level_select")
+	await process_frame
+
 	main.quit_after_smoke = false
+	var stars_before_smoke: int = main.save.stars("02")
 	main.start_smoke("02")
 	await process_frame
 	main.screen.finished.emit({"elapsed": 1.0, "sla_seconds": 195.0, "hits": 0, "respawns": 0, "stars": 3, "optional_done": 0, "optional_total": 0})
 	await process_frame
-	check(main.save.stars("02") == 0 and not main.save.is_unlocked("03"), "A smoke run does not change saved progress.")
+	check(main.save.stars("02") == stars_before_smoke, "A smoke run does not change saved progress.")
 	main.start_smoke("01")
 	await process_frame
 	check(main.screen_name == "level" and main.route_runner != null, "Smoke mode starts the level with its route.")

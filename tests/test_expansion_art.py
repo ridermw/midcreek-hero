@@ -35,7 +35,7 @@ class ExpansionArtTests(unittest.TestCase):
             self.assertLessEqual(len(colors), 96)
             manifest = json.loads((root / "cooling-gallery/manifest.json").read_text())
             self.assertEqual([layer["name"] for layer in manifest["layers"]], ["Far", "Equipment"])
-            self.assertEqual([layer["scale"] for layer in manifest["layers"]], [2.0, 1.0])
+            self.assertEqual([layer["scale"] for layer in manifest["layers"]], [1.0, 1.0])
 
     def test_work_catalog_extends_assets_without_mutating_legacy_catalog(self):
         with tempfile.TemporaryDirectory() as directory:
