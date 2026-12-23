@@ -40,7 +40,8 @@ function domNode(tag) {
 function boot({resettable = true} = {}) {
   const nodes = [];
   const commands = [];
-  const timers = [];
+  const timers = new Map();
+  let timerId = 0;
   const visualViewport = eventTarget({scale: 1, offsetLeft: 0, offsetTop: 0, width: 844, height: 390});
   let content = "";
   const meta = {
@@ -59,7 +60,8 @@ function boot({resettable = true} = {}) {
   const window = eventTarget({
     document, visualViewport, innerWidth: 844, innerHeight: 390, screen: {width: 844, height: 390},
     navigator: {maxTouchPoints: 5}, matchMedia: () => ({matches: true}), console,
-    setTimeout: handler => timers.push(handler), clearTimeout: id => { if (id) timers[id - 1] = null; },
+    setTimeout: handler => { const id = ++timerId; timers.set(id, handler); return id; },
+    clearTimeout: id => timers.delete(id),
   });
   window.window = window;
   vm.runInNewContext(source, window);
@@ -71,8 +73,14 @@ function boot({resettable = true} = {}) {
     show(paused) {
       window.MidcreekTouch.render(JSON.stringify({screen: "level", paused, revision: ++revision, controls: [], prompt: {}}));
     },
-    settle() { while (timers.length) timers.shift()?.(); },
-    tick() { timers.shift()?.(); },
+    settle() { while (timers.size) this.tick(); },
+    tick() {
+      const [id, handler] = timers.entries().next().value ?? [];
+      if (id !== undefined) {
+        timers.delete(id);
+        handler();
+      }
+    },
     zoom(scale) { visualViewport.scale = scale; visualViewport.fire("resize"); },
     prevents(name, fingers, matches = "") {
       let prevented = false;
@@ -141,6 +149,30 @@ test("pausing right after a reset still leaves zoom allowed", () => {
   page.show(true);
   page.settle();
   assert.doesNotMatch(page.meta.content, /maximum-scale/);
+});
+
+test("pausing cancels a pending gameplay zoom reset", () => {
+  const page = boot();
+  page.show(false);
+  page.settle();
+  page.zoom(2.5);
+  page.show(true);
+  page.tick();
+  assert.doesNotMatch(page.meta.content, /maximum-scale/);
+  assert.equal(page.node("mobile-zoomed").hidden, true);
+});
+
+test("pausing during recovery cleans viewport limits without showing the gameplay notice", () => {
+  const page = boot({resettable: false});
+  page.show(false);
+  page.settle();
+  page.zoom(2.5);
+  page.tick();
+  assert.match(page.meta.content, /maximum-scale=1/);
+  page.show(true);
+  page.settle();
+  assert.doesNotMatch(page.meta.content, /maximum-scale/);
+  assert.equal(page.node("mobile-zoomed").hidden, true);
 });
 
 test("moving between menus keeps the zoom someone is reading with", () => {

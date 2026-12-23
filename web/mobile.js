@@ -84,7 +84,7 @@
   let rotate;
   let notice, noticeText;
   let zoomNotice, zoomText;
-  let zoomTimer;
+  let zoomTimer, zoomRecoveryTimer;
   let pause;
   const twins = new Map();
   let revision = -1;
@@ -161,11 +161,15 @@
     if (meta.content !== VIEWPORT + limits) meta.content = VIEWPORT + limits;
   }
   function resetZoom() {
+    clearTimeout(zoomRecoveryTimer);
+    zoomRecoveryTimer = null;
     clearTimeout(zoomTimer);
+    zoomTimer = null;
     // The timer may have been waiting to lift the limits from an earlier reset.
     if (!isZoomed()) return setViewport();
     setViewport(", minimum-scale=1, maximum-scale=1");
     zoomTimer = setTimeout(() => {
+      zoomTimer = null;
       setViewport();
       if (!isZoomed()) return;
       // Safari may ignore the limit. Let the player pinch back instead of rotating the phone.
@@ -184,8 +188,11 @@
   function zoomChanged() {
     placeZoomNotice();
     if (!inPlay() || !isZoomed() || !zoomNotice.hidden) return;
-    clearTimeout(zoomTimer);
-    zoomTimer = setTimeout(resetZoom, 200);
+    clearTimeout(zoomRecoveryTimer);
+    zoomRecoveryTimer = setTimeout(() => {
+      zoomRecoveryTimer = null;
+      if (inPlay()) resetZoom();
+    }, 200);
   }
   function element(tag, text, parent) {
     const node = document.createElement(tag);
@@ -210,7 +217,15 @@
   function visibility() {
     const portrait = innerHeight > innerWidth;
     const playing = model.screen === "level" && !model.paused;
+    const wasPlaying = inPlay();
     document.body.classList.toggle("mobile-playing", playing);
+    if (wasPlaying && !playing) {
+      clearTimeout(zoomRecoveryTimer);
+      zoomRecoveryTimer = null;
+      clearTimeout(zoomTimer);
+      zoomTimer = null;
+      setViewport();
+    }
     controls.hidden = !playing;
     pause.hidden = !playing;
     menu.hidden = playing || portrait;
