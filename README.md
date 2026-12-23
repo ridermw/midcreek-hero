@@ -278,10 +278,15 @@ Screen reader users can activate direction buttons instead of dragging.
 Activating movement or a work action that calls for a hold toggles it on;
 activate it again to release it. Other actions remain single presses.
 
+Two thumbs do not zoom the page during play. If the view is zoomed anyway, the
+game resets it. If the browser refuses the reset, the game pauses and asks you
+to pinch two fingers together; rotating the phone is not needed. Error messages
+over a menu can still be enlarged by pinching.
+
 Run the touch regression tests:
 
 ```sh
-node --test tests/mobile_web_test.cjs
+node --test tests/mobile_web_test.cjs tests/mobile_zoom_test.cjs
 tools/godot_test.sh tests/mobile_input_test.gd MOBILE_INPUT_TEST
 tools/godot_test.sh tests/mobile_bridge_test.gd MOBILE_BRIDGE_TEST
 ```
@@ -302,6 +307,13 @@ node tests/mobile_browser_test.mjs <cdp-websocket-url> http://127.0.0.1:18765/ <
 
 Add `--smoke` to play the first recorded route through the exported game and
 check the mobile results screen. This adds about 100 seconds.
+
+Check two-thumb touches for zoom in a fresh browser. The last number is how
+many times to try each combination:
+
+```sh
+node tests/mobile_zoom_browser_test.mjs <cdp-websocket-url> http://127.0.0.1:18765/ <evidence-directory> 5
+```
 
 This is emulated phone testing. It does not replace physical iPhone or Android
 testing. Native mobile exports are not part of this feature.
