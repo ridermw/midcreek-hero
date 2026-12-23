@@ -23,21 +23,25 @@ jobs:
   assets:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 2
 
-      - name: Check asset pipeline contracts
-        timeout-minutes: 4
+      # Package mirrors sometimes hang, so give up quickly and try again.
+      - name: Install ffmpeg
+        timeout-minutes: 5
         run: |
-          node --test tests/*_test.cjs
-          # Package mirrors sometimes hang, so give up quickly and try again.
           for try in 1 2 3; do
-            sudo timeout 60 apt-get update && sudo timeout 60 apt-get install --yes ffmpeg && break
+            sudo timeout 45 apt-get update && sudo timeout 45 apt-get install --yes ffmpeg && break
           done
           command -v ffmpeg
+
+      - name: Check asset pipeline contracts
+        timeout-minutes: 3
+        run: |
+          node --test tests/*_test.cjs
           python3 -m pip install -r tools/requirements.txt
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 tools/audio_assets.py check
@@ -178,7 +182,7 @@ jobs:
     steps:
       - name: Require every check that should have run
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ needs.assets.result }} ${{ needs.game-tests.result }} ${{ needs.routes.result }} ${{ needs.export.result }}
           EXPECTED: ${{ github.event_name == 'push' && 'skipped skipped skipped success' || 'success success success success' }}
         run: |
           echo "$RESULTS"
