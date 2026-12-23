@@ -40,7 +40,7 @@ function domNode(tag) {
 }
 
 // Boots the real touch layer. `resettable` is false for a browser that ignores maximum-scale.
-function boot({resettable = true} = {}) {
+function boot({resettable = true, fullscreen = false} = {}) {
   const nodes = [];
   const commands = [];
   const timers = new Map();
@@ -56,7 +56,7 @@ function boot({resettable = true} = {}) {
   };
   const body = domNode("body");
   const document = eventTarget({
-    body, hidden: false, fullscreenEnabled: false,
+    body, hidden: false, fullscreenEnabled: fullscreen,
     createElement(tag) { const node = domNode(tag); nodes.push(node); return node; },
     querySelector: selector => selector.startsWith("meta") ? meta : null,
   });
@@ -304,4 +304,72 @@ test("touch lifts do not release mouse or pen controls", () => {
     assert.equal(held(page, "move_left"), false);
     assert.equal(held(page, "jump"), false);
   }
+});
+
+function tapper(page, node) {
+  node.getBoundingClientRect = () => ({left: 0, top: 0, right: 50, bottom: 50});
+  return {
+    tap(id) {
+      node.fire("pointerdown", {pointerId: id, pointerType: "touch", clientX: 10, clientY: 10});
+      node.fire("pointerup", {pointerId: id, pointerType: "touch", clientX: 10, clientY: 10});
+    },
+    click({pointerId, pointerType, detail} = {}) {
+      let defaultPrevented = false;
+      node.fire("click", {pointerId, pointerType, detail, preventDefault() { defaultPrevented = true; }});
+      return defaultPrevented;
+    },
+  };
+}
+
+test("Pause opens from a tap while another finger holds the stick, and its click does not pause twice", () => {
+  const page = boot();
+  page.show(false);
+  const zone = page.byClass("stick-zone");
+  const hand = fingers();
+  hand.touch(page, 1, zone, 100);
+  hand.move(zone, 1, 20);
+  assert.equal(held(page, "move_left"), true);
+  const pause = tapper(page, page.node("mobile-pause"));
+  pause.tap(2);
+  const pauses = () => page.commands.filter(c => c.type === "pause").length;
+  assert.equal(pauses(), 1, "A second finger's tap pauses without waiting for a click.");
+  assert.deepEqual(page.commands.slice(-2).map(c => c.type), ["clear", "pause"], "The held direction is released on pause.");
+  assert.equal(pause.click({detail: 0}), false, "A keyboard click is not suppressed when a two-finger tap has no follow-up click.");
+  assert.equal(pauses(), 2);
+  assert.equal(pause.click({pointerType: "mouse", pointerId: 1}), false, "A mouse click is not suppressed.");
+  assert.equal(pauses(), 3);
+  pause.tap(3);
+  assert.equal(pauses(), 4);
+  assert.equal(pause.click({pointerType: "touch", pointerId: 3}), true, "The originating touch click is suppressed.");
+  assert.equal(pauses(), 4);
+});
+
+test("Tasks and Full screen respond to a tap while the stick is held, once per tap", async () => {
+  const page = boot({fullscreen: true});
+  page.document.documentElement = {requestFullscreen: () => { page.requested = (page.requested ?? 0) + 1; return Promise.resolve(); }};
+  page.show(false);
+  const details = page.node("mobile-tasks");
+  const summary = details.children[0];
+  const tasks = tapper(page, summary);
+  tasks.tap(2);
+  assert.equal(details.open, true, "A tap opens the task list.");
+  assert.equal(tasks.click({pointerType: "touch", pointerId: 2}), true);
+  assert.equal(details.open, true, "The native click after a tap does not toggle it again.");
+  assert.equal(tasks.click({detail: 0}), false, "An immediate keyboard click remains available.");
+  details.open = !details.open;
+  assert.equal(details.open, false, "The native keyboard click closes the task list.");
+  const full = tapper(page, page.node("mobile-fullscreen"));
+  full.tap(3);
+  assert.equal(full.click({pointerType: "touch", pointerId: 3}), true);
+  assert.equal(page.requested, 1);
+});
+
+test("a touch that slides off Pause before lifting does not pause", () => {
+  const page = boot();
+  page.show(false);
+  const node = page.node("mobile-pause");
+  tapper(page, node);
+  node.fire("pointerdown", {pointerId: 2, pointerType: "touch", clientX: 10, clientY: 10});
+  node.fire("pointerup", {pointerId: 2, pointerType: "touch", clientX: 200, clientY: 10});
+  assert.equal(page.commands.some(c => c.type === "pause"), false);
 });

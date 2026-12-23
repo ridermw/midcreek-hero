@@ -164,6 +164,34 @@
       if (!held(element)) endContact(id);
     }
   }
+  // Chromium sends no click for a tap made while another finger is down, so a touch tap acts on
+  // pointerup. The compatibility click from that touch is ignored; keyboard, mouse and screen
+  // readers still act on click.
+  function onTap(node, act, nativeClick = false) {
+    const downs = new Set();
+    const tappedPointers = new Set();
+    node.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch") {
+        tappedPointers.clear();
+        downs.add(event.pointerId);
+      }
+    });
+    node.addEventListener("pointercancel", event => downs.delete(event.pointerId));
+    node.addEventListener("pointerup", event => {
+      if (!downs.delete(event.pointerId) || event.pointerType !== "touch") return;
+      const box = node.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+      tappedPointers.add(event.pointerId);
+      act(event);
+    });
+    node.addEventListener("click", event => {
+      if (event.pointerType === "touch" && tappedPointers.delete(event.pointerId)) {
+        event.preventDefault();
+        return;
+      }
+      if (!nativeClick) act(event);
+    });
+  }
   function suspend() {
     releaseAll();
     send({type: "suspend"});
@@ -431,7 +459,7 @@
     if (document.fullscreenEnabled) {
       const fullscreen = element("button", "Full screen", toolbar);
       fullscreen.id = "mobile-fullscreen";
-      fullscreen.addEventListener("click", async () => {
+      onTap(fullscreen, async () => {
         try {
           if (document.fullscreenElement) await document.exitFullscreen();
           else await document.documentElement.requestFullscreen();
@@ -445,7 +473,7 @@
     }
     pause = element("button", "Pause", toolbar);
     pause.id = "mobile-pause";
-    pause.addEventListener("click", () => {
+    onTap(pause, () => {
       resumeAudio();
       releaseAll();
       send({type: "pause"});
@@ -470,6 +498,7 @@
     const tasks = element("details", "", controls);
     tasks.id = "mobile-tasks";
     const summary = element("summary", "", tasks);
+    onTap(summary, () => { tasks.open = !tasks.open; }, true);
     element("span", "Tasks", summary);
     taskList = element("div", "", tasks);
     prompt = element("div", "", controls);
