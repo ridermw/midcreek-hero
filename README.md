@@ -300,6 +300,16 @@ between Diagnose and Repair as the task changes. Hold Repair at a rack.
 Cable sequences show Repair, Diagnose, or Jump. Use Repair at each numbered
 switch in order. Multiple fingers can hold different controls at the same time.
 
+The camera looks a little ahead of the hero, eases across when he turns, and
+ignores small hops while following falls and climbs quickly. Jumping, landing,
+starting, stopping and turning leave small square dust puffs, and a landing
+squashes the sprite slightly. A level opens with a short stepped wipe around the
+hero; a respawn uses the same wipe in a quarter of a second. Finishing holds on
+the room, lands the stars one at a time with a sound each, then closes the wipe.
+Any key, click or tap skips the finish. These effects never delay a press or move
+the collision shape. When the browser asks for reduced motion, wipes become quick
+fades and there is no squash or shake.
+
 In landscape the game fills the browser viewport without stretching the art.
 The translucent controls stay clear of notches and the home indicator.
 Health and the minutes and seconds countdown stay at the top center; at 30

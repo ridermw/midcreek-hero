@@ -1,6 +1,8 @@
 extends CharacterBody2D
 
 signal sound(sound_name: String)
+# Visual cue only; nothing in movement or hazards reads it. Kinds: takeoff, land, start, stop, turn.
+signal effect(kind: StringName, at: Vector2, strength: float, direction: float)
 
 const PlayerMotor = preload("res://game/player_motor.gd")
 const HeroAnimations = preload("res://game/animation_library.gd")
@@ -12,6 +14,15 @@ const HURT_SECONDS := 0.4
 const RUN_THRESHOLD := 120.0
 const WALK_THRESHOLD := 10.0
 const CLIMB_CYCLE_PIXELS := 32.0
+const RUN_START_SPEED := 60.0
+const RUN_STOP_SPEED := 20.0
+const TURN_MIN_SPEED := 80.0
+const HARD_LANDING_SPEED := 420.0
+const SQUASH_SECONDS := 0.09
+const SQUASH_SMALL := 0.1
+const SQUASH_HARD := 0.18
+const SPRITE_BASE_SCALE := Vector2(0.5, 0.5)
+const SPRITE_BASE_POSITION := Vector2(0, -40)
 
 @export_enum("man", "woman") var character: String = "man"
 
@@ -30,6 +41,11 @@ var _pending_slide: bool = false
 var _shape: RectangleShape2D
 var _suppress_landing: bool = true
 var mobile_input: RefCounted
+var reduced_motion: bool = false
+var _squash_remaining: float = 0.0
+var _squash_amount: float = 0.0
+var _running: bool = false
+var _turning: bool = false
 # Left and right edge of the map; the body is kept inside so the ends never act as walls.
 var x_limits := Vector2(-INF, INF)
 
@@ -147,14 +163,61 @@ func _physics_process(delta: float) -> void:
 	_set_body_height(SLIDE_HEIGHT if sliding else BODY_SIZE.y)
 	if motor.jumped:
 		sound.emit("jump")
+		if not on_ladder:
+			effect.emit(&"takeoff", position, 0.0, motor.facing)
+	var fall_speed := velocity.y
 	move_and_slide()
 	_keep_inside()
 	if not _suppress_landing and not was_on_floor and is_on_floor():
 		sound.emit("land")
+		effect.emit(&"land", position, fall_speed, motor.facing)
+		_start_squash(fall_speed)
+	_track_run(float(input.get("direction", 0.0)))
+	_update_squash(delta)
 	_suppress_landing = false
 	motor.velocity = velocity
 	hurt_remaining = maxf(hurt_remaining - delta, 0.0)
 	update_animation()
+
+
+func _track_run(direction: float) -> void:
+	if not is_on_floor() or sliding or locked:
+		_running = false
+		_turning = false
+		return
+	var speed := absf(velocity.x)
+	var moving := signf(velocity.x)
+	if not _running and speed >= RUN_START_SPEED:
+		_running = true
+		if direction != 0.0:
+			effect.emit(&"start", position, speed, motor.facing)
+	elif _running and speed < RUN_STOP_SPEED:
+		_running = false
+		if direction == 0.0:
+			effect.emit(&"stop", position, speed, motor.facing)
+	if _running and direction == -moving and not _turning and speed >= TURN_MIN_SPEED:
+		_turning = true
+		effect.emit(&"turn", position, speed, moving)
+	elif direction == 0.0 or direction == moving:
+		_turning = false
+
+
+func _start_squash(fall_speed: float) -> void:
+	if reduced_motion:
+		return
+	_squash_remaining = SQUASH_SECONDS
+	_squash_amount = SQUASH_HARD if fall_speed >= HARD_LANDING_SPEED else SQUASH_SMALL
+
+
+func _update_squash(delta: float) -> void:
+	_squash_remaining = maxf(_squash_remaining - delta, 0.0)
+	var amount := _squash_amount * _squash_remaining / SQUASH_SECONDS
+	if reduced_motion:
+		amount = 0.0
+	# Scale about the feet so the sprite stays planted; the collision shape is not touched.
+	var ratio := Vector2(1.0 + amount, 1.0 - amount)
+	sprite.scale = SPRITE_BASE_SCALE * ratio
+	sprite.position = Vector2(SPRITE_BASE_POSITION.x, SPRITE_BASE_POSITION.y * ratio.y)
 
 
 func _keep_inside() -> void:
@@ -215,6 +278,12 @@ func respawn(at: Vector2) -> void:
 	hurt_remaining = 0.0
 	sliding = false
 	on_ladder = false
+	_running = false
+	_turning = false
+	_squash_remaining = 0.0
+	if sprite != null:
+		sprite.scale = SPRITE_BASE_SCALE
+		sprite.position = SPRITE_BASE_POSITION
 	if _shape != null:
 		_set_body_height(BODY_SIZE.y)
 	_suppress_landing = true
