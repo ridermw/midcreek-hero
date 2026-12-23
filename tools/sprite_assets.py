@@ -66,8 +66,16 @@ def layout(cell, frames):
     return best
 
 
+def source_cell(asset):
+    return asset.get("source_cell", asset["cell"])
+
+
+def source_layout(asset):
+    return layout(source_cell(asset), asset["frames"])
+
+
 def prompt_text(asset):
-    grid = layout(asset["cell"], asset["frames"])
+    grid = source_layout(asset)
     width, height = grid["width"], grid["height"]
     frames = asset["frames"]
     if frames > 1:
@@ -94,7 +102,7 @@ def prompt_text(asset):
 
 def render(name, art=ART):
     asset = asset_entry(name, art)
-    grid = layout(asset["cell"], asset["frames"])
+    grid = source_layout(asset)
     width, height = grid["width"], grid["height"]
     reference = ROOT / asset.get("reference", "art/cel-shift/environment/layers/equipment.png")
     prompt_dir = art / asset["group"] / "prompts"
@@ -124,10 +132,11 @@ def normalize(name, art=ART):
     asset = asset_entry(name, art)
     cell_w, cell_h = asset["cell"]
     frames = asset["frames"]
-    grid = layout((cell_w, cell_h), frames)
+    source_w, source_h = source_cell(asset)
+    grid = layout((source_w, source_h), frames)
     width, height, scale = grid["width"], grid["height"], grid["scale"]
     slot_h = grid["slot_height"] * scale
-    pad = (grid["slot_height"] - cell_h) * scale // 2
+    pad = (grid["slot_height"] - source_h) * scale // 2
     source = art / asset["group"] / "generated" / f"{name}.png"
     image = Image.open(source).convert("RGBA")
     if image.size != (width, height):
@@ -135,11 +144,11 @@ def normalize(name, art=ART):
     output = art / asset["group"] / "frames" / name
     crops = []
     for index in range(frames):
-        x = (index % grid["cols"]) * cell_w * scale
+        x = (index % grid["cols"]) * source_w * scale
         y = (index // grid["cols"]) * slot_h
-        crop = image.crop((x, y, x + cell_w * scale, y + slot_h))
+        crop = image.crop((x, y, x + source_w * scale, y + slot_h))
         if asset.get("fit", "canvas") == "canvas":
-            crop = crop.crop((0, pad, cell_w * scale, pad + cell_h * scale))
+            crop = crop.crop((0, pad, source_w * scale, pad + source_h * scale))
         crops.append(crop)
     fit = asset.get("fit", "canvas")
     boxes = [crop.getchannel("A").point(lambda value: 255 if value >= 128 else 0).getbbox()

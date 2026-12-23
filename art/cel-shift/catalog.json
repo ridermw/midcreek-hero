@@ -281,8 +281,8 @@
       "name": "psu",
       "group": "props",
       "cell": [
-        16,
-        16
+        32,
+        32
       ],
       "frames": 1,
       "fps": 1,
@@ -293,8 +293,8 @@
       "name": "dimm",
       "group": "props",
       "cell": [
-        16,
-        16
+        32,
+        32
       ],
       "frames": 1,
       "fps": 1,

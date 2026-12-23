@@ -256,6 +256,15 @@ that returns the previous item to its source. Installed components and partial
 cable, fire, and drainage work survive interruptions. Checkpoint restoration
 restores resources, task progress, and bound hazard effects together.
 
+Small pickups are drawn 50 to 100 percent bigger so they read on a phone: the
+power supply, memory, fuse, filter, seal and spool, with a smaller step for the
+extinguisher. The chassis and the hazards keep their size and damage area.
+A soft halo marks every pickup and every unfinished job the hero can use now. The
+one object the action button would use pulses brighter and faster, and a ring
+sets it apart for players who do not see color well. The halo never follows
+a work order's sequence, and scenery, finished work and hazards never get one.
+When the browser asks for reduced motion, the halos stay still.
+
 A version 1 save with at least one star on level 05 unlocks level 06.
 An unlocked but unfinished level 05 does not. Existing scores, settings, and
 the selected hero remain unchanged. The level list scrolls to the focused row.
