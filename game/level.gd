@@ -262,23 +262,19 @@ func _build_background(background: String) -> bool:
 	return true
 
 
-# Plain colour taken from the picture's top rows fills the space above a shrunken far layer.
+# Extends the far image's top edge above itself to avoid a hard color seam.
 func _fill_above(texture: Texture2D, sprite: Sprite2D, width: float) -> Sprite2D:
 	var image := texture.get_image()
-	var total := Vector3.ZERO
+	var edge := Image.create_empty(image.get_width(), 1, false, Image.FORMAT_RGBA8)
 	for x in image.get_width():
-		for y in 4:
-			var pixel := image.get_pixel(x, y)
-			total += Vector3(pixel.r, pixel.g, pixel.b)
-	total /= float(image.get_width() * 4)
-	var pixel_image := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
-	pixel_image.fill(Color(total.x, total.y, total.z))
+		edge.set_pixel(x, 0, image.get_pixel(x, 0))
 	var fill := Sprite2D.new()
 	fill.name = "Fill"
-	fill.texture = ImageTexture.create_from_image(pixel_image)
+	fill.texture = ImageTexture.create_from_image(edge)
 	fill.centered = false
+	fill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	fill.position = Vector2(0, -2000)
-	fill.scale = Vector2(width, sprite.position.y + 2000)
+	fill.scale = Vector2(width / image.get_width(), sprite.position.y + 2000)
 	return fill
 
 

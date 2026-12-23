@@ -38,10 +38,21 @@ func run() -> void:
 		check(far.scroll_scale.x < equipment.scroll_scale.x, name + " smaller layers scroll slower.")
 		var top: float = far_sprite.position.y
 		var filled := false
+		var seamless := false
 		for child in far.get_children():
-			if child.name == "Fill" and child.position.y <= level.camera.limit_top and child.position.y + child.scale.y >= top:
-				filled = true
+			if child.name == "Fill" and child is Sprite2D:
+				var fill_sprite := child as Sprite2D
+				if fill_sprite.position.y <= level.camera.limit_top and fill_sprite.position.y + fill_sprite.scale.y >= top:
+					filled = true
+				var edge_image: Image = fill_sprite.texture.get_image()
+				var far_image: Image = far_sprite.texture.get_image()
+				seamless = edge_image.get_width() == far_image.get_width()
+				for x in far_image.get_width():
+					if edge_image.get_pixel(x, 0) != far_image.get_pixel(x, 0):
+						seamless = false
+						break
 		check(filled, name + " fills the space above the far picture.")
+		check(seamless, name + " fill continues the far picture's top edge without a seam.")
 		level.queue_free()
 		await process_frame
 	print("BACKGROUND_PERSPECTIVE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])

@@ -142,10 +142,10 @@ smaller, closer to eye level and slower:
 
 A layer opts in with `floor_row` (the texture row where its floor line sits)
 and `floor_above_feet` (world px) in its `manifest.json`. The space above a
-shrunken far picture is filled with a plain colour taken from the picture's top
-rows. Operations Suite (level 07) and Loading Yard (level 09) follow the rule
-and `tests/background_perspective_test.gd` checks it. The other levels still
-draw far layers at 2.0 and wait for #83, so the size check in
+shrunken far picture continues its top edge so the fill meets it without a
+visible seam. Operations Suite (level 07) and Loading Yard (level 09) follow
+the rule, and `tests/background_perspective_test.gd` checks it. The other
+levels still draw far layers at 2.0 and wait for #83, so the size check in
 `game/background_set.gd` accepts a far or shell texture at either the full or
 half level height.
 

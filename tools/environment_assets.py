@@ -21,6 +21,16 @@ LAYERS = {
 }
 FAR_WORLD_PX_PER_TEXEL = 2.0
 EQUIPMENT_WORLD_PX_PER_TEXEL = 1.0
+PERSPECTIVE_LAYERS = {
+    "operations-suite": {
+        "far": {"scroll": 0.5, "scale": 1.0, "floor_row": 202, "floor_above_feet": 31},
+        "equipment": {"scroll": 0.85, "floor_row": 180, "floor_above_feet": 6},
+    },
+    "loading-yard": {
+        "far": {"scroll": 0.5, "scale": 1.0, "floor_row": 176, "floor_above_feet": 31},
+        "equipment": {"scroll": 0.85, "floor_row": 180, "floor_above_feet": 6},
+    },
+}
 TILE = 32
 COLD_AISLE = "cold-aisle"
 STYLE = (
@@ -182,15 +192,18 @@ def write_manifest(name, art=ART):
         name = COLD_AISLE
     target = art / name / "manifest.json"
     layers = []
+    perspective = PERSPECTIVE_LAYERS.get(name, {})
     for layer, scroll, tint, scale in [
         ("far", 0.2, [0.42, 0.47, 0.56], FAR_WORLD_PX_PER_TEXEL),
         ("equipment", 0.6, [0.55, 0.6, 0.68], EQUIPMENT_WORLD_PX_PER_TEXEL),
     ]:
-        layers.append({
+        entry = {
             "name": layer.capitalize(),
             "texture": layer_texture_path(name, layer),
             "scroll": scroll, "tint": tint, "coverage": "native", "scale": scale,
-        })
+        }
+        entry.update(perspective.get(layer, {}))
+        layers.append(entry)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps({"version": 1, "layers": layers}, indent=2) + "\n", newline="\n")
 
