@@ -1,6 +1,7 @@
 extends Node2D
 
 var mobile_input: RefCounted
+var explore := false
 
 signal finished(result: Dictionary)
 signal sound(sound_name: String)
@@ -132,13 +133,19 @@ func load_level(path: String) -> bool:
 	timer.warning.connect(sound.emit.bind("timer_warning"))
 	player.sound.connect(sound.emit)
 	player.respawn(LevelBuilder.cell_to_world(level["player_start"]))
-	timer.start(float(level["header"]["sla_seconds"]))
+	if explore:
+		entities["exit"].set_open(true)
+	else:
+		timer.start(float(level["header"]["sla_seconds"]))
 	checkpoints.begin(player.position, timer, tasks, capture_state())
 	hud.art = art
 	for segment: TextureRect in hud.segments:
 		segment.texture = art.texture("ui", "health-full")
 		segment.custom_minimum_size = segment.texture.get_size() * 2
-	hud.bind(health, timer, tasks)
+	if explore:
+		hud.show_explore()
+	else:
+		hud.bind(health, timer, tasks)
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = level["width"] * LevelBuilder.TILE
@@ -255,6 +262,21 @@ func _physics_process(delta: float) -> void:
 func step(delta: float) -> void:
 	if completed:
 		return
+	if explore:
+		_update_darkness(delta)
+		for hazard in entities["hazards"]:
+			hazard.advance(delta)
+		if _out_of_bounds():
+			_respawn()
+		_update_traversal(player.position)
+		camera.position = player.position
+		var at_exit: bool = entities["exit"].in_range(player.position)
+		hud.set_prompt(ControlPrompt.make("move_up", "press", "exit", "Exit") if at_exit else ControlPrompt.make())
+		if at_exit and _action_pressed(&"move_up"):
+			completed = true
+			sound.emit("win")
+			finished.emit({})
+		return
 	if _fatal_remaining > 0.0:
 		_fatal_remaining = maxf(0.0, _fatal_remaining - delta)
 		if is_zero_approx(_fatal_remaining):
@@ -307,19 +329,13 @@ func step(delta: float) -> void:
 			health.heal()
 			sound.emit("heal")
 	var feet := player.position
-	for i: int in range(entities["checkpoints"].size()):
-		var node = entities["checkpoints"][i]
-		if node.in_range(feet) and checkpoints.activate(i, node.position, timer, tasks, capture_state()):
-			node.set_reached()
-			sound.emit("checkpoint")
+	_update_traversal(feet)
 	for part in entities["parts"]:
 		if not part.taken and carried_part.is_empty() and work_inventory.carried.is_empty() and part.hit_rect().intersects(body):
 			part.take()
 			carried_part = part.task_id
 			hud.set_carry("Carrying " + PART_LABELS[part.kind])
 			sound.emit("pickup")
-	var cell := Vector2i(floori(feet.x / LevelBuilder.TILE), floori((feet.y - 1.0) / LevelBuilder.TILE))
-	player.on_ladder = cell in level["ladders"]
 	if entities["work"].is_empty():
 		if not _update_switches(feet) and not _update_ports(delta, feet):
 			_update_repair(delta, feet)
@@ -335,6 +351,16 @@ func step(delta: float) -> void:
 		return
 	hud.update_timer()
 	camera.position = player.position
+
+
+func _update_traversal(feet: Vector2) -> void:
+	for i: int in range(entities["checkpoints"].size()):
+		var node = entities["checkpoints"][i]
+		if node.in_range(feet) and checkpoints.activate(i, node.position, timer, tasks, capture_state()):
+			node.set_reached()
+			sound.emit("checkpoint")
+	var cell := Vector2i(floori(feet.x / LevelBuilder.TILE), floori((feet.y - 1.0) / LevelBuilder.TILE))
+	player.on_ladder = cell in level["ladders"]
 
 
 func _out_of_bounds() -> bool:
@@ -744,8 +770,10 @@ func _respawn() -> void:
 	_respawn_pending = false
 	sound.emit("fail")
 	respawns += 1
-	var spawn := checkpoints.restore(timer, tasks)
-	restore_state(checkpoints.level_state)
+	var spawn := checkpoints.spawn_position
+	if not explore:
+		spawn = checkpoints.restore(timer, tasks)
+		restore_state(checkpoints.level_state)
 	for node in entities["hazards"] + entities["lifts"]:
 		node.reset_motion()
 	player.respawn(spawn)
@@ -763,7 +791,8 @@ func _respawn() -> void:
 		player.action = &""
 		freeze_world(false)
 		player.update_animation()
-	hud.refresh_tasks()
+	if not explore:
+		hud.refresh_tasks()
 
 
 func _finish() -> void:
