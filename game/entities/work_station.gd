@@ -1,11 +1,21 @@
 extends Node2D
 
 const WorkOrder = preload("res://game/tasks/work_order.gd")
+const DrapedCable = preload("res://game/entities/draped_cable.gd")
+const CABLE_HEIGHT := 40.0
 
 var order: WorkOrder
 var sites: Array[Vector2] = []
 var effects: Array[Node2D] = []
 var art: RefCounted
+var solids: Dictionary = {}
+var reduced_motion := false
+var _cables: Array[Node2D] = []
+
+
+func _ready() -> void:
+	if OS.has_feature("web"):
+		reduced_motion = bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
 
 
 func site_in_range(feet: Vector2) -> int:
@@ -25,6 +35,10 @@ func capture_state() -> Dictionary:
 
 func restore_state(state: Dictionary) -> void:
 	order.restore_state(state)
+	for cable: Node2D in _cables:
+		cable.queue_free()
+	_cables.clear()
+	_sync_cables(true)
 	queue_redraw()
 
 
@@ -37,15 +51,29 @@ func apply_effects() -> void:
 		else:
 			hazard.active = not order.done
 			hazard.queue_redraw()
+	_sync_cables(reduced_motion)
 	queue_redraw()
+
+
+# Keeps one cable per finished stretch; stretches that already exist are left alone.
+func _sync_cables(settled: bool) -> void:
+	var wanted := 0
+	if order.definition["type"] == "run_cable":
+		wanted = maxi(mini(order.unit.next_point, sites.size()) - 1, 0)
+	while _cables.size() > wanted:
+		_cables.pop_back().queue_free()
+	while _cables.size() < wanted:
+		var i := _cables.size()
+		var cable: Node2D = DrapedCable.new()
+		cable.show_behind_parent = true
+		add_child(cable)
+		cable.connect_points(sites[i] + Vector2(0, -CABLE_HEIGHT), sites[i + 1] + Vector2(0, -CABLE_HEIGHT), solids, settled)
+		_cables.append(cable)
 
 
 func _draw() -> void:
 	var kind: String = order.definition["type"]
 	var color := Color(0.3, 0.9, 0.5) if order.done else Color(1.0, 0.75, 0.2)
-	if kind == "run_cable":
-		for i: int in range(1, mini(order.unit.next_point, sites.size())):
-			draw_line(sites[i - 1] + Vector2(0, -40), sites[i] + Vector2(0, -40), Color(0.15, 0.75, 0.95), 3.0)
 	for i: int in range(sites.size()):
 		var group := "tiles"
 		var asset := "switch-on" if order.done else "switch-off"

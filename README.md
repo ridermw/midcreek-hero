@@ -222,6 +222,12 @@ and Rooftop Air Handlers are playable as levels 10 through 12. Generator
 Courtyard, Facility Approach, and Expansion Site complete levels 13 through 15.
 Expansion Site combines all six expansion mechanics. Level 15 ends the campaign.
 The original five level definitions, routes, and targets remain unchanged.
+Cable jobs draw each finished stretch as a heavy blue cable in the spool's
+colors. It hangs from both connection points, sags, rests on the floor, bends
+over ledges and stays out of solid tiles. It is only drawn, so it never blocks
+or hurts the hero. A new stretch drops and settles in about a second; with
+reduced motion, or after a respawn, it appears already settled.
+`game/entities/draped_cable.gd` draws a draped cable between any two points.
 
 Expansion resources have task labels. Press Repair at a source to collect its
 item. If the inventory slot is occupied, the prompt offers an explicit exchange
