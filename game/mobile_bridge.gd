@@ -136,8 +136,6 @@ func menu_model() -> Dictionary:
 		# Held objects are drawn in the hero's hands, so only the status label announces them.
 		model["carry"] = ""
 		model["held"] = hud.carry_label.text
-		if not hud.carry_label.text.is_empty():
-			model["status"] += " | " + hud.carry_label.text
 	if model["screen"] == "level" and not get_tree().paused:
 		return model
 	var labels: Array[String] = []

@@ -503,8 +503,8 @@ func _sync_held(animate := true) -> void:
 	var now := _held_now()
 	hud.set_carry(now[2])
 	if now[0] == _held_id:
-		player.carried.settle()
-		return
+		if animate:
+			return
 	var previous_id := _held_id
 	var previous_kind := _held_kind
 	_held_id = now[0]

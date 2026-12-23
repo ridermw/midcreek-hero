@@ -79,6 +79,7 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	check(not hud.carry_label.visible and hud.carry_label.text == "Carrying PSU", "The carried part is not written on screen but its text is kept for screen readers.")
+	check(hud.prompt_label.accessibility_description.contains("Carrying PSU"), "Native screen readers can find the held-item description.")
 	var explore := Hud.new()
 	explore.art = art
 	root.add_child(explore)

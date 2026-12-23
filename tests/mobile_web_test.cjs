@@ -47,6 +47,19 @@ test("touch steering has no gameplay caption but retains announcements and carry
   assert.equal(visible.textContent, "Carrying PSU");
 });
 
+test("held-item announcements stay live without adding text to the visible prompt", () => {
+  const {renderPrompt} = require(file);
+  const visible = cueNode(), graphic = cueNode(), announcement = cueNode();
+  const model = {action: "repair", intent: "hold", display: "touch", description: "Hold Repair to install the PSU",
+    graphic: {shape: "touch", label: "Repair"}};
+  renderPrompt(visible, graphic, [], model, "", false, true, announcement, false, "Carrying PSU");
+  assert.equal(visible.textContent, "Hold");
+  assert.equal(announcement.textContent, "Hold Repair to install the PSU | Carrying PSU");
+  renderPrompt(visible, graphic, [], model, "", false, true, announcement, false, "");
+  assert.equal(visible.textContent, "Hold");
+  assert.equal(announcement.textContent, "Hold Repair to install the PSU");
+});
+
 test("live hints show graphics, Hold and status only while retaining full semantic descriptions", () => {
   const {renderPrompt} = require(file);
   const text = cueNode(), graphic = cueNode();

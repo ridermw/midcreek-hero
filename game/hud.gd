@@ -32,6 +32,7 @@ var control_display := "keyboard":
 var _prompt_description := ""
 var message_label := Label.new()
 var carry_label := Label.new()
+var _accessibility_description := ""
 var _timer: SlaTimer
 var _tasks: TaskSystem
 
@@ -233,6 +234,7 @@ func land_all_stars() -> void:
 
 func set_carry(text: String) -> void:
 	carry_label.text = text
+	_refresh_accessibility_description()
 
 
 func set_prompt(value: Dictionary) -> void:
@@ -253,8 +255,21 @@ func _refresh_prompt() -> void:
 	if model["description"] != _prompt_description:
 		_prompt_description = model["description"]
 		prompt_label.text = model["status"]
-		prompt_label.accessibility_description = _prompt_description
-		prompt_row.accessibility_description = _prompt_description
+	_refresh_accessibility_description()
+
+
+func _refresh_accessibility_description() -> void:
+	var parts := PackedStringArray()
+	if not _prompt_description.is_empty():
+		parts.append(_prompt_description)
+	if not carry_label.text.is_empty():
+		parts.append(carry_label.text)
+	var description := " | ".join(parts)
+	if description == _accessibility_description:
+		return
+	_accessibility_description = description
+	prompt_label.accessibility_description = description
+	prompt_row.accessibility_description = description
 
 
 func show_message(text: String) -> void:

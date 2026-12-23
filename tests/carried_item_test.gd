@@ -35,6 +35,10 @@ func fetch_part() -> void:
 	check(hands.kind == "psu" and hands.icon.visible and hands.icon.texture != null, "Picking up a part puts it in the hands.")
 	check(not level.hud.carry_label.visible, "The carried part is no longer written on screen.")
 	check(level.hud.carry_label.text == "Carrying PSU", "Screen readers can still find out what is held.")
+	hands.icon.scale *= 1.2
+	var pickup_scale: Vector2 = hands.icon.scale
+	level._sync_held()
+	check(hands._flying and hands.icon.scale == pickup_scale, "An unchanged held item keeps its pickup animation.")
 	hands._process(1.0)
 	hands.pose(1.0, &"idle")
 	var right: Vector2 = hands.icon.global_position - level.player.global_position
@@ -61,6 +65,10 @@ func fetch_part() -> void:
 	check(hands.kind.is_empty() and level.hud.carry_label.text.is_empty(), "A respawn drops a part picked up after the checkpoint.")
 	level.restore_state(held_state)
 	check(hands.kind == "psu" and hands.icon.visible, "A respawn restores the part the checkpoint says is carried.")
+	hands._flying = true
+	hands.icon.scale *= 1.2
+	level.restore_state(held_state)
+	check(not hands._flying and is_equal_approx(hands.icon.scale.x, hands.held_scale(hands.icon.texture)), "Restoring the same held item settles its animation.")
 	level.queue_free()
 	await process_frame
 
