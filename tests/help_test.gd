@@ -37,6 +37,11 @@ func run() -> void:
 		main.help_view._show_page()
 		var layout = main.help_view.get("touch_layout")
 		check(layout is Control and layout.is_inside_tree(), "Touch help pictures where the joystick and buttons appear.")
+		check(
+			layout.accessibility_description.contains("Slide stays beside Jump")
+			and not layout.accessibility_description.contains("Slide, Repair and Diagnose appear beside Jump only when needed"),
+			"Touch control layout distinguishes always-visible Slide from contextual work actions."
+		)
 		check(main.help_view.find_children("*", "GridContainer", true, false).is_empty(), "Touch help drops the list of removed direction buttons.")
 		var touch_text := "\n".join(main.mobile.menu_model()["help"]["controls"].map(func(c: Dictionary) -> String: return c["description"]))
 		check(touch_text.contains("left half") and touch_text.contains("appears") and not touch_text.contains("Hold Left"), "Touch help teaches the joystick and contextual buttons.")

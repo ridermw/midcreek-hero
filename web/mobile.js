@@ -36,6 +36,11 @@
       vertical: Math.abs(dy) < threshold ? "" : dy < 0 ? "move_up" : "move_down"};
   }
 
+  // Jump and Slide never move or vanish. Only the work action follows the prompt.
+  function actionVisible(action, prompt) {
+    return action === "jump" || action === "slide" || (action === prompt?.action && !prompt.approach);
+  }
+
   function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false) {
     const steering = compact && model.display === "touch" && model.action?.startsWith("move_");
     const hold = !steering && model.action && model.intent === "hold";
@@ -62,7 +67,7 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, renderPrompt};
+  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, renderPrompt};
   if (!root.document) return;
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
@@ -224,6 +229,7 @@
     const wasPlaying = inPlay();
     document.body.classList.toggle("mobile-playing", playing);
     if (wasPlaying && !playing) {
+      releaseAll();
       clearTimeout(zoomRecoveryTimer);
       zoomRecoveryTimer = null;
       clearTimeout(zoomTimer);
@@ -365,10 +371,10 @@
     });
     return button;
   }
-  function updateActions(prompt, slideNearby) {
+  function updateActions(prompt) {
     for (const button of controls.querySelectorAll(".action-pad button")) {
       const action = button.dataset.action;
-      const visible = action === "jump" || (action === prompt?.action && !prompt.approach) || (action === "slide" && slideNearby);
+      const visible = actionVisible(action, prompt);
       if (button.hidden === !visible) continue;
       if (!visible) {
         // A context change releases the old action without transferring its finger to the new one.
@@ -521,10 +527,12 @@
     statusExplanation.hidden = !model.explore;
     const tasks = model.tasks || "";
     if (taskList.textContent !== tasks) taskList.textContent = tasks;
-    if (playing) updateActions(model.prompt, !!model.slide_nearby);
+    if (playing) updateActions(model.prompt);
     renderPrompt(promptText, promptGraphic, controls.querySelectorAll("[data-action]"),
       playing ? model.prompt : {}, playing ? model.carry : "",
       matchMedia("(prefers-reduced-motion: reduce)").matches, true, promptAnnouncement);
+    const slide = controls.querySelector('[data-action="slide"]');
+    slide?.classList.toggle("guidance-cue", playing && !!model.slide_nearby);
     if (revision !== model.revision) rebuildTwins();
     placeTwins();
   }

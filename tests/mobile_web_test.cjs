@@ -185,3 +185,20 @@ test("dragging a finger between pad directions releases the previous action", ()
   state.release(1);
   assert.deepEqual(events, [["move_left", true], ["move_left", false], ["move_up", true], ["move_up", false]]);
 });
+
+test("Jump and Slide stay available while only the work action follows the prompt", () => {
+  const {actionVisible} = require(file);
+  assert.equal(actionVisible("slide", null), true, "Slide must be reachable before a hazard prompt appears.");
+  assert.equal(actionVisible("jump", {action: "repair"}), true);
+  assert.equal(actionVisible("repair", {action: "repair"}), true);
+  assert.equal(actionVisible("repair", {action: "diagnose"}), false);
+  assert.equal(actionVisible("repair", {action: "repair", approach: true}), false);
+});
+
+test("action buttons keep a small hit margin around the drawn button", () => {
+  assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad button::before\s*{[^}]*inset:\s*-2px/);
+});
+
+test("the action pad reserves both action rows", () => {
+  assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad\s*{[^}]*grid-template-rows:\s*repeat\(2,\s*var\(--key\)\)/);
+});

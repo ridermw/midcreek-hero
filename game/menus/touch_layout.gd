@@ -11,7 +11,7 @@ func _init() -> void:
 	custom_minimum_size = SIZE
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	accessibility_name = "Touch controls layout"
-	accessibility_description = "Touch the left half of the screen and drag to run or climb, or tap Move to show direction buttons. Jump is at the lower right. Slide, Repair and Diagnose appear beside Jump only when needed. The timer and health are at the top center, Tasks is at the top left; Full screen and Pause are at the top right."
+	accessibility_description = "Touch the left half of the screen and drag to run or climb, or tap Move to show direction buttons. Jump is at the lower right. Slide stays beside Jump. Repair and Diagnose appear there at work sites. The timer and health are at the top center, Tasks is at the top left; Full screen and Pause are at the top right."
 
 
 func _draw() -> void:
@@ -33,9 +33,9 @@ func _draw() -> void:
 	_pill(font, Rect2(16, 204, 92, 40), "Move", false)
 	_pill(font, Rect2(462, 14, 128, 36), "Full screen", false)
 	_pill(font, Rect2(598, 14, 106, 36), "Pause", false)
-	_text(font, Vector2(540, 84), "Slide, Repair and Diagnose", 17, LINE)
-	_text(font, Vector2(540, 108), "appear only when needed", 17, LINE)
-	_pill(font, Rect2(484, 132, 100, 48), "Slide", true)
+	_text(font, Vector2(540, 84), "Slide stays beside Jump", 17, LINE)
+	_text(font, Vector2(540, 108), "Repair / Diagnose at work sites", 17, LINE)
+	_pill(font, Rect2(484, 132, 100, 48), "Slide", false)
 	_pill(font, Rect2(484, 190, 100, 48), "Repair", true)
 	draw_circle(Vector2(646, 190), 50, Color(ACCENT, 0.25))
 	draw_arc(Vector2(646, 190), 50, 0, TAU, 64, ACCENT, 3.0, true)
