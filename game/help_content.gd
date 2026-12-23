@@ -28,7 +28,7 @@ static func touch_controls() -> Array:
 		["slide", "Slide appears near low trays and drones. Press it to slide underneath."],
 		["repair", "Repair appears beside Jump at work sites. Hold it for racks and parts; press it for cables and switches."],
 		["diagnose", "Diagnose appears in the same place at a marked rack. Press it, then wait for Repair."],
-		["", "Tap the timer and health at the top left to see the work order tasks."],
+		["", "The timer and health stay at the top center. Tap Tasks at the top left to see the work order tasks."],
 		["pause", "Pause is at the top right."],
 	]:
 		result.append({"action": entry[0], "graphic": Prompt.graphic(entry[0], "touch"), "description": entry[1]})

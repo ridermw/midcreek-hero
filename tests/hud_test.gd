@@ -31,8 +31,8 @@ func run() -> void:
 	health.damage()
 	check(hud.health_shown() == 4, "HUD follows damage.")
 	check(hud.segments[4].texture == art.texture("ui", "health-empty"), "Empty segments use the empty icon.")
-	check(hud.timer_label.text == "SLA 02:05", "Timer shows minutes and seconds.")
-	check(Hud.format_time(29.2) == "SLA 00:30", "format_time rounds up.")
+	check(hud.timer_label.text == "02:05", "Timer shows minutes and seconds.")
+	check(Hud.format_time(29.2) == "00:30", "format_time rounds up.")
 	check(hud.get_node("Panel") is ColorRect, "A dark panel sits behind the HUD text.")
 	var expected: Array[String] = ["[ ] Repair rack R1", "[ ] Fix (optional)"]
 	check(hud.task_lines() == expected, "Task list shows open tasks.")
@@ -49,6 +49,18 @@ func run() -> void:
 	hud.update_timer()
 	var shown := hud.timer_label.modulate
 	check(Color(shown.r, shown.g, shown.b) == Hud.WARNING_COLOR, "Timer turns red at 30 s or less.")
+	check(hud.warning_label.visible and hud.warning_label.text == "TIME LOW", "Warning adds a text cue at 30 s.")
+	hud.reduced_motion = true
+	hud.update_timer()
+	check(hud.timer_label.modulate.a == 1.0, "Reduced motion stops the timer pulse.")
+	timer.restore(31.0)
+	hud.update_timer()
+	check(not hud.warning_label.visible and hud.timer_label.modulate == Color.WHITE, "No warning at 31 s.")
+	var strip := hud.get_node("StatusStrip") as Control
+	check(absf(strip.get_global_rect().get_center().x - 480.0) < 1.0 and strip.position.y < 16.0, "Health and the countdown sit at the top center.")
+	check(strip.get_global_rect().encloses(hud.timer_label.get_global_rect()) and strip.get_global_rect().encloses(hud.health_bar.get_global_rect()), "The strip holds health and the countdown.")
+	check(hud.timer_label.get_theme_font_size("font_size") >= 28, "The countdown is large.")
+	check(not strip.get_global_rect().intersects((hud.get_node("Panel") as Control).get_global_rect()), "Health and time do not overlap the task list.")
 	hud.show_message("Stars: 3")
 	check(hud.message_label.visible and hud.message_label.text == "Stars: 3", "show_message shows text.")
 	for i: int in range(3):
@@ -65,6 +77,12 @@ func run() -> void:
 		(hud.get_node("Panel") as Control).get_global_rect().encloses(hud.carry_label.get_global_rect()),
 		"The HUD panel covers the carried part label below five work orders.",
 	)
+	var explore := Hud.new()
+	explore.art = art
+	root.add_child(explore)
+	explore.show_explore()
+	check(explore.timer_label.text == "Explore" and explore.warning_label.text == "No timer or damage" and not explore.health_bar.visible, "Explore shows no countdown or health.")
+	explore.queue_free()
 	hud.queue_free()
 	await process_frame
 	print("HUD_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])

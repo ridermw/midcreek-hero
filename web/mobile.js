@@ -420,9 +420,10 @@
     const tasks = element("details", "", controls);
     tasks.id = "mobile-tasks";
     const summary = element("summary", "", tasks);
+    element("span", "Tasks", summary);
     status = element("span", "", summary);
     status.id = "mobile-status";
-    element("span", " · Work order tasks", summary).className = "visually-hidden";
+    status.className = "visually-hidden";
     taskList = element("div", "", tasks);
     prompt = element("div", "", controls);
     prompt.id = "mobile-prompt";

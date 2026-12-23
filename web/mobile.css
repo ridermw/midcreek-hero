@@ -62,7 +62,7 @@ body.mobile #canvas { position: fixed; inset: 0; max-width: 100vw; max-height: 1
 @media (prefers-reduced-motion: reduce) { .guidance-pulse { animation: none !important; } }
 .play-tools { position: absolute; top: var(--edge); right: var(--edge); display: flex; gap: var(--gap); text-shadow: 0 1px 3px #000; }
 .play-tools button { padding: 0 12px; }
-#mobile-tasks { position: absolute; left: var(--edge); top: var(--edge); max-width: 48%; }
+#mobile-tasks { position: absolute; left: var(--edge); top: var(--edge); max-width: 36%; }
 #mobile-tasks summary { box-sizing: border-box; min-height: 44px; padding: 12px; cursor: pointer; }
 #mobile-tasks > div { max-height: 30dvh; overflow: auto; touch-action: pan-y; padding: 0 12px 8px; white-space: pre-line; }
 #mobile-prompt {
