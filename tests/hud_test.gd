@@ -78,14 +78,7 @@ func run() -> void:
 	hud.set_carry("Carrying PSU")
 	await process_frame
 	await process_frame
-	check(
-		hud.carry_label.get_global_rect().position.y >= hud.task_list.get_global_rect().end.y,
-		"The carried part label stays below all five work orders.",
-	)
-	check(
-		(hud.get_node("Panel") as Control).get_global_rect().encloses(hud.carry_label.get_global_rect()),
-		"The HUD panel covers the carried part label below five work orders.",
-	)
+	check(not hud.carry_label.visible and hud.carry_label.text == "Carrying PSU", "The carried part is not written on screen but its text is kept for screen readers.")
 	var explore := Hud.new()
 	explore.art = art
 	root.add_child(explore)

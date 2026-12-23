@@ -133,7 +133,11 @@ func menu_model() -> Dictionary:
 			model["warning"] = hud.warning_label.visible
 			model["explanation"] = ""
 		model["tasks"] = "\n".join(hud.task_lines())
-		model["carry"] = hud.carry_label.text
+		# Held objects are drawn in the hero's hands, so only the status label announces them.
+		model["carry"] = ""
+		model["held"] = hud.carry_label.text
+		if not hud.carry_label.text.is_empty():
+			model["status"] += " | " + hud.carry_label.text
 	if model["screen"] == "level" and not get_tree().paused:
 		return model
 	var labels: Array[String] = []

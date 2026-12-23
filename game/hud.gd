@@ -94,7 +94,8 @@ func _ready() -> void:
 	star_row.position = Vector2(400, 380)
 	add_child(star_row)
 	_refresh_prompt()
-	carry_label.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
+	# The held object is shown in the hero's hands; the text is kept for screen readers only.
+	carry_label.visible = false
 	task_column.add_child(carry_label)
 	task_column.size.x = TASK_COLUMN_WIDTH
 	message_label.position = Vector2(360, 340)
