@@ -19,6 +19,12 @@ tools/godot_test.sh tests/hud_test.gd HUD_TEST
   `python3 -m pip install -r tools/requirements.txt`, then
   `python3 -m unittest discover -s tests -p 'test_*.py'`. Audio tests also
   need `ffmpeg`.
+- Source art (prompts, generated sheets, previews) and old captures are not in
+  this repository: sources are in the wiki's `sources/` folder, captures on the
+  `evidence` branch under `archive/`. Art tools take `--sources <wiki clone>/sources`
+  (or `MIDCREEK_SOURCES`). After art or art tool changes run
+  `python3 tools/check_art_sources.py --sources <wiki clone>/sources`; `build`
+  does not run it.
 - Run only related tests, then push. The `build` check runs
   the rest, replays levels 01 to 10 and exports the game.
 

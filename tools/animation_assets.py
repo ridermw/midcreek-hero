@@ -8,8 +8,15 @@ from pathlib import Path
 
 from PIL import Image
 
+if __package__:
+    from . import art_sources
+else:
+    import art_sources
+
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "art/cel-shift/animations"
+# The folder with the source sheets, prompts and previews; set by --sources.
+SOURCES = None
 VARIANTS = ("man-midcreek", "woman-midcreek")
 CLIPS = ("idle", "walk", "run", "jump", "slide", "primary", "secondary", "reaction", "signal", "climb")
 LOOPING = ("idle", "walk", "run", "climb")
@@ -29,6 +36,10 @@ NORMAL_POSES = {
     "climb": "Six-frame BACK VIEW ladder climb loop: the character is seen from directly behind, facing away from the viewer, climbing an invisible vertical ladder. Back of the hard hat, back of the hi-vis vest with its silver bands, tool belt at the waist. 1 right hand reaches high and left knee lifts, 2 right hand grips while the body rises, 3 hands level at shoulder height with feet together, 4 left hand reaches high and right knee lifts, 5 left hand grips while the body rises, 6 hands level again with feet together. Hands and feet alternate. Arms bent at the elbows, palms gripping empty air where rungs would be. Do not draw the ladder, rungs or rails. Body centered, not leaning sideways. The lowest boot stays on the baseline. EQUIPMENT IS FIXED: the brown leather tool pouch hangs on the character's RIGHT hip, which is the RIGHT side of the image in this back view, in ALL SIX frames. Frames 4 to 6 are NOT mirror images of frames 1 to 3: only the arms and legs swap, the pouch, belt buckle side and any hair stay exactly where they are.",
     "signal": "Six-frame coworker signal: 1 neutral, 2 right elbow lifts, 3 right hand reaches overhead open palm, 4 small wave, 5 hand lowers, 6 back to neutral. Empty raised hand. No raised tool or weapon.",
 }
+
+
+def source_dir():
+    return art_sources.sources_root(SOURCES) / "animations"
 
 
 def configuration(variant, clip):
@@ -97,20 +108,21 @@ captions, logos, watermark, duplicate extras or opaque frame cards.
 
 def write_prompts():
     for variant in VARIANTS:
-        directory = ART / "prompts" / variant
+        directory = source_dir() / "prompts" / variant
         directory.mkdir(parents=True, exist_ok=True)
         for clip in CLIPS:
             (directory / f"{clip}.mock.md").write_text(prompt_text(variant, clip))
 
 
 def render(variant, clip):
-    prompt_file = ART / "prompts" / variant / f"{clip}.mock.md"
+    sources = source_dir()
+    prompt_file = sources / "prompts" / variant / f"{clip}.mock.md"
     prompt_file.parent.mkdir(parents=True, exist_ok=True)
     prompt_file.write_text(prompt_text(variant, clip))
     _, _, size = configuration(variant, clip)
     source = ROOT / f"art/cel-shift/sprites/individual/{variant}/01-ready.png"
     prompt = prompt_file.read_text().split("---", 2)[2].strip()
-    target = ART / "generated" / variant / f"{clip}.png"
+    target = sources / "generated" / variant / f"{clip}.png"
     target.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([
         "mockui", "edit", str(source), "-p", prompt,
@@ -130,7 +142,7 @@ def render(variant, clip):
 
 def normalize(variant, clip):
     count, columns, size = configuration(variant, clip)
-    source = ART / "generated" / variant / f"{clip}.png"
+    source = source_dir() / "generated" / variant / f"{clip}.png"
     image = Image.open(source).convert("RGBA")
     if image.size != size:
         raise ValueError(f"{source}: wrong size {image.size}, expected {size}")
@@ -285,6 +297,7 @@ def register(variant, clip):
 
 def write_frames(variant, clip, results):
     _, columns, _ = configuration(variant, clip)
+    preview_dir = source_dir() / "previews" / variant
     output = ART / "frames" / variant / clip
     output.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -296,7 +309,6 @@ def write_frames(variant, clip, results):
     for index, path in enumerate(paths):
         frame = Image.open(ART / path)
         preview.paste(frame, ((index % columns) * 208, (index // columns) * 208), frame)
-    preview_dir = ART / "previews" / variant
     preview_dir.mkdir(parents=True, exist_ok=True)
     preview.save(preview_dir / f"{clip}.png")
     animated = []
@@ -330,7 +342,10 @@ def main():
     parser.add_argument("operation", choices=("prompts", "render", "normalize", "register", "manifest"))
     parser.add_argument("--variant", choices=VARIANTS)
     parser.add_argument("--clip", choices=CLIPS)
+    parser.add_argument("--sources", type=Path, help="folder with the art sources (the wiki's sources/ folder)")
     args = parser.parse_args()
+    global SOURCES
+    SOURCES = args.sources
     if args.operation in ("render", "normalize") and not (args.variant and args.clip):
         parser.error("--variant and --clip are required")
     if args.operation == "register" and args.clip and args.clip not in ALIGNERS:
