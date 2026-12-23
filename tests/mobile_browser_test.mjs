@@ -240,9 +240,9 @@ try {
   await menuButton("Back");
   await wait('document.querySelector("#mobile-menu button")?.textContent === "Start"');
   await menuButton("Start");
-  await mirror("Woman");
+  await mirror("Jo");
   await screenshot("phone-characters");
-  await menuButton("Woman");
+  await menuButton("Jo");
   await mirror("01  Cold Aisle");
   await checkMenuLayout("Work orders");
   await screenshot("phone-work-orders");
