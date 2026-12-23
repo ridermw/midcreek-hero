@@ -82,6 +82,17 @@ func run() -> void:
 	main.screen.hud.set_prompt({"action": "jump", "intent": "press", "text": "reseat cable", "status": ""})
 	check(bridge.input.held(&"repair"), "Changing guidance never clears touch input.")
 	check(bridge.menu_model().get("prompt", {}).get("action") == "jump", "The next cable action reaches the browser without prose parsing.")
+	var level = main.screen
+	level.wipe.open(0.6)
+	check(bridge.command({"type": "skip"}) and not level.wipe.active(), "A tap on empty screen skips the start wipe.")
+	check(not bridge.input.held(&"jump") and not bridge.input.pressed(&"jump") and not bridge.input.held(&"move_left") and not bridge.input.held(&"move_right"), "A skipping tap alone adds no jump or movement.")
+	level._begin_exit(3, true)
+	check(bridge.command({"type": "skip"}) and not level.exit_active, "A tap skips the finish hold and the exit wipe.")
+	level._begin_exit(3, true)
+	level.advance_exit(5.0)
+	check(level.exit_active and level.wipe.active(), "The exit wipe is running.")
+	check(bridge.command({"type": "skip"}) and not level.exit_active, "A tap skips the exit wipe.")
+	level.wipe.skip()
 	for action: String in ["move_left", "move_right", "move_up", "move_down", "jump", "repair", "diagnose"]:
 		bridge.command({"type": "action", "action": action, "down": true})
 	check(not bridge.command({"type": "action", "action": "slide", "down": true}), "A Slide press from an old page is ignored.")

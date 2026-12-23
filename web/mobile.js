@@ -543,6 +543,10 @@
       document.addEventListener(name, refuseZoom, {capture: true, passive: false});
     }
     for (const name of ["touchend", "touchcancel"]) document.addEventListener(name, dropLiftedTouches, true);
+    // The stick zone swallows taps on empty screen, so any touch tells the game to skip a wipe.
+    document.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch" && inPlay()) send({type: "skip"});
+    }, true);
     shell.addEventListener("contextmenu", event => event.preventDefault());
     // Menu taps reach the game canvas directly, so audio resumes on any gesture.
     for (const name of ["pointerdown", "pointerup", "touchend"]) document.addEventListener(name, resumeAudio, true);
