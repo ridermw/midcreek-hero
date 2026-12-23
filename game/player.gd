@@ -5,6 +5,7 @@ signal sound(sound_name: String)
 const PlayerMotor = preload("res://game/player_motor.gd")
 const HeroAnimations = preload("res://game/animation_library.gd")
 const BODY_SIZE := Vector2(18, 64)
+const EDGE_INSET := 40.0
 const SLIDE_HEIGHT := 24.0
 const CEILING_MASK := 4
 const HURT_SECONDS := 0.4
@@ -157,8 +158,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _keep_inside() -> void:
-	var half := BODY_SIZE.x / 2.0
-	var clamped := clampf(position.x, x_limits.x + half, x_limits.y - half)
+	var clamped := clampf(position.x, x_limits.x + EDGE_INSET, x_limits.y - EDGE_INSET)
 	if clamped != position.x:
 		position.x = clamped
 		velocity.x = 0.0
