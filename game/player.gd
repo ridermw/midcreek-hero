@@ -29,6 +29,8 @@ var _pending_slide: bool = false
 var _shape: RectangleShape2D
 var _suppress_landing: bool = true
 var mobile_input: RefCounted
+# Left and right edge of the map; the body is kept inside so the ends never act as walls.
+var x_limits := Vector2(-INF, INF)
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var collision: CollisionShape2D = $Collision
@@ -145,12 +147,21 @@ func _physics_process(delta: float) -> void:
 	if motor.jumped:
 		sound.emit("jump")
 	move_and_slide()
+	_keep_inside()
 	if not _suppress_landing and not was_on_floor and is_on_floor():
 		sound.emit("land")
 	_suppress_landing = false
 	motor.velocity = velocity
 	hurt_remaining = maxf(hurt_remaining - delta, 0.0)
 	update_animation()
+
+
+func _keep_inside() -> void:
+	var half := BODY_SIZE.x / 2.0
+	var clamped := clampf(position.x, x_limits.x + half, x_limits.y - half)
+	if clamped != position.x:
+		position.x = clamped
+		velocity.x = 0.0
 
 
 func update_animation() -> void:
