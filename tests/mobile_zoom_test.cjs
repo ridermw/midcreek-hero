@@ -208,17 +208,18 @@ test("a browser that refuses the reset pauses and offers a pinch back to full si
 function fingers() {
   const down = new Map();
   return {
-    touch(page, id, node, x = 10) {
-      down.set(id, node);
-      node.fire("pointerdown", {pointerId: id, pointerType: "touch", button: 0, clientX: x, clientY: 10, preventDefault() {}});
+    touch(page, id, node, x = 10, pointerType = "touch") {
+      down.set(id, {target: node, pointerType});
+      node.fire("pointerdown", {pointerId: id, pointerType, button: 0, clientX: x, clientY: 10, preventDefault() {}});
     },
-    move(node, id, x) {
-      node.fire("pointermove", {pointerId: id, pointerType: "touch", clientX: x, clientY: 10});
+    move(node, id, x, pointerType = "touch") {
+      node.fire("pointermove", {pointerId: id, pointerType, clientX: x, clientY: 10});
     },
     // The browser reports the remaining touches but never sends pointerup for the lifted one.
     lose(page, id, type = "touchend") {
       down.delete(id);
-      page.document.fire(type, {type, touches: [...down.values()].map(target => ({target}))});
+      const touches = [...down.values()].filter(contact => contact.pointerType === "touch").map(({target}) => ({target}));
+      page.document.fire(type, {type, touches});
     },
     lift(node, id) {
       down.delete(id);
@@ -280,4 +281,27 @@ test("a new joystick touch replaces a stale one, and normal lifts still work in 
   assert.equal(held(page, "jump"), false);
   hand.lift(zone, 4);
   assert.equal(held(page, "move_right"), false);
+});
+
+test("touch lifts do not release mouse or pen controls", () => {
+  for (const pointerType of ["mouse", "pen"]) {
+    const page = boot();
+    page.show(false);
+    const zone = page.byClass("stick-zone");
+    const jump = page.byAction("jump");
+    const slide = page.byAction("slide");
+    const hand = fingers();
+    hand.touch(page, 1, zone, 100, pointerType);
+    hand.move(zone, 1, 20, pointerType);
+    hand.touch(page, 2, jump, 10, "pen");
+    hand.touch(page, 3, slide);
+    hand.lose(page, 3);
+    assert.equal(held(page, "move_left"), true, `${pointerType} joystick remains held.`);
+    assert.equal(held(page, "jump"), true, "Pen-held buttons remain held.");
+    assert.equal(held(page, "slide"), false, "The lifted touch button is released.");
+    hand.lift(zone, 1);
+    hand.lift(jump, 2);
+    assert.equal(held(page, "move_left"), false);
+    assert.equal(held(page, "jump"), false);
+  }
 });

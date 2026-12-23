@@ -159,7 +159,7 @@
   function dropLiftedTouches(event) {
     const touches = [...(event.touches ?? [])];
     const held = element => touches.some(touch => touch.target === element || element.contains?.(touch.target));
-    if (stick && stickZone && !held(stickZone)) endStick();
+    if (stick?.pointerType === "touch" && stickZone && !held(stickZone)) endStick();
     for (const [id, element] of [...contactElements]) {
       if (!held(element)) endContact(id);
     }
@@ -301,7 +301,7 @@
       event.preventDefault();
       resumeAudio();
       zone.setPointerCapture(event.pointerId);
-      stick = {id: event.pointerId, x: event.clientX, y: event.clientY};
+      stick = {id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType};
       const rect = zone.getBoundingClientRect();
       stickRing.style.left = `${stick.x - rect.left}px`;
       stickRing.style.top = `${stick.y - rect.top}px`;
@@ -363,7 +363,7 @@
       resumeAudio();
       button.setPointerCapture(event.pointerId);
       activeContacts.set(event.pointerId, action);
-      if (event.pointerType !== "mouse") contactElements.set(event.pointerId, button);
+      if (event.pointerType === "touch") contactElements.set(event.pointerId, button);
       state.press(event.pointerId, action);
     });
     for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
