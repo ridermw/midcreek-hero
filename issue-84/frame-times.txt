@@ -1,0 +1,12 @@
+/tmp/main-wt PERF 15-expansion-site frame_mean=7.18 frame_p95=9.50 draw_calls=118 PERF 08-fiber-exchange frame_mean=6.15 frame_p95=8.46 draw_calls=86 
+/workspaces/repository PERF 15-expansion-site frame_mean=9.39 frame_p95=14.14 draw_calls=120 PERF 08-fiber-exchange frame_mean=7.52 frame_p95=10.48 draw_calls=87 
+/tmp/main-wt PERF 15-expansion-site frame_mean=7.83 frame_p95=10.99 draw_calls=118 PERF 08-fiber-exchange frame_mean=7.62 frame_p95=10.09 draw_calls=86 
+/workspaces/repository PERF 15-expansion-site frame_mean=8.27 frame_p95=10.66 draw_calls=124 PERF 08-fiber-exchange frame_mean=7.80 frame_p95=10.42 draw_calls=88 
+/tmp/main-wt PERF 15-expansion-site frame_mean=7.61 frame_p95=10.56 draw_calls=118 PERF 08-fiber-exchange frame_mean=7.66 frame_p95=10.99 draw_calls=86 
+/workspaces/repository PERF 15-expansion-site frame_mean=9.15 frame_p95=13.48 draw_calls=120 PERF 08-fiber-exchange frame_mean=7.84 frame_p95=10.59 draw_calls=88 
+/tmp/main-wt PERF 15-expansion-site frame_mean=8.31 frame_p95=9.94 draw_calls=118 PERF 08-fiber-exchange frame_mean=7.29 frame_p95=10.08 draw_calls=86 
+/workspaces/repository PERF 15-expansion-site frame_mean=8.63 frame_p95=12.81 draw_calls=120 PERF 08-fiber-exchange frame_mean=7.41 frame_p95=10.36 draw_calls=87 
+/tmp/main-wt PERF 15-expansion-site frame_mean=8.04 frame_p95=10.82 draw_calls=118 PERF 08-fiber-exchange frame_mean=7.65 frame_p95=10.50 draw_calls=86 
+/workspaces/repository PERF 15-expansion-site frame_mean=8.83 frame_p95=12.13 draw_calls=120 PERF 08-fiber-exchange frame_mean=7.63 frame_p95=10.08 draw_calls=87 
+/tmp/main-wt PERF 15-expansion-site frame_mean=7.77 frame_p95=9.87 draw_calls=118 PERF 08-fiber-exchange frame_mean=6.88 frame_p95=8.88 draw_calls=86 
+/workspaces/repository PERF 15-expansion-site frame_mean=8.86 frame_p95=12.34 draw_calls=120 PERF 08-fiber-exchange frame_mean=7.07 frame_p95=9.17 draw_calls=87 
