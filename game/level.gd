@@ -249,11 +249,37 @@ func _build_background(background: String) -> bool:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.scale = Vector2.ONE * background_scale
 		sprite.position = Vector2(0, floor_y - texture.get_height() * background_scale)
+		if layer["floor_row"] >= 0.0:
+			var feet_y := floor_y - LevelBuilder.TILE
+			sprite.position.y = feet_y - layer["floor_above_feet"] - layer["floor_row"] * background_scale
+			sprite.set_meta("floor_y", feet_y - layer["floor_above_feet"])
 		parallax.add_child(sprite)
+		if layer["floor_row"] >= 0.0 and String(layer["name"]).to_lower() in ["far", "shell"] and sprite.position.y > 0.0:
+			parallax.add_child(_fill_above(texture, sprite, parallax.repeat_size.x))
 		$World.add_child(parallax)
 		$World.move_child(parallax, 0)
 		z += 10
 	return true
+
+
+# Plain colour taken from the picture's top rows fills the space above a shrunken far layer.
+func _fill_above(texture: Texture2D, sprite: Sprite2D, width: float) -> Sprite2D:
+	var image := texture.get_image()
+	var total := Vector3.ZERO
+	for x in image.get_width():
+		for y in 4:
+			var pixel := image.get_pixel(x, y)
+			total += Vector3(pixel.r, pixel.g, pixel.b)
+	total /= float(image.get_width() * 4)
+	var pixel_image := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	pixel_image.fill(Color(total.x, total.y, total.z))
+	var fill := Sprite2D.new()
+	fill.name = "Fill"
+	fill.texture = ImageTexture.create_from_image(pixel_image)
+	fill.centered = false
+	fill.position = Vector2(0, -2000)
+	fill.scale = Vector2(width, sprite.position.y + 2000)
+	return fill
 
 
 func _physics_process(delta: float) -> void:

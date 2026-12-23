@@ -121,6 +121,34 @@ Level 07 now measures 98 world px for floor-connected equipment against the
 92 world px limit, so it remains listed. Each entry is strict and must be
 removed when new art is generated.
 
+### Background perspective
+
+The camera sits at the hero's eye level, so every layer is sized from one
+vanishing point about 62 px above the floor he stands on. Further away means
+smaller, closer to eye level and slower:
+
+| Layer | Size (world px per texel) | Floor line | Scroll speed |
+|---|---|---|---|
+| Hero, platforms, objects | Full | His feet | 1.0 |
+| Equipment row | 1.0 | Just behind his feet (6 px above) | 0.8 to 0.9 |
+| Far wall or outdoor view | 1.0, half of the old 2.0 | 31 px above his feet | 0.5 |
+
+```text
+ vanishing point  --------------------  62 px above the feet
+ far wall meets floor  ~~~~~~~~~~~~~~~~  31 px above the feet
+ equipment base  ____________________    6 px above the feet
+ hero's feet  ======================    floor
+```
+
+A layer opts in with `floor_row` (the texture row where its floor line sits)
+and `floor_above_feet` (world px) in its `manifest.json`. The space above a
+shrunken far picture is filled with a plain colour taken from the picture's top
+rows. Operations Suite (level 07) and Loading Yard (level 09) follow the rule
+and `tests/background_perspective_test.gd` checks it. The other levels still
+draw far layers at 2.0 and wait for #83, so the size check in
+`game/background_set.gd` accepts a far or shell texture at either the full or
+half level height.
+
 Animation source sheets use 512x512 cells. The normalizer uses one fixed
 512-to-171 scale and writes 208x208 frames. It reuses the published animation
 palette when present, so replacing one clip does not recolor other clips.

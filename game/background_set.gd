@@ -1,7 +1,8 @@
 extends RefCounted
 
 const ROOT := "res://art/cel-shift/environment/"
-const LAYER_SCALES := {"far": 2.0, "shell": 2.0, "equipment": 1.0, "racks": 1.0}
+# Far and shell layers accept both sizes until every level follows the perspective rule.
+const LAYER_SCALES := {"far": [2.0, 1.0], "shell": [2.0, 1.0], "equipment": [1.0], "racks": [1.0]}
 
 var layers: Array[Dictionary] = []
 var error_message := ""
@@ -47,9 +48,17 @@ func parse(data: Variant) -> bool:
 		var scale := float(entry["scale"])
 		if not is_equal_approx(scale, round(scale)):
 			return _fail("Background scale must be an integer texel ratio.")
-		var expected_scale: float = LAYER_SCALES[layer_name]
-		if not is_equal_approx(scale, expected_scale):
-			return _fail("Background %s scale must be %.1f world px per texel." % [entry["name"], expected_scale])
+		if not LAYER_SCALES[layer_name].any(func(allowed: float) -> bool: return is_equal_approx(scale, allowed)):
+			return _fail("Background %s scale must be one of %s world px per texel." % [entry["name"], LAYER_SCALES[layer_name]])
+		var floor_row := -1.0
+		var floor_above_feet := 0.0
+		if entry.has("floor_row") or entry.has("floor_above_feet"):
+			if not _number(entry.get("floor_row")) or float(entry["floor_row"]) < 0.0:
+				return _fail("Background floor_row must be a texel row.")
+			if not _number(entry.get("floor_above_feet")) or float(entry["floor_above_feet"]) < 0.0:
+				return _fail("Background floor_above_feet must be zero or more world px.")
+			floor_row = float(entry["floor_row"])
+			floor_above_feet = float(entry["floor_above_feet"])
 		if entry.get("coverage") != "native":
 			return _fail("Background coverage must be native; level coverage must be pre-normalized.")
 		var tint: Variant = entry.get("tint")
@@ -67,6 +76,7 @@ func parse(data: Variant) -> bool:
 			"name": entry["name"], "texture": texture, "path": path,
 			"scroll": float(entry["scroll"]), "scale": float(entry["scale"]),
 			"coverage": entry["coverage"], "tint": Color(tint[0], tint[1], tint[2]),
+			"floor_row": floor_row, "floor_above_feet": floor_above_feet,
 		})
 	layers = pending
 	return true
@@ -79,8 +89,8 @@ func validate_level_height(level_height: float) -> bool:
 			continue
 		var texture: Texture2D = layer["texture"]
 		var actual := texture.get_height() * float(layer["scale"])
-		if not is_equal_approx(actual, level_height):
-			return _fail("Background texture height mismatch: %s is %.1f world px tall; expected %.1f." % [layer["path"], actual, level_height])
+		if not is_equal_approx(actual, level_height) and not is_equal_approx(actual, level_height * 0.5):
+			return _fail("Background texture height mismatch: %s is %.1f world px tall; expected %.1f or %.1f." % [layer["path"], actual, level_height, level_height * 0.5])
 	return true
 
 
