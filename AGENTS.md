@@ -49,6 +49,32 @@ that it is wrong. After merging, confirm that the deployment succeeded and the
 live game loads, then comment on the issue with what to try and the live capture. If the deployment
 fails, fixing that comes before any new work.
 
+## Play like a person
+
+Reproduce and verify behavior through the same input a player uses: tap or drag
+an area of the screen, or press and release a key. In the browser, send real
+touch and key events, as `tests/mobile_browser_test.mjs` does with
+`Input.dispatchTouchEvent`. Find the control on the screen first, then tap where
+it is drawn.
+
+Calling a game function, emitting a signal, setting a position or forcing an
+input action is fine in a unit test. It does not count as reproducing a bug or
+proving that a fix works for a player.
+
+People are not precise, so do not test only the perfect input:
+
+- Tap off center and near the edge of a control, and let the finger drift.
+- Vary the timing: a quick tap, a normal press and a long hold. Allow about a
+  quarter of a second to react to something new on screen.
+- Overlap inputs, such as holding movement with one thumb while tapping Jump
+  with the other, then lift them in either order.
+- Press early, late and twice.
+
+Record the input with the evidence: where, how long and in what order. If a
+problem appears only some of the time, give the count, such as 3 of 10 tries,
+and use the same number of tries after the fix. The recorded level routes prove
+that a level can be finished, not that it feels right to a person.
+
 ## Show the evidence
 
 Anything a player can see or touch needs pictures. Motion, timing and touch
