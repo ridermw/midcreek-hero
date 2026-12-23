@@ -230,13 +230,24 @@ class AssetPipelineTest(unittest.TestCase):
                 with self.subTest(variant=variant, pair=(i + 1, i + 5)):
                     self.assertLess(deltas[i] * deltas[i + 4], 0, "Opposite phases exchange the lit near leg and darker far leg.")
 
-    def test_run_opposite_phases_exchange_leg_depth(self):
+    def test_run_legs_take_turns_landing(self):
+        # Positive: the lit near leg leads. Negative: the darker far leg leads.
         for variant in animation_assets.VARIANTS:
             frames = animation_assets.ART / "frames" / variant / "run"
             deltas = [self.walk_denim_depth_delta(frames / f"{i:02}.png") for i in range(8)]
-            for i in range(4):
-                with self.subTest(variant=variant, pair=(i + 1, i + 5)):
-                    self.assertLess(deltas[i] * deltas[i + 4], 0, "The far, darker leg does in the second half what the near leg does in the first.")
+            with self.subTest(variant=variant, deltas=deltas):
+                self.assertTrue(all(deltas[i] > 5 for i in (6, 7, 0)), "The near leg drives forward, reaches ahead and lands.")
+                self.assertTrue(all(deltas[i] < -5 for i in (2, 3, 4)), "The far leg drives forward, reaches ahead and lands next.")
+
+    def test_run_near_arm_swings_opposite_the_near_leg(self):
+        for variant in animation_assets.VARIANTS:
+            visible = []
+            for i in range(8):
+                with Image.open(animation_assets.ART / "frames" / variant / "run" / f"{i:02}.png") as frame:
+                    colors = frame.convert("RGBA").getcolors(208 * 208)
+                visible.append(sum(n for n, (r, g, b, a) in colors if a and r > 150 and g > 150 and b < 150))
+            with self.subTest(variant=variant, visible=visible):
+                self.assertLess(max(visible[2:5]), 0.85 * min(visible[i] for i in (6, 7, 0)), "The near arm crosses the vest while the far leg leads, and clears it while the near leg leads.")
 
     def test_walk_opposite_phases_keep_head_registration(self):
         for variant in animation_assets.VARIANTS:
@@ -304,6 +315,8 @@ class AssetPipelineTest(unittest.TestCase):
     def test_register_translates_published_frames_in_place(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
+            sources = art / "sources"
+            sources.mkdir()
             frames = art / "frames/man-midcreek/run"
             frames.mkdir(parents=True)
             for index, left in enumerate((100, 109, 100, 104, 100, 100, 100, 96)):
@@ -311,12 +324,12 @@ class AssetPipelineTest(unittest.TestCase):
                 frame.paste((15, 80, 180, 255), (left + 8, 35, left + 25, 51))
                 frame.paste((60, 40, 20, 255), (left, 125, left + 30, 184))
                 frame.save(frames / f"{index:02d}.png")
-            with patch.object(animation_assets, "ART", art):
+            with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                 animation_assets.register("man-midcreek", "run")
             for path in sorted(frames.glob("*.png")):
                 with self.subTest(frame=path.name), Image.open(path) as frame:
                     self.assertEqual(animation_anchors.frame_anchors(frame)["helmet_x"], animation_assets.RUN_HELMET_X)
-            self.assertTrue((art / "previews/man-midcreek/run.png").is_file())
+            self.assertTrue((sources / "animations/previews/man-midcreek/run.png").is_file())
 
     def test_register_command_rejects_clips_without_alignment_rules(self):
         with patch("sys.argv", ["animation_assets.py", "register", "--clip", "walk"]):
@@ -367,23 +380,29 @@ class AssetPipelineTest(unittest.TestCase):
     def test_normalize_primary_registers_planted_stance(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            generated = art / "generated/man-midcreek"
-            generated.mkdir(parents=True)
-            sheet = Image.new("RGBA", (1536, 1024))
-            for index, center in enumerate((220, 245, 270, 300, 260, 240)):
-                x, y = index % 3 * 512, index // 3 * 512
-                sheet.paste((30, 80, 180, 255), (x + center - 25, y + 90, x + center + 25, y + 150))
-                sheet.paste((180, 200, 20, 255), (x + center - 30, y + 150, x + center + 30, y + 320))
-                for foot in (-30, 15):
-                    sheet.paste((60, 40, 20, 255), (x + center + foot, y + 320, x + center + foot + 15, y + 448))
-                sheet.paste((200, 200, 200, 255), (x + center + 30, y + 180, x + center + 55 + index * 6, y + 190))
-            sheet.save(generated / "primary.png")
-            with patch.object(animation_assets, "ART", art):
+            sources = art / "sources"
+            self.write_stance_sheet(sources, "primary")
+            with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                 animation_assets.normalize("man-midcreek", "primary")
             for path in (art / "frames/man-midcreek/primary").glob("*.png"):
                 with Image.open(path) as frame:
                     feet = frame.crop((0, 168, 208, 184)).getbbox()
                 self.assertLessEqual(abs((feet[0] + feet[2] - 1) / 2 - 104), 0.5)
+
+    @staticmethod
+    def write_stance_sheet(sources, clip):
+        """A six-pose sheet with both boots planted, saved where the tool reads the clip."""
+        generated = sources / "animations/generated/man-midcreek"
+        generated.mkdir(parents=True)
+        sheet = Image.new("RGBA", (1536, 1024))
+        for index, center in enumerate((220, 245, 270, 300, 260, 240)):
+            x, y = index % 3 * 512, index // 3 * 512
+            sheet.paste((30, 80, 180, 255), (x + center - 25, y + 90, x + center + 25, y + 150))
+            sheet.paste((180, 200, 20, 255), (x + center - 30, y + 150, x + center + 30, y + 320))
+            for foot in (-30, 15):
+                sheet.paste((60, 40, 20, 255), (x + center + foot, y + 320, x + center + foot + 15, y + 448))
+            sheet.paste((200, 200, 200, 255), (x + center + 30, y + 180, x + center + 55 + index * 6, y + 190))
+        sheet.save(generated / f"{clip}.png")
 
     @staticmethod
     def pouch_offset(path):
@@ -463,7 +482,8 @@ class AssetPipelineTest(unittest.TestCase):
     def test_normalize_climb_aligns_authored_off_center_figures(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            source = art / "generated/man-midcreek"
+            sources = art / "sources"
+            source = sources / "animations/generated/man-midcreek"
             source.mkdir(parents=True)
             sheet = Image.new("RGBA", (1536, 1024))
             for index, center in enumerate((280, 300, 320, 240, 260, 220)):
@@ -473,7 +493,7 @@ class AssetPipelineTest(unittest.TestCase):
                 sheet.paste((60, 40, 20, 255), (x + center - 20, y + 320, x + center + 20, y + 448))
                 sheet.paste((255, 255, 255, 255), (x + center, y + 160 + index * 12, x + center + 9, y + 169 + index * 12))
             sheet.save(source / "climb.png")
-            with patch.object(animation_assets, "ART", art):
+            with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                 animation_assets.normalize("man-midcreek", "climb")
             for path in sorted((art / "frames/man-midcreek/climb").glob("*.png")):
                 with self.subTest(frame=path.name), Image.open(path) as frame:
@@ -497,9 +517,6 @@ class AssetPipelineTest(unittest.TestCase):
             for clip in animation_assets.CLIPS:
                 with self.subTest(variant=variant, clip=clip):
                     self.assertIn(geometry, animation_assets.prompt_text(variant, clip))
-        for clip in ("idle", "walk"):
-            path = animation_assets.ART / "prompts/man-midcreek" / f"{clip}.mock.md"
-            self.assertEqual(path.read_text(), animation_assets.prompt_text("man-midcreek", clip))
 
 
     def test_floor_connected_height_ignores_hung_fixture_touching_floor_object(self):
@@ -539,7 +556,8 @@ class AssetPipelineTest(unittest.TestCase):
     def test_normalized_environment_contract(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            (art / "generated").mkdir()
+            sources = art / "sources"
+            (sources / "environment/generated").mkdir(parents=True)
             for layer, (source_size, output_size) in environment_assets.LAYERS.items():
                 with self.subTest(layer=layer):
                     image = Image.new("RGBA", source_size, (20, 40, 60, 255))
@@ -547,11 +565,11 @@ class AssetPipelineTest(unittest.TestCase):
                         image.paste((80, 90, 100, 127), (0, 0, 640, 720))
                         image.paste((20, 40, 60, 128), (640, 0, 1280, 720))
                         image.putpixel((0, 0), (0, 0, 0, 0))
-                    image.save(art / "generated" / f"{layer}.png")
-                    environment_assets.normalize(layer, art)
+                    image.save(sources / "environment/generated" / f"{layer}.png")
+                    environment_assets.normalize(layer, art, sources=sources)
                     output = art / "layers" / f"{layer}.png"
                     first = output.read_bytes()
-                    environment_assets.normalize(layer, art)
+                    environment_assets.normalize(layer, art, sources=sources)
                     self.assertEqual(first, output.read_bytes())
                     with Image.open(output) as result:
                         self.assertEqual(result.size, output_size)
@@ -580,33 +598,35 @@ class AssetPipelineTest(unittest.TestCase):
         self.assertIn("cold", environment_assets.prompt_text("cold-aisle", "far").lower())
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            generated = art / "cold-aisle/generated"
+            sources = art / "sources"
+            generated = sources / "environment/cold-aisle/generated"
             generated.mkdir(parents=True)
             Image.new("RGBA", (1280, 720), (20, 40, 60, 255)).save(generated / "far.png")
-            environment_assets.normalize("far", art, "cold-aisle")
+            environment_assets.normalize("far", art, "cold-aisle", sources)
             with Image.open(art / "cold-aisle/far.png") as result:
                 self.assertEqual(result.size, environment_assets.normalized_size("far", "cold-aisle"))
 
     def test_cold_aisle_source_root_prefers_regenerated_set_sources(self):
         with tempfile.TemporaryDirectory() as directory:
-            art = Path(directory)
-            (art / "generated").mkdir()
+            sources = Path(directory)
+            (sources / "environment/generated").mkdir(parents=True)
             self.assertEqual(
-                environment_assets.generated_source_root(art, "cold-aisle"),
-                art / "generated",
+                environment_assets.generated_source_root(sources, "cold-aisle"),
+                sources / "environment/generated",
             )
-            (art / "cold-aisle/generated").mkdir(parents=True)
+            (sources / "environment/cold-aisle/generated").mkdir(parents=True)
             self.assertEqual(
-                environment_assets.generated_source_root(art, "cold-aisle"),
-                art / "cold-aisle/generated",
+                environment_assets.generated_source_root(sources, "cold-aisle"),
+                sources / "environment/cold-aisle/generated",
             )
 
     def test_named_set_normalizes_into_its_own_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            (art / "hot-aisle/generated").mkdir(parents=True)
-            Image.new("RGBA", (1280, 720), (90, 40, 30, 255)).save(art / "hot-aisle/generated/far.png")
-            environment_assets.normalize("far", art, "hot-aisle")
+            sources = art / "sources"
+            (sources / "environment/hot-aisle/generated").mkdir(parents=True)
+            Image.new("RGBA", (1280, 720), (90, 40, 30, 255)).save(sources / "environment/hot-aisle/generated/far.png")
+            environment_assets.normalize("far", art, "hot-aisle", sources)
             with Image.open(art / "hot-aisle/far.png") as result:
                 self.assertEqual(result.size, environment_assets.normalized_size("far", "hot-aisle"))
             self.assertFalse((art / "layers/far.png").exists())
@@ -614,72 +634,26 @@ class AssetPipelineTest(unittest.TestCase):
     def test_environment_rejects_invalid_sources(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            (art / "generated").mkdir()
+            sources = art / "sources"
+            (sources / "environment/generated").mkdir(parents=True)
             for layer, (source_size, _) in environment_assets.LAYERS.items():
                 with self.subTest(layer=layer):
-                    source = art / "generated" / f"{layer}.png"
+                    source = sources / "environment/generated" / f"{layer}.png"
                     Image.new("RGBA", (10, 10)).save(source)
                     with self.assertRaisesRegex(ValueError, "wrong size"):
-                        environment_assets.normalize(layer, art)
+                        environment_assets.normalize(layer, art, sources=sources)
                     alpha = 255 if layer == "equipment" else 0
                     Image.new("RGBA", source_size, (20, 40, 60, alpha)).save(source)
                     with self.assertRaisesRegex(ValueError, "transparent and visible|must be opaque"):
-                        environment_assets.normalize(layer, art)
+                        environment_assets.normalize(layer, art, sources=sources)
                     self.assertFalse((art / "layers" / f"{layer}.png").exists())
-
-    def test_checked_in_environment_outputs_are_reproducible(self):
-        with tempfile.TemporaryDirectory() as directory:
-            art = Path(directory)
-            (art / "generated").mkdir()
-            for layer, (_, output_size) in environment_assets.LAYERS.items():
-                with self.subTest(layer=layer):
-                    source = environment_assets.ART / "generated" / f"{layer}.png"
-                    (art / "generated" / source.name).write_bytes(source.read_bytes())
-                    environment_assets.normalize(layer, art)
-                    committed = environment_assets.ART / "layers" / source.name
-                    with Image.open(art / "layers" / source.name) as actual:
-                        with Image.open(committed) as expected:
-                            self.assertEqual(expected.size, output_size)
-                            self.assertEqual(actual.tobytes(), expected.tobytes())
-
-    def test_checked_in_campaign_environment_sets_are_reproducible(self):
-        sets = {header["background"] for _, header, _ in level_headers()}
-        self.assertEqual(len(sets), 15)
-        with tempfile.TemporaryDirectory() as directory:
-            art = Path(directory)
-            for name in sorted(sets):
-                with self.subTest(set=name):
-                    source_root = environment_assets.generated_source_root(environment_assets.ART, name)
-                    target_root = art / source_root.relative_to(environment_assets.ART)
-                    target_root.mkdir(parents=True)
-                    for layer in ("far", "equipment"):
-                        (target_root / f"{layer}.png").write_bytes((source_root / f"{layer}.png").read_bytes())
-                    if name in environment_assets.EXPANSION_SETS:
-                        environment_assets.normalize_set(name, art)
-                    else:
-                        for layer in ("far", "equipment"):
-                            environment_assets.normalize(layer, art, name)
-                        environment_assets.write_manifest(name, art)
-                    for layer in ("far", "equipment"):
-                        with Image.open(art / name / f"{layer}.png") as actual:
-                            with Image.open(environment_assets.ART / name / f"{layer}.png") as expected:
-                                self.assertEqual(actual.size, expected.size)
-                                self.assertEqual(actual.tobytes(), expected.tobytes())
-                    self.assertEqual(
-                        json.loads((art / name / "manifest.json").read_text()),
-                        json.loads((environment_assets.ART / name / "manifest.json").read_text()),
-                    )
-
-    def test_environment_metadata_has_no_account(self):
-        for path in (environment_assets.ART / "generated").glob("*.metadata.json"):
-            with self.subTest(path=path.name):
-                self.assertNotIn("account", json.loads(path.read_text()))
 
     def test_duplicate_animation_rejection_preserves_outputs(self):
         for existing in (False, True):
             with self.subTest(existing=existing), tempfile.TemporaryDirectory() as directory:
                 art = Path(directory)
-                generated = art / "generated/man-midcreek"
+                sources = art / "sources"
+                generated = sources / "animations/generated/man-midcreek"
                 generated.mkdir(parents=True)
                 count, columns, size = animation_assets.configuration("man-midcreek", "idle")
                 sheet = Image.new("RGBA", size)
@@ -688,7 +662,7 @@ class AssetPipelineTest(unittest.TestCase):
                     sheet.paste((40, 80, 120, 255), (x + 192, y + 128, x + 320, y + 448))
                 sheet.save(generated / "idle.png")
                 output = art / "frames/man-midcreek/idle"
-                previews = art / "previews/man-midcreek"
+                previews = sources / "animations/previews/man-midcreek"
                 previous = {}
                 if existing:
                     output.mkdir(parents=True)
@@ -700,7 +674,7 @@ class AssetPipelineTest(unittest.TestCase):
                         previous[previews / f"idle.{extension}"] = b"previous-preview"
                     for path, content in previous.items():
                         path.write_bytes(content)
-                with patch.object(animation_assets, "ART", art):
+                with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                     with self.assertRaisesRegex(ValueError, "duplicate authored frames"):
                         animation_assets.normalize("man-midcreek", "idle")
                 if existing:
@@ -713,11 +687,9 @@ class AssetPipelineTest(unittest.TestCase):
     def test_unique_animation_writes_frames_and_previews(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            generated = art / "generated/man-midcreek"
-            generated.mkdir(parents=True)
-            source = animation_assets.ART / "generated/man-midcreek/idle.png"
-            (generated / "idle.png").write_bytes(source.read_bytes())
-            with patch.object(animation_assets, "ART", art):
+            sources = art / "sources"
+            self.write_stance_sheet(sources, "idle")
+            with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                 animation_assets.normalize("man-midcreek", "idle")
             frames = sorted((art / "frames/man-midcreek/idle").glob("*.png"))
             self.assertEqual(len(frames), 6)
@@ -729,19 +701,17 @@ class AssetPipelineTest(unittest.TestCase):
                     pixels.append(frame.tobytes())
             self.assertEqual(len(set(pixels)), 6)
             for extension in ("png", "gif"):
-                self.assertTrue((art / "previews/man-midcreek" / f"idle.{extension}").is_file())
+                self.assertTrue((sources / "animations/previews/man-midcreek" / f"idle.{extension}").is_file())
 
     def test_animation_normalization_preserves_the_published_palette(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            generated = art / "generated/man-midcreek"
-            generated.mkdir(parents=True)
-            source = animation_assets.ART / "generated/man-midcreek/idle.png"
-            (generated / "idle.png").write_bytes(source.read_bytes())
+            sources = art / "sources"
+            self.write_stance_sheet(sources, "idle")
             swatch = Image.new("RGB", (2, 1))
             swatch.putdata([(0, 0, 0), (255, 255, 255)])
             swatch.save(art / "palette.png")
-            with patch.object(animation_assets, "ART", art):
+            with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                 animation_assets.normalize("man-midcreek", "idle")
             for path in (art / "frames/man-midcreek/idle").glob("*.png"):
                 with Image.open(path) as frame:
@@ -751,15 +721,13 @@ class AssetPipelineTest(unittest.TestCase):
     def test_invalid_published_palette_does_not_replace_animation_frames(self):
         with tempfile.TemporaryDirectory() as directory:
             art = Path(directory)
-            generated = art / "generated/man-midcreek"
-            generated.mkdir(parents=True)
-            source = animation_assets.ART / "generated/man-midcreek/idle.png"
-            (generated / "idle.png").write_bytes(source.read_bytes())
+            sources = art / "sources"
+            self.write_stance_sheet(sources, "idle")
             Image.new("RGB", (2, 2)).save(art / "palette.png")
             saved = art / "frames/man-midcreek/idle/00.png"
             saved.parent.mkdir(parents=True)
             saved.write_bytes(b"previous frame")
-            with patch.object(animation_assets, "ART", art):
+            with patch.object(animation_assets, "ART", art), patch.object(animation_assets, "SOURCES", sources):
                 with self.assertRaisesRegex(ValueError, "palette"):
                     animation_assets.normalize("man-midcreek", "idle")
             self.assertEqual(saved.read_bytes(), b"previous frame")

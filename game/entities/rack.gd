@@ -54,7 +54,7 @@ func _draw_badge() -> void:
 		return
 	if kind == "fetch" and art != null and art.has("props", part_kind):
 		draw_rect(Rect2(-11, -121, 22, 22), Color(0.04, 0.07, 0.1, 0.85))
-		draw_texture(art.texture("props", part_kind), Vector2(-8, -118))
+		draw_texture_rect(art.texture("props", part_kind), Rect2(-8, -118, 16, 16), false)
 	elif kind == "diagnose_repair" and not diagnosed:
 		draw_rect(Rect2(-9, -119, 18, 18), Color(0.04, 0.07, 0.1, 0.85))
 		draw_rect(Rect2(-6, -116, 12, 12), Color(0.98, 0.7, 0.15))

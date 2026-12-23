@@ -5,6 +5,15 @@
     return touch > 0 && coarse && Math.min(width, height) <= 600 && Math.max(width, height) <= 1000;
   }
 
+  // Start on the control the game already focused, such as the saved hero.
+  function menuStartId(controls) {
+    return controls.find(item => item.focused && !item.disabled)?.id;
+  }
+
+  function menuStartTarget(twin) {
+    return twin?.querySelector("input") ?? twin;
+  }
+
   class TouchState {
     constructor(emit) {
       this.emit = emit;
@@ -67,7 +76,7 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, renderPrompt};
+  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
@@ -627,8 +636,10 @@
       twins.set(item.id, twin);
     }
     placeTwins();
-    menu.querySelector("button:not(:disabled), input")?.focus({preventScroll: true});
+    const start = menuStartId(model.controls);
+    (menuStartTarget(twins.get(start)) ?? menu.querySelector("button:not(:disabled), input"))?.focus({preventScroll: true});
   }
+
   root.MidcreekTouch = {
     enabled,
     connectGame(handler) {

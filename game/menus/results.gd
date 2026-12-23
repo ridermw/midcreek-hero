@@ -28,7 +28,12 @@ func build(owner_main: Node, data: Dictionary) -> void:
 		)
 	var buttons: Array = []
 	var next_id: String = main.next_playable(level_id)
-	if not next_id.is_empty():
+	if level_id == main.save.SHIPPED_IDS.back():
+		var final := UiKit.button("Final score", main.art)
+		final.pressed.connect(main.go_to.bind("final"))
+		box.add_child(final)
+		buttons.append(final)
+	elif not next_id.is_empty():
 		var next := UiKit.button("Next work order", main.art)
 		next.pressed.connect(main.start_level.bind(next_id))
 		box.add_child(next)

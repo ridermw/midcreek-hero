@@ -8,8 +8,10 @@ from pathlib import Path
 from PIL import Image
 
 if __package__:
+    from . import art_sources
     from .sprite_assets import _build_palette
 else:
+    import art_sources
     from sprite_assets import _build_palette
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,11 +129,17 @@ def prompt_text(name, layer):
     )
 
 
-def render(name, layer, art=ART):
+def environment_sources(sources=None):
+    """The environment part of the art sources folder."""
+    return art_sources.sources_root(sources) / "environment"
+
+
+def render(name, layer, art=ART, sources=None):
     reference = art / "layers" / f"{layer}.png"
-    target = art / name / "generated" / f"{layer}.png"
+    source_root = environment_sources(sources)
+    target = source_root / name / "generated" / f"{layer}.png"
     target.parent.mkdir(parents=True, exist_ok=True)
-    prompts = art / name / "prompts"
+    prompts = source_root / name / "prompts"
     prompts.mkdir(parents=True, exist_ok=True)
     prompt = prompt_text(name, layer)
     size = f"{SOURCE_SIZE[0]}x{SOURCE_SIZE[1]}"
@@ -148,8 +156,8 @@ def render(name, layer, art=ART):
     data = json.loads(sidecar.read_text())
     data.pop("account", None)
     for item in data.get("inputs", []):
-        item["path"] = Path(item["path"]).resolve().relative_to(ROOT).as_posix()
-    data["source_image"] = reference.relative_to(ROOT).as_posix()
+        item["path"] = art_sources.repo_path(item["path"], source_root.parent)
+    data["source_image"] = art_sources.repo_path(reference, source_root.parent)
     sidecar.write_text(json.dumps(data, indent=2) + "\n")
 
 
@@ -182,12 +190,13 @@ def layer_texture_path(name, layer):
     return f"res://art/cel-shift/environment/{name}/{layer}.png"
 
 
-def generated_source_root(art=ART, name=None):
+def generated_source_root(sources=None, name=None):
+    root = environment_sources(sources)
     if name is None:
-        return art / "generated"
-    specific = art / name / "generated"
+        return root / "generated"
+    specific = root / name / "generated"
     if name == COLD_AISLE and not specific.exists():
-        return art / "generated"
+        return root / "generated"
     return specific
 
 
@@ -215,12 +224,12 @@ def write_manifest(name, art=ART):
     target.write_text(json.dumps({"version": 1, "layers": layers}, indent=2) + "\n", newline="\n")
 
 
-def normalize(layer, art=ART, name=None):
+def normalize(layer, art=ART, name=None, sources=None):
     source_size = LAYERS[layer][0]
     output_size_for = normalized_size(layer, name)
     if name is not None:
         source_size = SOURCE_SIZE
-    source = generated_source_root(art, name) / f"{layer}.png"
+    source = generated_source_root(sources, name) / f"{layer}.png"
     with Image.open(source) as image:
         if image.size != source_size:
             raise ValueError(f"{source}: wrong size {image.size}, expected {source_size}")
@@ -249,12 +258,12 @@ def normalize(layer, art=ART, name=None):
     print(f"Normalized {layer}: {output_size_for[0]}x{output_size_for[1]}")
 
 
-def normalize_set(name, art=ART):
+def normalize_set(name, art=ART, sources=None):
     if name not in EXPANSION_SETS:
         raise ValueError("Compact set normalization only accepts expansion environments")
     paths = [art / name / f"{layer}.png" for layer in ("far", "equipment")]
     for layer in ("far", "equipment"):
-        normalize(layer, art, name)
+        normalize(layer, art, name, sources)
     images = []
     colors = set()
     for path in paths:
@@ -277,31 +286,33 @@ def main():
     parser.add_argument("operation", choices=("normalize", "render"))
     parser.add_argument("--layer", choices=LAYERS)
     parser.add_argument("--set", dest="name", choices=SETS | EXPANSION_SETS)
+    parser.add_argument("--sources", type=Path, help="folder with the art sources (the wiki's sources/ folder)")
     args = parser.parse_args()
+    sources = args.sources
     if args.operation == "render":
         if not args.name or args.layer not in ("far", "equipment"):
             parser.error("render needs --set and --layer far or equipment")
-        render(args.name, args.layer)
+        render(args.name, args.layer, sources=sources)
         return
     if args.name and args.layer is None:
         if args.name == COLD_AISLE:
             for layer in ("far", "equipment"):
-                normalize(layer, ART, args.name)
+                normalize(layer, ART, args.name, sources)
             write_manifest(args.name)
         elif args.name in EXPANSION_SETS:
-            normalize_set(args.name)
+            normalize_set(args.name, sources=sources)
         else:
             for layer in ("far", "equipment"):
-                normalize(layer, ART, args.name)
+                normalize(layer, ART, args.name, sources)
             write_manifest(args.name)
         return
     layers = (args.layer,) if args.layer else (("far", "equipment") if args.name else LAYERS)
     for layer in layers:
-        normalize(layer, ART, args.name)
+        normalize(layer, ART, args.name, sources)
     if args.layer in (None, "far", "equipment"):
         if args.name is None:
             for layer in (("far", "equipment") if args.layer is None else (args.layer,)):
-                normalize(layer, ART, COLD_AISLE)
+                normalize(layer, ART, COLD_AISLE, sources)
         write_manifest(args.name)
 
 

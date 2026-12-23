@@ -21,6 +21,25 @@ const VALID_GRID: Array[String] = [
 	"############",
 ]
 
+const EXAMPLE_LEVEL := """{
+  "name": "Cold Aisle Onboarding",
+  "sla_seconds": 240,
+  "par_seconds": 150,
+  "music": "level1",
+  "background": "cold-aisle",
+  "tasks": [
+    {"id": "r1", "type": "repair", "at": ["A"], "required": true},
+    {"id": "r2", "type": "repair", "at": ["B", "D"], "required": true},
+    {"id": "o1", "type": "repair", "at": ["F"], "required": false}
+  ]
+}
+---
+..............................
+..............................
+P..A..C..s..h..C..B.D..C..F..E
+##############################
+"""
+
 var checks: int = 0
 var failures: int = 0
 var parser := LevelParser.new()
@@ -153,15 +172,12 @@ func run() -> void:
 		check(not labeled_level.is_empty(), "String task labels remain valid.")
 		if not labeled_level.is_empty():
 			check(labeled_level["header"]["tasks"][0]["label"] == label, "Task label is preserved.")
-	var spec := FileAccess.get_file_as_string(
-		"res://docs/superpowers/specs/2026-10-03-datacenter-side-scroller-design.md",
-	)
-	var example := spec.get_slice("### Level file format\n", 1).get_slice("```text\n", 1).get_slice("```", 0)
-	var example_level := parser.parse(example, "spec example")
-	check(not example_level.is_empty(), "Spec level example parses: " + parser.error_message)
+	var example := EXAMPLE_LEVEL
+	var example_level := parser.parse(example, "example level")
+	check(not example_level.is_empty(), "Example level parses: " + parser.error_message)
 	if not example_level.is_empty():
 		var example_errors := LevelValidator.new().validate(example_level)
-		check(example_errors.is_empty(), "Spec level example is playable: " + str(example_errors))
+		check(example_errors.is_empty(), "Example level is playable: " + str(example_errors))
 	expect_error(level_text(header_with("prompts", [{"x": 99, "text": "Hi"}]), VALID_GRID), "Prompt column 99 is outside the grid.")
 	expect_error(level_text(header_with("prompts", [{"x": 1}]), VALID_GRID), "Each prompt needs an integer x and a text string.")
 	check(not parser.parse(level_text(header_with("prompts", [{"x": 1, "action": "", "intent": "", "text": "", "status": "Hi"}]), VALID_GRID), "p.level").is_empty(), "Valid prompts parse.")

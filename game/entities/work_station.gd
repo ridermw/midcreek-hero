@@ -2,6 +2,7 @@ extends Node2D
 
 const WorkOrder = preload("res://game/tasks/work_order.gd")
 const DrapedCable = preload("res://game/entities/draped_cable.gd")
+const CableTrail = preload("res://game/entities/cable_trail.gd")
 const CABLE_HEIGHT := 40.0
 
 var order: WorkOrder
@@ -11,6 +12,8 @@ var art: RefCounted
 var solids: Dictionary = {}
 var reduced_motion := false
 var _cables: Array[Node2D] = []
+var _trail: CableTrail
+var _trail_anchor := -1
 
 
 func _ready() -> void:
@@ -39,7 +42,36 @@ func restore_state(state: Dictionary) -> void:
 		cable.queue_free()
 	_cables.clear()
 	_sync_cables(true)
+	if _trail != null:
+		_trail.clear()
+	_trail_anchor = -1
 	queue_redraw()
+
+
+func trail() -> CableTrail:
+	return _trail
+
+
+# Pays the loose cable out behind the hero while a cable job is under way; it ends at the last point.
+func follow(feet: Vector2, facing: float, delta: float) -> void:
+	if order.definition["type"] != "run_cable":
+		return
+	var connected: int = order.unit.next_point
+	if connected < 1 or connected >= sites.size():
+		if _trail != null and _trail.active():
+			_trail.clear()
+		_trail_anchor = -1
+		return
+	if _trail == null:
+		_trail = CableTrail.new()
+		_trail.solids = solids
+		_trail.art = art
+		add_child(_trail)
+	_trail.reduced_motion = reduced_motion
+	if _trail_anchor != connected - 1:
+		_trail_anchor = connected - 1
+		_trail.begin(sites[_trail_anchor], feet)
+	_trail.follow(feet, facing, delta)
 
 
 func apply_effects() -> void:
@@ -99,4 +131,4 @@ func _draw() -> void:
 		if kind == "assemble_rack" and not order.done and art != null:
 			for component: String in ["psu", "dimm"]:
 				if component in order.unit.installed:
-					draw_texture(art.texture("props", component), sites[i] + Vector2(-8, -70 if component == "psu" else -45))
+					draw_texture_rect(art.texture("props", component), Rect2(sites[i] + Vector2(-8, -70 if component == "psu" else -45), Vector2(16, 16)), false)
