@@ -121,6 +121,13 @@ func test_level() -> void:
 	level.player.position.y = 100000.0
 	level.step(DT)
 	check(level.respawns == 1 and level.wipe.cover == 1.0, "A respawn covers and reopens the screen.")
+	touch_input.set_action(&"move_right", true)
+	touch_input.set_action(&"jump", true)
+	touch_input.advance()
+	level.player.dead = true
+	level._respawn()
+	check(touch_input.held(&"move_right") and not touch_input.pressed(&"jump"), "A thumb held through a fatal respawn keeps working without a stray jump.")
+	touch_input.clear()
 	var seconds := 0.0
 	while level.wipe.active():
 		level.wipe.advance(DT)

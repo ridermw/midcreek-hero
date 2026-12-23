@@ -334,7 +334,7 @@ func _fill_above(texture: Texture2D, sprite: Sprite2D, width: float) -> Sprite2D
 
 func _physics_process(delta: float) -> void:
 	if mobile_input != null and (exit_active or wipe.active()) and _touch_pressed():
-		_skip_screen_change()
+		skip_screen_change()
 	step(delta)
 
 
@@ -915,7 +915,7 @@ func _respawn() -> void:
 		action_override.clear()
 		_repair_tick = 0.0
 		if mobile_input != null:
-			mobile_input.clear()
+			mobile_input.forget_presses()
 		player.locked = false
 		player.action = &""
 		freeze_world(false)
@@ -1027,7 +1027,8 @@ func _touch_pressed() -> bool:
 	return false
 
 
-func _skip_screen_change() -> bool:
+# Any tap, key or button skips a wipe or the finish hold.
+func skip_screen_change() -> bool:
 	if exit_active:
 		skip_exit()
 		return true
@@ -1042,5 +1043,5 @@ func _input(event: InputEvent) -> void:
 		or (event is InputEventJoypadButton and event.pressed)
 	if not pressed or not (exit_active or wipe.active()):
 		return
-	if _skip_screen_change():
+	if skip_screen_change():
 		get_viewport().set_input_as_handled()

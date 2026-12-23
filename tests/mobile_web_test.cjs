@@ -230,3 +230,8 @@ test("a rebuilt phone menu starts on the control the game focused, such as the s
   assert.equal(menuStartTarget(button), button);
   assert.equal(menuStartTarget(undefined), undefined);
 });
+
+test("any touch on the playing screen asks the game to skip a wipe", () => {
+  const script = fs.readFileSync(file, "utf8");
+  assert.match(script, /addEventListener\("pointerdown",\s*event => \{\s*if \(event\.pointerType === "touch" && inPlay\(\)\) send\(\{type: "skip"\}\);\s*\}, true\)/);
+});
