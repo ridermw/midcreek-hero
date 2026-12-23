@@ -1,5 +1,6 @@
 """The art tools read their sources from a folder outside this repository."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +31,17 @@ class ArtSourcesTests(unittest.TestCase):
                 self.assertEqual(art_sources.sources_root(), clone / "sources")
             self.assertEqual(art_sources.sources_root(clone / "sources"), clone / "sources")
 
+    def test_relative_sources_paths_are_resolved_from_the_working_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path.cwd()
+            try:
+                os.chdir(directory)
+                relative = Path("wiki/sources")
+                (relative / "animations").mkdir(parents=True)
+                self.assertEqual(art_sources.sources_root(relative), relative.resolve())
+            finally:
+                os.chdir(original)
+
     def test_every_tool_stops_before_writing_when_the_sources_are_missing(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict("os.environ", {}, clear=True):
             art = Path(directory)
@@ -59,6 +71,17 @@ class ArtSourcesTests(unittest.TestCase):
             self.assertEqual(art_sources.repo_path(path, sources), "art/cel-shift/tiles/generated/switch-off.png")
             shipped = sprite_assets.ROOT / "art/cel-shift/catalog.json"
             self.assertEqual(art_sources.repo_path(shipped, sources), "art/cel-shift/catalog.json")
+
+    def test_sources_inside_the_repository_keep_their_catalog_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            sources = repo / "midcreek-hero.wiki/sources"
+            path = sources / "tiles/generated/switch-off.png"
+            with patch.object(art_sources, "REPO_ROOT", repo):
+                self.assertEqual(
+                    art_sources.repo_path(path, sources),
+                    "art/cel-shift/tiles/generated/switch-off.png",
+                )
 
     def test_the_check_notices_art_that_no_longer_matches(self):
         with tempfile.TemporaryDirectory() as directory:

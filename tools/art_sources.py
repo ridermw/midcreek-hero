@@ -33,13 +33,13 @@ def sources_root(explicit=None):
     # A clone of the wiki is accepted as well as its sources/ folder.
     if not any((path / group).is_dir() for group in GROUPS) and (path / "sources").is_dir():
         path = path / "sources"
-    return path
+    return path.resolve()
 
 
 def repo_path(path, sources):
     """Name a file the way the catalog does: art/cel-shift/<group>/... for a source file."""
     path = Path(path).resolve()
-    for base, prefix in ((REPO_ROOT, ""), (Path(sources).resolve(), ART_PREFIX)):
+    for base, prefix in ((Path(sources).resolve(), ART_PREFIX), (REPO_ROOT, "")):
         try:
             return prefix + path.relative_to(base).as_posix()
         except ValueError:
