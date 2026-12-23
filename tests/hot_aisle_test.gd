@@ -83,7 +83,7 @@ func run() -> void:
 	at(Vector2i(12, 2))
 	level.step(DT)
 	check(level.carried_part == "f1" and level.entities["parts"][0].taken and "pickup" in sounds, "Touching the part picks it up.")
-	check(level.hud.carry_label.text.contains("PSU"), "The HUD shows the carried part.")
+	check(level.hud.carry_label.text.contains("PSU"), "The carried part text is kept for screen readers.")
 	at(Vector2i(6, 2))
 	run_for(0.6, {&"repair": true})
 	check(level.tasks.is_done("f1") and level.carried_part == "" and "deliver" in sounds, "Holding repair at the rack delivers the part.")

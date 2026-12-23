@@ -50,11 +50,11 @@
     return action === "jump" || action === "slide" || (action === prompt?.action && !prompt.approach);
   }
 
-  function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false) {
+  function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false, held = "") {
     const steering = compact && model.display === "touch" && model.action?.startsWith("move_");
     const hold = !steering && model.action && model.intent === "hold";
     const hint = model.approach ? "Approach the work site" : hold ? "Hold" : "";
-    const description = [model.description, carry].filter(Boolean).join(" | ");
+    const description = [model.description, carry, held].filter(Boolean).join(" | ");
     const visibleText = compact
       ? [hint, model.status, carry].filter(Boolean).join(" | ")
       : description;
@@ -591,7 +591,8 @@
     if (playing) updateActions(model.prompt);
     renderPrompt(promptText, promptGraphic, controls.querySelectorAll("[data-action]"),
       playing ? model.prompt : {}, playing ? model.carry : "",
-      matchMedia("(prefers-reduced-motion: reduce)").matches, true, promptAnnouncement);
+      matchMedia("(prefers-reduced-motion: reduce)").matches, true, promptAnnouncement, false,
+      playing ? model.held : "");
     const slide = controls.querySelector('[data-action="slide"]');
     slide?.classList.toggle("guidance-cue", playing && !!model.slide_nearby);
     if (revision !== model.revision) rebuildTwins();
