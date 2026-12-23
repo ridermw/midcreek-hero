@@ -57,6 +57,7 @@ func run() -> void:
 			Input.action_press("move_up")
 			level.step(0.016)
 			Input.action_release("move_up")
+			level.skip_exit()
 			await process_frame
 			check(main.screen_name == "level_select" and main.screen.explore, id + ": arrival returns to Explore.")
 		check(FileAccess.get_file_as_string(SAVE) == before and main.save.levels.size() == 1 and main.save.stars("01") == 2 and not main.save.is_unlocked("03"), "Existing results and unlocks stay unchanged.")

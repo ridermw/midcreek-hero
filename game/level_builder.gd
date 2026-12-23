@@ -87,6 +87,7 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 			var station := WorkStation.new()
 			station.order = WorkOrder.new(task, inventory)
 			station.art = art
+			station.solids = level["solids"]
 			if not station.order.error_message.is_empty():
 				error_message = station.order.error_message
 				station.free()

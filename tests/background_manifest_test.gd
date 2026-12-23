@@ -19,7 +19,8 @@ func run() -> void:
 	var background = script.new()
 	var layer := {
 		"name": "Far", "texture": "res://art/cel-shift/environment/layers/far.png",
-		"scroll": 0.2, "tint": [0.42, 0.47, 0.56], "coverage": "native", "scale": 2.0,
+		"scroll": 0.2, "tint": [0.42, 0.47, 0.56], "coverage": "native", "scale": 1.0,
+		"floor_row": 160, "floor_above_feet": 31,
 	}
 	check(background.parse({"version": 1, "layers": [layer]}), "Valid ordered layer loads.")
 	check(background.layers.size() == 1 and background.layers[0]["texture"] is Texture2D, "The active set loads its runtime texture.")
@@ -44,9 +45,16 @@ func run() -> void:
 		var invalid: Dictionary = layer.duplicate(true)
 		invalid.merge(change, true)
 		check(not background.parse({"version": 1, "layers": [invalid]}), "Invalid layer is rejected: " + str(change))
+	var no_floor: Dictionary = layer.duplicate(true)
+	no_floor.erase("floor_row")
+	no_floor.erase("floor_above_feet")
+	check(not background.parse({"version": 1, "layers": [no_floor]}), "A far layer without a floor line is rejected.")
+	var old_far: Dictionary = no_floor.duplicate(true)
+	old_far["scale"] = 2.0
+	check(not background.parse({"version": 1, "layers": [old_far]}), "A far layer at the old 2.0 size is rejected.")
 	for change: Dictionary in [
-		{"scale": 1.5}, {"name": "Far", "scale": 1.0},
-		{"name": "Shell", "scale": 1.0}, {"name": "Equipment", "scale": 2.0},
+		{"scale": 1.5}, {"name": "Far", "scale": 3.0},
+		{"name": "Shell", "scale": 4.0}, {"name": "Equipment", "scale": 2.0},
 		{"name": "Racks", "scale": 2.0},
 	]:
 		var invalid_scale: Dictionary = layer.duplicate(true)
@@ -65,7 +73,9 @@ func run() -> void:
 				check(is_equal_approx(item["scale"], 1.0), name + " " + layer_name + " uses 1.0 world px per texel.")
 				check(item["coverage"] == "native", name + " " + layer_name + " uses only native scale.")
 			elif layer_name in ["far", "shell"]:
-				check(is_equal_approx(item["scale"], 2.0), name + " " + layer_name + " uses 2.0 world px per texel.")
+				var old_size: bool = name in ["pump-station", "rooftop-air-handlers", "generator-courtyard", "facility-approach", "expansion-site"]
+				check(is_equal_approx(item["scale"], 2.0 if old_size else 1.0), name + " " + layer_name + " uses 1.0 world px per texel, or 2.0 only for levels 11 to 15.")
+				check((item["floor_row"] >= 0.0) != old_size, name + " " + layer_name + " declares a floor line unless it is a level 11 to 15 set.")
 				check(item["coverage"] == "native", name + " " + layer_name + " uses only native scale.")
 	check(not background.load_set("../layers"), "Set names cannot escape their directory.")
 
