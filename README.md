@@ -1,7 +1,7 @@
 # Midcreek Hero
 
-A pixel art side scroller set in a data center. You play a technician who runs,
-jumps, slides, and climbs through 15 levels, avoids hazards, and completes
+A pixel art side scroller set in a data center. You play as Max or Jo, technicians who run,
+jump, slide, and climb through 15 levels, avoid hazards, and complete
 work orders before the service level agreement (SLA) timer runs out.
 
 **[Play in the browser](https://ridermw.github.io/midcreek-hero/)**
