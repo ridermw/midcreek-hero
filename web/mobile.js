@@ -10,6 +10,10 @@
     return controls.find(item => item.focused && !item.disabled)?.id;
   }
 
+  function menuStartTarget(twin) {
+    return twin?.querySelector("input") ?? twin;
+  }
+
   class TouchState {
     constructor(emit) {
       this.emit = emit;
@@ -72,7 +76,7 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, renderPrompt, menuStartId};
+  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
@@ -633,7 +637,7 @@
     }
     placeTwins();
     const start = menuStartId(model.controls);
-    (twins.get(start) ?? menu.querySelector("button:not(:disabled), input"))?.focus({preventScroll: true});
+    (menuStartTarget(twins.get(start)) ?? menu.querySelector("button:not(:disabled), input"))?.focus({preventScroll: true});
   }
 
   root.MidcreekTouch = {

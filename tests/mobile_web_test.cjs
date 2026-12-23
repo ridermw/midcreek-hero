@@ -204,9 +204,16 @@ test("the action pad reserves both action rows", () => {
 });
 
 test("a rebuilt phone menu starts on the control the game focused, such as the saved hero", () => {
-  const {menuStartId} = require(file);
+  const {menuStartId, menuStartTarget} = require(file);
   const heroes = [{id: "a", text: "Max", focused: false}, {id: "b", text: "Jo", focused: true}, {id: "c", text: "Back", focused: false}];
   assert.equal(menuStartId(heroes), "b");
   assert.equal(menuStartId(heroes.map(item => ({...item, focused: item.id === "a"}))), "a");
   assert.equal(menuStartId(heroes.map(item => ({...item, focused: false}))), undefined);
+
+  const slider = {};
+  const label = {querySelector: selector => selector === "input" ? slider : null};
+  const button = {querySelector: () => null};
+  assert.equal(menuStartTarget(label), slider);
+  assert.equal(menuStartTarget(button), button);
+  assert.equal(menuStartTarget(undefined), undefined);
 });
