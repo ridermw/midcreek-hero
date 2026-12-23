@@ -1,0 +1,18 @@
+✖ two thumbs cannot start a native zoom during play, wherever they land (6.242708ms)
+✖ one thumb keeps Pause taps and task scrolling, and menus keep native zoom (1.354579ms)
+✖ a view zoomed during play returns to full size and leaves zoom allowed afterwards (0.858754ms)
+✖ starting play resets a zoom left over from a menu (4.368524ms)
+✖ a browser that refuses the reset pauses and offers a pinch back to full size (1.569428ms)
+ℹ pass 0
+ℹ fail 5
+✖ failing tests:
+✖ two thumbs cannot start a native zoom during play, wherever they land (6.242708ms)
+  AssertionError [ERR_ASSERTION]: Two thumbs on the game must not start a zoom.
+✖ one thumb keeps Pause taps and task scrolling, and menus keep native zoom (1.354579ms)
+  AssertionError [ERR_ASSERTION]: A fast double tap on the game must not zoom.
+✖ a view zoomed during play returns to full size and leaves zoom allowed afterwards (0.858754ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+✖ starting play resets a zoom left over from a menu (4.368524ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+✖ a browser that refuses the reset pauses and offers a pinch back to full size (1.569428ms)
+  AssertionError [ERR_ASSERTION]: The player is told how to restore the view.

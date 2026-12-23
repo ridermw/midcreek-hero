@@ -1,0 +1,51 @@
+0/5 zoomed  max 1  picture+picture | hold 600ms
+0/5 zoomed  max 1  picture+picture | drift apart
+0/5 zoomed  max 1  picture+picture | two finger double tap
+0/5 zoomed  max 1  picture+picture | taps in turn
+0/5 zoomed  max 1  picture+picture | one thumb double tap
+0/5 zoomed  max 1  stick+Jump | hold 600ms
+0/5 zoomed  max 1  stick+Jump | drift apart
+0/5 zoomed  max 1  stick+Jump | two finger double tap
+0/5 zoomed  max 1  stick+Jump | taps in turn
+0/5 zoomed  max 1  stick+Jump | one thumb double tap
+0/5 zoomed  max 1  stick+gap by Jump | hold 600ms
+0/5 zoomed  max 1  stick+gap by Jump | drift apart
+0/5 zoomed  max 1  stick+gap by Jump | two finger double tap
+0/5 zoomed  max 1  stick+gap by Jump | taps in turn
+0/5 zoomed  max 1  stick+gap by Jump | one thumb double tap
+0/5 zoomed  max 1  prompt+Jump | hold 600ms
+0/5 zoomed  max 1  prompt+Jump | drift apart
+0/5 zoomed  max 1  prompt+Jump | two finger double tap
+0/5 zoomed  max 1  prompt+Jump | taps in turn
+0/5 zoomed  max 1  prompt+Jump | one thumb double tap
+0/5 zoomed  max 1  tasks+Jump | hold 600ms
+0/5 zoomed  max 1  tasks+Jump | drift apart
+0/5 zoomed  max 1  tasks+Jump | two finger double tap
+0/5 zoomed  max 1  tasks+Jump | taps in turn
+0/5 zoomed  max 1  tasks+Jump | one thumb double tap
+0/5 zoomed  max 1  tasks+tasks | hold 600ms
+0/5 zoomed  max 1  tasks+tasks | drift apart
+0/5 zoomed  max 1  tasks+tasks | two finger double tap
+0/5 zoomed  max 1  tasks+tasks | taps in turn
+0/5 zoomed  max 1  tasks+tasks | one thumb double tap
+0/5 zoomed  max 1  Pause+Jump | hold 600ms
+0/5 zoomed  max 1  Pause+Jump | drift apart
+0/5 zoomed  max 1  Pause+Jump | two finger double tap
+0/5 zoomed  max 1  Pause+Jump | taps in turn
+0/5 zoomed  max 1  Pause+Jump | one thumb double tap
+0/5 zoomed  max 1  Pause+Full screen | hold 600ms
+0/5 zoomed  max 1  Pause+Full screen | drift apart
+0/5 zoomed  max 1  Pause+Full screen | two finger double tap
+0/5 zoomed  max 1  Pause+Full screen | taps in turn
+0/5 zoomed  max 1  Pause+Full screen | one thumb double tap
+0/5 zoomed  max 1  Pause+Pause | hold 600ms
+0/5 zoomed  max 1  Pause+Pause | drift apart
+0/5 zoomed  max 1  Pause+Pause | two finger double tap
+0/5 zoomed  max 1  Pause+Pause | taps in turn
+0/5 zoomed  max 1  Pause+Pause | one thumb double tap
+0/5 zoomed  max 1  Move+stick | hold 600ms
+0/5 zoomed  max 1  Move+stick | drift apart
+0/5 zoomed  max 1  Move+stick | two finger double tap
+0/5 zoomed  max 1  Move+stick | taps in turn
+0/5 zoomed  max 1  Move+stick | one thumb double tap
+combinations that zoomed: 0

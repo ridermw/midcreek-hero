@@ -1,0 +1,76 @@
+0/5 zoomed: game picture, both held
+0/5 zoomed: game picture, drifting apart
+0/5 zoomed: game picture, two finger double tap
+0/5 zoomed: game picture, tapping in turn
+0/5 zoomed: game picture, one thumb double tap
+0/5 zoomed: joystick and Jump, both held
+0/5 zoomed: joystick and Jump, drifting apart
+0/5 zoomed: joystick and Jump, two finger double tap
+0/5 zoomed: joystick and Jump, tapping in turn
+0/5 zoomed: joystick and Jump, one thumb double tap
+0/5 zoomed: joystick and the gap beside Jump, both held
+0/5 zoomed: joystick and the gap beside Jump, drifting apart
+0/5 zoomed: joystick and the gap beside Jump, two finger double tap
+0/5 zoomed: joystick and the gap beside Jump, tapping in turn
+0/5 zoomed: joystick and the gap beside Jump, one thumb double tap
+0/5 zoomed: prompt and Jump, both held
+0/5 zoomed: prompt and Jump, drifting apart
+0/5 zoomed: prompt and Jump, two finger double tap
+0/5 zoomed: prompt and Jump, tapping in turn
+0/5 zoomed: prompt and Jump, one thumb double tap
+0/5 zoomed: tasks and Jump, both held
+0/5 zoomed: tasks and Jump, drifting apart
+0/5 zoomed: tasks and Jump, two finger double tap
+0/5 zoomed: tasks and Jump, tapping in turn
+0/5 zoomed: tasks and Jump, one thumb double tap
+0/5 zoomed: both on tasks, both held
+0/5 zoomed: both on tasks, drifting apart
+0/5 zoomed: both on tasks, two finger double tap
+0/5 zoomed: both on tasks, tapping in turn
+0/5 zoomed: both on tasks, one thumb double tap
+0/5 zoomed: Pause and Jump, both held
+0/5 zoomed: Pause and Jump, drifting apart
+0/5 zoomed: Pause and Jump, two finger double tap
+0/5 zoomed: Pause and Jump, tapping in turn
+0/5 zoomed: Pause and Jump, one thumb double tap
+0/5 zoomed: Full screen and Pause, both held
+5/5 zoomed: Full screen and Pause, drifting apart
+0/5 zoomed: Full screen and Pause, two finger double tap
+0/5 zoomed: Full screen and Pause, tapping in turn
+0/5 zoomed: Full screen and Pause, one thumb double tap
+0/5 zoomed: both on Pause, both held
+5/5 zoomed: both on Pause, drifting apart
+0/5 zoomed: both on Pause, two finger double tap
+0/5 zoomed: both on Pause, tapping in turn
+0/5 zoomed: both on Pause, one thumb double tap
+0/5 zoomed: Move and the joystick, both held
+0/5 zoomed: Move and the joystick, drifting apart
+0/5 zoomed: Move and the joystick, two finger double tap
+0/5 zoomed: Move and the joystick, tapping in turn
+0/5 zoomed: Move and the joystick, one thumb double tap
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Two thumbs never zoom the view during play.
++ actual - expected
+
++ [
++   'Full screen and Pause, drifting apart',
++   'both on Pause, drifting apart'
++ ]
+- []
+
+    at file:///workspaces/repository/tests/mobile_zoom_browser_test.mjs:157:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'Full screen and Pause, drifting apart',
+    'both on Pause, drifting apart'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.1
