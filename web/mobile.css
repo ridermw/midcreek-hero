@@ -46,7 +46,9 @@ body.mobile #canvas { position: fixed; inset: 0; max-width: 100vw; max-height: 1
 .stick-alternatives [data-action="move_down"] { grid-area: 2 / 2; }
 .stick-alternatives [data-action="move_right"] { grid-area: 2 / 3; }
 .action-pad { position: absolute; right: var(--edge); bottom: var(--edge); display: grid; align-items: end; gap: var(--gap); grid-template-columns: var(--action-width) auto; pointer-events: none; }
-.action-pad button { pointer-events: auto; }
+.action-pad button { position: relative; pointer-events: auto; }
+/* A thumb that lands just outside a button still counts, without reaching the neighbor. */
+.action-pad button::before { content: ""; position: absolute; inset: -2px; }
 #mobile-controls [data-action] { height: var(--key); padding: 0; touch-action: none; }
 #mobile-controls [data-action="jump"] { grid-area: 1 / 2 / 3 / 3; border-radius: 50%; width: calc(1.5 * var(--action-width)); height: calc(1.5 * var(--key)); font-size: 17px; }
 .action-pad [data-action="slide"] { grid-area: 1 / 1; }

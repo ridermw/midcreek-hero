@@ -25,7 +25,7 @@ static func touch_controls() -> Array:
 	for entry: Array in [
 		["move_right", "Touch the left half of the screen and drag to run or climb. Tap Move to use direction buttons instead. Lift your thumb to stop."],
 		["jump", "Jump stays at the lower right. Press it to jump; hold it for a higher jump."],
-		["slide", "Slide appears near low trays and drones. Press it to slide underneath."],
+		["slide", "Slide stays beside Jump. Press it before a low tray or drone to slide underneath."],
 		["repair", "Repair appears beside Jump at work sites. Hold it for racks and parts; press it for cables and switches."],
 		["diagnose", "Diagnose appears in the same place at a marked rack. Press it, then wait for Repair."],
 		["", "The timer and health stay at the top center. Tap Tasks at the top left to see the work order tasks."],
