@@ -161,8 +161,8 @@ func run() -> void:
 	level.restore_state(empty_saved)
 	check(Lights.rack_state(plain)["state"] != Lights.State.WORKING, "After a respawn an unrepaired rack goes dark again.")
 
-	load_level("res://levels/03-cable-jungle.level")
-	check(level.error_message.is_empty(), "Cable jungle loads: " + level.error_message)
+	load_level("res://levels/15-expansion-site.level")
+	check(level.error_message.is_empty(), "Expansion site loads: " + level.error_message)
 	for port in level.entities["ports"]:
 		check(Lights.port_state(port)["state"] == Lights.State.BROKEN, "A cable port starts broken.")
 		port.begin()
@@ -171,14 +171,31 @@ func run() -> void:
 		check(is_equal_approx(Lights.port_state(port)["progress"], 2.0 / 3.0), "Port progress follows the sequence.")
 		port.done = true
 		check(Lights.port_state(port)["state"] == Lights.State.WORKING, "A finished port is working.")
-	var seen := {}
+	check(not level.entities["work"].is_empty(), "Expansion site contains work-order stations to test.")
+	var fire_station = null
+	var leak_station = null
 	for station in level.entities["work"]:
 		var state: int = Lights.station_state(station)["state"]
-		seen[state] = true
 		check(state == Lights.State.BROKEN, "A work order machine starts broken.")
 		station.order.done = true
 		check(Lights.station_state(station)["state"] == Lights.State.WORKING, "A finished work order machine is working.")
 		station.order.done = false
+		match station.order.definition["type"]:
+			"extinguish_fire": fire_station = station
+			"contain_leak": leak_station = station
+	check(fire_station != null and leak_station != null, "Expansion site provides fire and leak work orders.")
+	if fire_station != null:
+		fire_station.order.unit.refill()
+		fire_station.order.unit.suppress(0.5)
+		var fire_progress := Lights.station_progress(fire_station.order)
+		check(is_equal_approx(fire_progress, 1.0 / 6.0), "Fire lights track partial suppression rather than the equipped flag.")
+	if leak_station != null:
+		leak_station.order.unit.close_valve()
+		leak_station.order.unit.install_seal()
+		check(is_equal_approx(Lights.station_progress(leak_station.order), 2.0 / 3.0), "Leak lights reserve progress for draining after the seal is installed.")
+		leak_station.order.unit.drain(0.5)
+		var drain_progress := Lights.station_progress(leak_station.order)
+		check(drain_progress > 2.0 / 3.0 and drain_progress < 1.0, "Leak lights track drainage without showing complete early.")
 
 	load_level("res://levels/04-power-room.level")
 	check(level.error_message.is_empty(), "Power room loads: " + level.error_message)

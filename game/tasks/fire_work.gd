@@ -1,10 +1,11 @@
 extends RefCounted
 
 const CAPACITY := 2.0
+const MAX_INTENSITY := 3.0
 
 var equipped := false
 var charge := 0.0
-var intensity := 3.0
+var intensity := MAX_INTENSITY
 
 
 func refill() -> void:

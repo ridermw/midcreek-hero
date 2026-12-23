@@ -202,6 +202,12 @@ static func station_progress(order) -> float:
 		return clampf(float(saved["next_point"]) / maxf(float(order.unit.point_count), 1.0), 0.0, 1.0)
 	if order.definition["type"] == "assemble_rack":
 		return float(saved["installed"].size()) / 3.0
+	if order.definition["type"] == "extinguish_fire":
+		return clampf(1.0 - float(saved["intensity"]) / order.unit.MAX_INTENSITY, 0.0, 1.0)
+	if order.definition["type"] == "contain_leak":
+		var stages := int(saved["valve_closed"]) + int(saved["seal_installed"])
+		var draining := clampf(float(saved["drained_seconds"]) / order.unit.DRAIN_SECONDS, 0.0, 1.0)
+		return (float(stages) + draining) / 3.0
 	var flags := 0
 	var lit := 0
 	for value in saved.values():
