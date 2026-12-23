@@ -67,6 +67,7 @@ func run() -> void:
 	await process_frame
 	var long_label := hud.task_list.get_child(2).get_child(1) as Label
 	check(long_label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "Long task labels wrap in the task column.")
+	check(long_label.size_flags_horizontal & Control.SIZE_EXPAND_FILL, "Task labels expand to the remaining row width.")
 	check(not strip.get_global_rect().intersects(long_label.get_global_rect()), "Long task labels stay clear of the status strip.")
 	check(not strip.get_global_rect().intersects((hud.get_node("Panel") as Control).get_global_rect()), "The task panel stays clear of the status strip after layout.")
 	hud.show_message("Stars: 3")

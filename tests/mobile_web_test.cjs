@@ -128,7 +128,14 @@ test("phone gameplay status is visible in its own centered strip", () => {
   const css = fs.readFileSync(stylesheet, "utf8");
   assert.match(script, /status = element\("div", "", shell\)/);
   assert.match(script, /status\.id = "mobile-status";\s*status\.className = "mobile-status";\s*status\.hidden = true;/);
+  assert.match(script, /model\.health/);
+  assert.match(script, /model\.time/);
+  assert.match(script, /model\.warning/);
+  assert.doesNotMatch(script, /status\.textContent = statusText/);
   assert.match(css, /#mobile-status\s*\{[^}]*position:\s*absolute; top:\s*var\(--edge\); left:\s*50%/s);
+  assert.match(css, /\.mobile-status-time/);
+  assert.match(css, /\.mobile-status-health/);
+  assert.match(css, /\.mobile-status-warning/);
 });
 
 test("independent fingers and cancellation preserve other held actions", () => {

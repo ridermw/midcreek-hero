@@ -180,6 +180,7 @@ func refresh_tasks() -> void:
 		var label := Label.new()
 		label.text = "%s%s" % [entry["label"], "" if entry["required"] else " (optional)"]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
 		task_list.add_child(row)
