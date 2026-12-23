@@ -38,6 +38,10 @@ func run() -> void:
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://cable-trail.level"))
 	ledge_and_ladder()
+	restored_trail_rewinds()
+	jumped_trail_rewinds()
+	rewinding_removes_unused_chunks()
+	upward_platform_crossing()
 	print("CABLE_TRAIL_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -138,6 +142,83 @@ func ledge_and_ladder() -> void:
 	check(climb.is_resting() and climb.all_cells().any(func(block: Vector2i) -> bool: return block.y * 2 > 10 * 32 - 50), "Cable hangs down a ladder from the climbing hero.")
 	for node: Node in [trail, motion, climb]:
 		node.free()
+
+
+func restored_trail_rewinds() -> void:
+	var trail := Trail.new()
+	var anchor := Vector2(64, 320)
+	var end := Vector2(192, 320)
+	trail.begin(anchor, end)
+	for x in range(int(end.x) - 4, int(anchor.x) - 1, -4):
+		trail.follow(Vector2(x, anchor.y), -1.0, DT)
+	check(trail.points.size() == 1, "A restored trail rewinds all the way to its anchor.")
+	trail.free()
+
+
+func jumped_trail_rewinds() -> void:
+	var solids := {}
+	for x in range(0, 40):
+		solids[Vector2i(x, 10)] = "floor"
+	var trail := Trail.new()
+	trail.solids = solids
+	var anchor := Vector2(64, 320)
+	trail.begin(anchor, anchor)
+	var feet := anchor
+	for i in range(1, 25):
+		feet = Vector2(anchor.x + i * 4.0, anchor.y - i * 4.0)
+		trail.follow(feet, 1.0, DT)
+	for i in range(1, 25):
+		feet = Vector2(anchor.x + 96.0, anchor.y - 96.0 - i * 4.0)
+		trail.follow(feet, 1.0, DT)
+	for i in range(120):
+		trail.follow(feet, 1.0, DT)
+	feet = Vector2(anchor.x + 96.0, anchor.y)
+	trail.follow(feet, -1.0, DT)
+	for i in range(1, 25):
+		feet = Vector2(anchor.x + 96.0 - i * 4.0, anchor.y)
+		trail.follow(feet, -1.0, DT)
+	check(trail.points.size() == 1, "Walking back over cable after a jump winds it in instead of paying out more.")
+	trail.free()
+
+
+func rewinding_removes_unused_chunks() -> void:
+	var trail := Trail.new()
+	var anchor := Vector2(32, 320)
+	trail.begin(anchor, anchor)
+	for i in range(1, 14):
+		trail.follow(Vector2(anchor.x + i * 12.0, anchor.y), 1.0, 0.0)
+	trail.follow(Vector2(anchor.x + 12.0 * 12.0, anchor.y), -1.0, 0.0)
+	trail.follow(Vector2(anchor.x + 11.0 * 12.0, anchor.y), -1.0, 0.0)
+	var max_x := 0
+	for block: Vector2i in trail.all_cells():
+		max_x = maxi(max_x, block.x)
+	check(max_x * Cable.PIXEL <= anchor.x + 12.0 * 11.0, "Rewinding across a chunk boundary removes its obsolete cable tail.")
+	trail.free()
+
+
+func upward_platform_crossing() -> void:
+	var solids := {}
+	for x in range(0, 20):
+		solids[Vector2i(x, 10)] = "floor"
+	solids[Vector2i(3, 4)] = "platform"
+	var trail := Trail.new()
+	trail.solids = solids
+	var anchor := Vector2(3 * 32 + 16, 224)
+	trail.begin(anchor, anchor)
+	var crossed_platform := false
+	var feet := anchor
+	for i in range(1, 41):
+		feet = Vector2(anchor.x, anchor.y - i * 4.0)
+		trail.follow(feet, 1.0, DT)
+		for point: Trail.Crumb in trail.points:
+			if Cable.blocked(solids, Vector2i(roundi(point.at.x / Cable.PIXEL), roundi(point.at.y / Cable.PIXEL))):
+				crossed_platform = true
+	for i in range(120):
+		trail.follow(feet, 1.0, DT)
+	var cells := trail.all_cells()
+	check(crossed_platform, "The upward-crossing regression creates cable inside a one-way platform.")
+	check(not cells.any(func(block: Vector2i) -> bool: return Cable.blocked(solids, block)), "Cable and its connecting segments route clear of one-way platforms.")
+	trail.free()
 
 
 func walk(level: Node, from: float, to: float, step: float) -> void:

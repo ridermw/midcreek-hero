@@ -25,6 +25,7 @@ var spool_at := Vector2.ZERO
 var spool_visible := false
 var _chunks: Array[Node2D] = []
 var _tip := Vector2.ZERO
+var _last_feet := Vector2.ZERO
 var _spool: Node2D
 var _dirty := {}
 
@@ -93,11 +94,13 @@ func begin(anchor_feet: Vector2, feet: Vector2) -> void:
 		var i := step
 		while i < path.size() - 1:
 			var at := Vector2(path[i] * PIXEL)
-			points.append(_point(at, at, at))
+			var progress := float(i) / float(path.size() - 1)
+			points.append(_point(anchor_feet.lerp(feet, progress), at, at))
 			i += step
 	for i: int in range(points.size()):
 		_mark(i)
 	_tip = feet + BELT
+	_last_feet = feet
 	_flush()
 
 
@@ -108,6 +111,7 @@ func clear() -> void:
 		chunk.queue_free()
 	_chunks.clear()
 	_dirty.clear()
+	_last_feet = Vector2.ZERO
 	if _spool != null:
 		_spool.visible = false
 	spool_visible = false
@@ -116,10 +120,17 @@ func clear() -> void:
 func follow(feet: Vector2, facing: float, delta: float) -> void:
 	if points.is_empty():
 		return
-	while points.size() > 1 and feet.distance_to(points[points.size() - 2].origin) <= REWIND:
-		_pop()
+	var movement := feet - _last_feet
+	var path_direction := _trail_direction()
+	var backtracking := path_direction.length_squared() > 0.0 and movement.dot(path_direction) < 0.0
+	if backtracking:
+		while points.size() > 1 and _passed_rewind_point(feet, points.size() - 2):
+			_pop()
+	else:
+		while points.size() > 1 and feet.distance_to(points[points.size() - 2].origin) <= REWIND:
+			_pop()
 	var laid := 0
-	while laid < MAX_LAID and feet.distance_to(points[points.size() - 1].origin) >= SPACING:
+	while not backtracking and laid < MAX_LAID and feet.distance_to(points[points.size() - 1].origin) >= SPACING:
 		var last: Vector2 = points[points.size() - 1].origin
 		_lay(last + (feet - last).normalized() * SPACING)
 		laid += 1
@@ -133,6 +144,27 @@ func follow(feet: Vector2, facing: float, delta: float) -> void:
 	_spool.position = spool_at
 	_spool.visible = true
 	spool_visible = true
+	_last_feet = feet
+
+
+func _trail_direction() -> Vector2:
+	if points.size() < 2:
+		return Vector2.ZERO
+	return points[points.size() - 1].origin - points[points.size() - 2].origin
+
+
+func _passed_rewind_point(feet: Vector2, index: int) -> bool:
+	var point: Vector2 = points[index].origin
+	var direction: Vector2
+	if index > 0:
+		direction = point - points[index - 1].origin
+	else:
+		direction = points[1].origin - point
+	if absf(direction.x) >= absf(direction.y) and not is_zero_approx(direction.x):
+		return feet.x <= point.x + REWIND if direction.x > 0.0 else feet.x >= point.x - REWIND
+	if not is_zero_approx(direction.y):
+		return feet.y <= point.y + REWIND if direction.y > 0.0 else feet.y >= point.y - REWIND
+	return feet.distance_to(point) <= REWIND
 
 
 func _point(origin: Vector2, at: Vector2, rest: Vector2) -> Crumb:
@@ -161,7 +193,7 @@ func _pop() -> void:
 	falling.erase(point)
 	var index := points.size()
 	_mark(index - 1)
-	var chunk_count := index / CHUNK + 1
+	var chunk_count := (index - 1) / CHUNK + 1
 	while _chunks.size() > chunk_count:
 		_chunks.pop_back().queue_free()
 
@@ -207,9 +239,43 @@ func _flush() -> void:
 		if index >= count:
 			continue
 		var chunk: Chunk = _chunks[index]
-		chunk.cells = cells_for(_chunk_points(index, count))
+		chunk.cells = _chunk_cells(_chunk_points(index, count))
 		chunk.queue_redraw()
 	_dirty.clear()
+
+
+func _chunk_cells(line: Array[Vector2]) -> Array[Vector2i]:
+	var cells := cells_for(line)
+	if not cells.any(func(block: Vector2i) -> bool: return DrapedCable.blocked(solids, block)):
+		return cells
+	var routed: Array[Vector2i] = []
+	if line.size() == 1:
+		return [Vector2i(_nearest_clear(line[0]) / PIXEL)]
+	for i: int in range(1, line.size()):
+		var segment := cells_for([line[i - 1], line[i]])
+		if segment.any(func(block: Vector2i) -> bool: return DrapedCable.blocked(solids, block)):
+			var start := _nearest_clear(line[i - 1])
+			var finish := _nearest_clear(line[i])
+			routed.append_array(DrapedCable.drape(start, finish, solids))
+		else:
+			routed.append_array(segment)
+	return routed
+
+
+func _nearest_clear(point: Vector2) -> Vector2:
+	var block := Vector2i(roundi(point.x / PIXEL), roundi(point.y / PIXEL))
+	if not DrapedCable.blocked(solids, block):
+		return Vector2(block * PIXEL)
+	for radius: int in range(1, DrapedCable.MAX_DROP / PIXEL + 1):
+		for x: int in range(-radius, radius + 1):
+			for y: int in range(-radius, radius + 1):
+				if abs(x) != radius and abs(y) != radius:
+					continue
+				var candidate := block + Vector2i(x, y)
+				if not DrapedCable.blocked(solids, candidate):
+					return Vector2(candidate * PIXEL)
+	push_error("Could not find clear space near cable point %s." % point)
+	return Vector2(block * PIXEL)
 
 
 func _chunk_points(index: int, count: int) -> Array[Vector2]:
