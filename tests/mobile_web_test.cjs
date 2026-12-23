@@ -198,3 +198,7 @@ test("Jump and Slide stay available while only the work action follows the promp
 test("action buttons keep a small hit margin around the drawn button", () => {
   assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad button::before\s*{[^}]*inset:\s*-2px/);
 });
+
+test("the action pad reserves both action rows", () => {
+  assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad\s*{[^}]*grid-template-rows:\s*repeat\(2,\s*var\(--key\)\)/);
+});
