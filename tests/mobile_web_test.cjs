@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const file = path.join(__dirname, "../web/mobile.js");
+const stylesheet = path.join(__dirname, "../web/mobile.css");
 
 function cueNode(action = "") {
   const classes = new Set();
@@ -120,6 +121,14 @@ test("phone controls require touch, coarse input and phone screen dimensions", (
   assert.equal(isPhone({touch: 5, coarse: false, width: 390, height: 844}), false);
   assert.equal(isPhone({touch: 10, coarse: true, width: 1920, height: 1080}), false);
   assert.equal(isPhone({touch: 10, coarse: true, width: 1366, height: 768}), false);
+});
+
+test("phone gameplay status is visible in its own centered strip", () => {
+  const script = fs.readFileSync(file, "utf8");
+  const css = fs.readFileSync(stylesheet, "utf8");
+  assert.match(script, /status = element\("div", "", shell\)/);
+  assert.match(script, /status\.id = "mobile-status";\s*status\.className = "mobile-status";\s*status\.hidden = true;/);
+  assert.match(css, /#mobile-status\s*\{[^}]*position:\s*absolute; top:\s*var\(--edge\); left:\s*50%/s);
 });
 
 test("independent fingers and cancellation preserve other held actions", () => {

@@ -61,6 +61,14 @@ func run() -> void:
 	check(strip.get_global_rect().encloses(hud.timer_label.get_global_rect()) and strip.get_global_rect().encloses(hud.health_bar.get_global_rect()), "The strip holds health and the countdown.")
 	check(hud.timer_label.get_theme_font_size("font_size") >= 28, "The countdown is large.")
 	check(not strip.get_global_rect().intersects((hud.get_node("Panel") as Control).get_global_rect()), "Health and time do not overlap the task list.")
+	tasks.add_task("bay-b", "extinguish_fire", true, "Extinguish the second equipment bay")
+	hud.refresh_tasks()
+	await process_frame
+	await process_frame
+	var long_label := hud.task_list.get_child(2).get_child(1) as Label
+	check(long_label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "Long task labels wrap in the task column.")
+	check(not strip.get_global_rect().intersects(long_label.get_global_rect()), "Long task labels stay clear of the status strip.")
+	check(not strip.get_global_rect().intersects((hud.get_node("Panel") as Control).get_global_rect()), "The task panel stays clear of the status strip after layout.")
 	hud.show_message("Stars: 3")
 	check(hud.message_label.visible and hud.message_label.text == "Stars: 3", "show_message shows text.")
 	for i: int in range(3):

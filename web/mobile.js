@@ -228,6 +228,7 @@
     }
     controls.hidden = !playing;
     pause.hidden = !playing;
+    status.hidden = !playing || portrait;
     menu.hidden = playing || portrait;
     rotate.hidden = !portrait;
     const message = "Rotate your phone to landscape to play." + (model.screen === "level" ? " The game is paused." : "");
@@ -417,13 +418,14 @@
       releaseAll();
       send({type: "pause"});
     });
+    status = element("div", "", shell);
+    status.id = "mobile-status";
+    status.className = "mobile-status";
+    status.hidden = true;
     const tasks = element("details", "", controls);
     tasks.id = "mobile-tasks";
     const summary = element("summary", "", tasks);
     element("span", "Tasks", summary);
-    status = element("span", "", summary);
-    status.id = "mobile-status";
-    status.className = "visually-hidden";
     taskList = element("div", "", tasks);
     prompt = element("div", "", controls);
     prompt.id = "mobile-prompt";

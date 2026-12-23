@@ -66,6 +66,8 @@ func run() -> void:
 	check(root.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_EXPAND, "The phone camera expands instead of letterboxing the 4:3 view.")
 	check(is_equal_approx(root.content_scale_factor, 1.0), "Gameplay keeps its full view while menus are enlarged.")
 	check(not main.screen.hud.visible, "Mobile uses one safe area HUD instead of drawing a duplicate behind its overlay.")
+	var status: String = bridge.menu_model().get("status", "")
+	check(status.contains(main.screen.hud.timer_label.text) and status.contains("Health 5/5"), "Mobile status includes the live countdown and health.")
 	check(bridge.menu_model().get("slide_nearby") == false, "The open starting aisle does not need Slide.")
 	main.screen.hud.set_prompt({"action": "repair", "intent": "hold", "text": "repair", "status": ""})
 	var guidance: Dictionary = bridge.menu_model().get("prompt", {})
@@ -120,6 +122,9 @@ func run() -> void:
 	check(activate(bridge, bridge.menu_model(), "Quit to level select"), "Touch can quit to work orders.")
 	await process_frame
 	await exercise_tasks(main, bridge)
+	main.start_level("01", true)
+	await process_frame
+	check(bridge.menu_model().get("status") == "Explore | No timer or damage", "Mobile Explore status explains there is no timer or damage.")
 	main.toggle_pause()
 	main.open_help()
 	main.screen.free()

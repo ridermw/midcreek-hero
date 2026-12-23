@@ -9,6 +9,7 @@ const ControlGraphic = preload("res://game/control_graphic.gd")
 const WARNING_COLOR := Color(1.0, 0.35, 0.3)
 const VIEW_WIDTH := 960.0
 const STRIP_SIZE := Vector2(340, 68)
+const TASK_COLUMN_WIDTH := 278.0
 
 var segments: Array[TextureRect] = []
 var star_icons: Array[TextureRect] = []
@@ -95,6 +96,7 @@ func _ready() -> void:
 	_refresh_prompt()
 	carry_label.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
 	task_column.add_child(carry_label)
+	task_column.size.x = TASK_COLUMN_WIDTH
 	message_label.position = Vector2(360, 340)
 	message_label.hide()
 	add_child(message_label)
@@ -177,6 +179,7 @@ func refresh_tasks() -> void:
 		row.add_child(_icon("task-done" if entry["done"] else "task-open", 2))
 		var label := Label.new()
 		label.text = "%s%s" % [entry["label"], "" if entry["required"] else " (optional)"]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
 		task_list.add_child(row)
