@@ -11,54 +11,42 @@ permissions:
 
 concurrency:
   group: godot-pages-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push replaces an older pull request build. Never cut off a deployment.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GODOT_VERSION: 4.7.2
 
 jobs:
-  build:
+  # Pull requests run every check. A push to main only exports and deploys,
+  # because the same checks have just passed on the pull request.
+  assets:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 2
 
       - name: Check asset pipeline contracts
+        timeout-minutes: 4
         run: |
           node --test tests/*_test.cjs
-          sudo apt-get update
-          sudo apt-get install --yes ffmpeg
+          # Package mirrors sometimes hang, so give up quickly and try again.
+          for try in 1 2 3; do
+            sudo timeout 60 apt-get update && sudo timeout 60 apt-get install --yes ffmpeg && break
+          done
+          command -v ffmpeg
           python3 -m pip install -r tools/requirements.txt
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 tools/audio_assets.py check
 
-      - name: Install official Godot and web export templates
-        shell: bash
+      - name: Install Godot
+        timeout-minutes: 2
         run: |
-          cd "$RUNNER_TEMP"
-          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
-          engine="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          templates="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          curl --fail --location --retry 3 "$base/$engine" --output "$engine"
-          curl --fail --location --retry 3 "$base/$templates" --output "$templates"
-          curl --fail --location --retry 3 "$base/SHA512-SUMS.txt" --output SHA512-SUMS.txt
-          grep -F -e "$engine" -e "$templates" SHA512-SUMS.txt | sha512sum --check --strict
-          unzip -q "$engine" -d godot-bin
-          install -D -m 755 "godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          tools/install_godot.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          target="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$target"
-          unzip -j -q "$templates" \
-            templates/web_nothreads_release.zip \
-            templates/web_nothreads_debug.zip \
-            templates/version.txt -d "$target"
-
-      - name: Import project
-        run: |
-          godot --headless --editor --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
-          ! grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|Parse Error)' "$RUNNER_TEMP/import.log"
 
       # A pull request is built as a merge commit, so its first parent is the base.
       - name: Prove the changed tests fail without the change
@@ -74,6 +62,24 @@ jobs:
             python3 tools/prove_tests.py HEAD^1
           fi
 
+  game-tests:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Godot
+        timeout-minutes: 2
+        run: |
+          tools/install_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Import project
+        run: |
+          godot --headless --editor --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          ! grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|Parse Error)' "$RUNNER_TEMP/import.log"
+
       - name: Run Godot tests
         run: |
           for t in tests/*_test.gd; do
@@ -82,6 +88,24 @@ jobs:
             esac
             tools/godot_test.sh "$t" "$(basename "$t" .gd | tr '[:lower:]' '[:upper:]')"
           done
+
+  routes:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Godot
+        timeout-minutes: 2
+        run: |
+          tools/install_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Import project
+        run: |
+          godot --headless --editor --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          ! grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|Parse Error)' "$RUNNER_TEMP/import.log"
 
       - name: Replay every route and checkpoint for both heroes
         run: |
@@ -96,6 +120,23 @@ jobs:
             python3 tools/check_route_result.py "$n" "$RUNNER_TEMP/smoke-$n.log"
             ! grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|Parse Error)' "$RUNNER_TEMP/smoke-$n.log"
           done
+
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Godot
+        timeout-minutes: 2
+        run: |
+          tools/install_godot.sh --web
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Import project
+        run: |
+          godot --headless --editor --path . --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          ! grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|Parse Error)' "$RUNNER_TEMP/import.log"
 
       - name: Export single-threaded web build
         run: |
@@ -128,8 +169,23 @@ jobs:
         with:
           path: build/web
 
+  # Branch protection requires this one check.
+  build:
+    if: always()
+    needs: [assets, game-tests, routes, export]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every check that should have run
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          EXPECTED: ${{ github.event_name == 'push' && 'skipped skipped skipped success' || 'success success success success' }}
+        run: |
+          echo "$RESULTS"
+          test "$RESULTS" = "$EXPECTED"
+
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && needs.build.result == 'success'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
