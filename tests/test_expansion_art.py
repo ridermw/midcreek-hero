@@ -14,7 +14,7 @@ class ExpansionArtTests(unittest.TestCase):
     def test_expansion_set_uses_one_shared_palette_and_ordered_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "cooling-gallery/generated"
+            source = root / "sources/environment/cooling-gallery/generated"
             source.mkdir(parents=True)
             for layer, offset in [("far", 0), ("equipment", 100)]:
                 image = Image.new("RGBA", (1280, 720))
@@ -27,7 +27,7 @@ class ExpansionArtTests(unittest.TestCase):
             self.assertTrue(hasattr(environment_assets, "normalize_set"), "A complete set needs shared normalization.")
             if not hasattr(environment_assets, "normalize_set"):
                 return
-            environment_assets.normalize_set("cooling-gallery", root)
+            environment_assets.normalize_set("cooling-gallery", root, root / "sources")
             colors = set()
             for layer in ["far", "equipment"]:
                 with Image.open(root / f"cooling-gallery/{layer}.png") as image:
@@ -55,12 +55,12 @@ class ExpansionArtTests(unittest.TestCase):
     def test_compact_background_preserves_binary_alpha_and_pixel_palette(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "cooling-gallery/generated"
+            source = root / "sources/environment/cooling-gallery/generated"
             source.mkdir(parents=True)
             image = Image.new("RGBA", (1280, 720), (40, 80, 120, 255))
             image.paste((200, 100, 50, 0), (0, 0, 640, 360))
             image.save(source / "equipment.png")
-            environment_assets.normalize("equipment", root, "cooling-gallery")
+            environment_assets.normalize("equipment", root, "cooling-gallery", root / "sources")
             with Image.open(root / "cooling-gallery/equipment.png") as result:
                 self.assertEqual(result.size, (320, 180))
                 rgba = result.convert("RGBA")
@@ -70,7 +70,7 @@ class ExpansionArtTests(unittest.TestCase):
     def test_compact_far_background_remains_opaque(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "loading-yard/generated"
+            source = root / "sources/environment/loading-yard/generated"
             source.mkdir(parents=True)
             image = Image.new("RGB", (1280, 720))
             image.putdata(
@@ -78,7 +78,7 @@ class ExpansionArtTests(unittest.TestCase):
                  for x in range(1280 * 720)]
             )
             image.save(source / "far.png")
-            environment_assets.normalize("far", root, "loading-yard")
+            environment_assets.normalize("far", root, "loading-yard", root / "sources")
             with Image.open(root / "loading-yard/far.png") as result:
                 self.assertEqual(result.size, environment_assets.normalized_size("far", "loading-yard"))
                 self.assertLessEqual(len(set(result.convert("RGB").getdata())), 96)

@@ -75,7 +75,7 @@ class SpriteAssetsTest(unittest.TestCase):
             source = art / "hazards/generated/spark.png"
             source.parent.mkdir(parents=True)
             image.save(source)
-            paths = sprite_assets.normalize("spark", art)
+            paths = sprite_assets.normalize("spark", art, art)
             self.assertEqual(paths, ["frames/spark/00.png", "frames/spark/01.png"])
             for path in paths:
                 with Image.open(art / "hazards" / path) as frame:
@@ -97,7 +97,7 @@ class SpriteAssetsTest(unittest.TestCase):
                 image.paste((90, 100, 110, 255), (0, height // 2, width, height * 3 // 4))
                 (art / "tiles/generated").mkdir(parents=True)
                 image.save(art / "tiles/generated/t.png")
-                sprite_assets.normalize("t", art)
+                sprite_assets.normalize("t", art, art)
                 with Image.open(art / "tiles/frames/t/00.png") as frame:
                     rows = [y for y in range(16) if frame.getpixel((8, y))[3]]
                     self.assertEqual((rows[0], rows[-1]), (opaque_top, opaque_bottom))
@@ -113,7 +113,7 @@ class SpriteAssetsTest(unittest.TestCase):
             (art / "props/generated").mkdir(parents=True)
             image.save(art / "props/generated/b.png")
             with self.assertRaisesRegex(ValueError, "b frame 1 is blank"):
-                sprite_assets.normalize("b", art)
+                sprite_assets.normalize("b", art, art)
 
     def test_keep_object_prompts_edit_in_place(self):
         asset = {"name": "lamp-on", "group": "tiles", "cell": [32, 48], "frames": 1, "fps": 1,
@@ -135,7 +135,7 @@ class SpriteAssetsTest(unittest.TestCase):
                 target.with_suffix(".png.metadata.json").write_text(json.dumps({"inputs": []}))
 
             with patch.object(sprite_assets.subprocess, "run", side_effect=mock_render) as run:
-                sprite_assets.render("small", art)
+                sprite_assets.render("small", art, art)
 
             command = run.call_args.args[0]
             grid = sprite_assets.layout((24, 24), 1)
@@ -151,7 +151,7 @@ class SpriteAssetsTest(unittest.TestCase):
             (art / "ui/generated").mkdir(parents=True)
             Image.new("RGBA", (10, 10)).save(art / "ui/generated/a.png")
             with self.assertRaisesRegex(ValueError, "wrong size"):
-                sprite_assets.normalize("a", art)
+                sprite_assets.normalize("a", art, art)
 
     def test_normalize_rejects_frames_that_disappear_when_resized(self):
         for fit in ("canvas", "fill", "top", "bottom", "center"):
@@ -166,7 +166,7 @@ class SpriteAssetsTest(unittest.TestCase):
                 (art / "props/generated").mkdir(parents=True)
                 image.save(art / "props/generated/sparse.png")
                 with self.assertRaisesRegex(ValueError, "sparse frame 0 is blank"):
-                    sprite_assets.normalize("sparse", art)
+                    sprite_assets.normalize("sparse", art, art)
                 self.assertFalse((art / "props/frames/sparse/00.png").exists())
 
     def test_failed_normalization_preserves_previous_frames(self):
@@ -189,7 +189,7 @@ class SpriteAssetsTest(unittest.TestCase):
                 Image.new("RGBA", (16, 16), (index, 50, 60, 255)).save(output / f"{index:02d}.png")
             previous = {path.name: path.read_bytes() for path in output.glob("*.png")}
             with self.assertRaisesRegex(ValueError, "saved frame 1 is blank"):
-                sprite_assets.normalize("saved", art)
+                sprite_assets.normalize("saved", art, art)
             self.assertEqual({path.name: path.read_bytes() for path in output.glob("*.png")}, previous)
 
     def test_group_palette_and_manifest(self):

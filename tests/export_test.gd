@@ -1,7 +1,9 @@
 extends SceneTree
 
 const SOURCE_DIRECTORIES: Array[String] = [
+	"res://docs",
 	"res://docs/evidence",
+	"res://docs/mobile",
 	"res://art/cel-shift/animations/generated",
 	"res://art/cel-shift/animations/previews",
 	"res://art/cel-shift/environment/generated",
@@ -9,6 +11,9 @@ const SOURCE_DIRECTORIES: Array[String] = [
 	"res://art/cel-shift/hazards/generated",
 	"res://art/cel-shift/props/generated",
 	"res://art/cel-shift/ui/generated",
+	"res://art/cel-shift/work/generated",
+	"res://art/cel-shift/sprites/generated",
+	"res://art/cel-shift/sprites/sheets",
 ]
 const RUNTIME_TEXTURES: Array[String] = [
 	"res://art/cel-shift/animations/frames/man-midcreek/idle/00.png",

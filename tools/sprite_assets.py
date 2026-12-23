@@ -2,6 +2,8 @@
 
 The catalog at art/cel-shift/catalog.json lists every asset. Each group shares
 one palette of at most 96 opaque colors and writes <group>/manifest.json.
+Source sheets and prompts live in the wiki's sources/ folder; pass it with
+--sources or set MIDCREEK_SOURCES.
 """
 
 import argparse
@@ -10,6 +12,11 @@ import subprocess
 from pathlib import Path
 
 from PIL import Image
+
+if __package__:
+    from . import art_sources
+else:
+    import art_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "art/cel-shift"
@@ -100,18 +107,27 @@ def prompt_text(asset):
     )
 
 
-def render(name, art=ART):
+def reference_path(asset, sources):
+    """A reference under generated/ is a source file; any other reference is in the repository."""
+    name = asset.get("reference", "art/cel-shift/environment/layers/equipment.png")
+    if "/generated/" in name:
+        return sources / name.removeprefix(art_sources.ART_PREFIX)
+    return ROOT / name
+
+
+def render(name, art=ART, sources=None):
+    sources = art_sources.sources_root(sources)
     asset = asset_entry(name, art)
     grid = source_layout(asset)
     width, height = grid["width"], grid["height"]
-    reference = ROOT / asset.get("reference", "art/cel-shift/environment/layers/equipment.png")
-    prompt_dir = art / asset["group"] / "prompts"
+    reference = reference_path(asset, sources)
+    prompt_dir = sources / asset["group"] / "prompts"
     prompt_dir.mkdir(parents=True, exist_ok=True)
     prompt = prompt_text(asset)
     (prompt_dir / f"{name}.mock.md").write_text(
         f"---\nname: {name}\nsize: {width}x{height}\nquality: high\n---\n\n{prompt}\n"
     )
-    target = art / asset["group"] / "generated" / f"{name}.png"
+    target = sources / asset["group"] / "generated" / f"{name}.png"
     target.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([
         "mockui", "edit", str(reference), "-p", prompt,
@@ -123,12 +139,13 @@ def render(name, art=ART):
     data = json.loads(sidecar.read_text())
     data.pop("account", None)
     for item in data.get("inputs", []):
-        item["path"] = Path(item["path"]).resolve().relative_to(ROOT).as_posix()
-    data["source_image"] = reference.relative_to(ROOT).as_posix()
+        item["path"] = art_sources.repo_path(item["path"], sources)
+    data["source_image"] = art_sources.repo_path(reference, sources)
     sidecar.write_text(json.dumps(data, indent=2) + "\n")
 
 
-def normalize(name, art=ART):
+def normalize(name, art=ART, sources=None):
+    sources = art_sources.sources_root(sources)
     asset = asset_entry(name, art)
     cell_w, cell_h = asset["cell"]
     frames = asset["frames"]
@@ -137,7 +154,7 @@ def normalize(name, art=ART):
     width, height, scale = grid["width"], grid["height"], grid["scale"]
     slot_h = grid["slot_height"] * scale
     pad = (grid["slot_height"] - source_h) * scale // 2
-    source = art / asset["group"] / "generated" / f"{name}.png"
+    source = sources / asset["group"] / "generated" / f"{name}.png"
     image = Image.open(source).convert("RGBA")
     if image.size != (width, height):
         raise ValueError(f"{source}: wrong size {image.size}, expected {(width, height)}")
@@ -276,15 +293,16 @@ def main():
     parser.add_argument("operation", choices=("render", "normalize", "palette", "manifest"))
     parser.add_argument("--name")
     parser.add_argument("--group")
+    parser.add_argument("--sources", type=Path, help="folder with the art sources (the wiki's sources/ folder)")
     args = parser.parse_args()
     if args.operation in ("render", "normalize") and not args.name:
         parser.error("--name is required")
     if args.operation in ("palette", "manifest") and not args.group:
         parser.error("--group is required")
     if args.operation == "render":
-        render(args.name)
+        render(args.name, sources=args.sources)
     elif args.operation == "normalize":
-        print(args.name, normalize(args.name))
+        print(args.name, normalize(args.name, sources=args.sources))
     elif args.operation == "palette":
         apply_group_palette(args.group)
         print(args.group, "colors:", len(group_colors(args.group)))

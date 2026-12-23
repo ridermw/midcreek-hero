@@ -1,17 +1,22 @@
 """Export the four reviewed pixel-art sheets; requires Pillow.
 
-Run with: python art/cel-shift/sprites/prepare.py
+The source images and the exported sheets are in the wiki's sources/ folder.
+Run with: python art/cel-shift/sprites/prepare.py --sources <wiki clone>/sources
 """
 
+import argparse
 from bisect import bisect_right
 from collections import deque
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parents[2] / "tools"))
+import art_sources
 VARIANTS = ("man-midcreek", "woman-midcreek", "man-hybrid", "woman-hybrid")
 CELL = 208
 PIVOT = (104, 184)
@@ -86,8 +91,10 @@ def split_sprites(path):
     return frames
 
 
-def export():
-    groups = {name: split_sprites(ROOT / "generated" / f"{name}.png")
+def export(sources=None, output_root=ROOT):
+    """Read sources/sprites; write sheets there and the game's files into output_root."""
+    source_root = art_sources.sources_root(sources) / "sprites"
+    groups = {name: split_sprites(source_root / "generated" / f"{name}.png")
               for name in VARIANTS}
     samples = [pixel[:3] for frames in groups.values() for frame in frames
                for pixel in frame.getdata() if pixel[3]]
@@ -111,7 +118,7 @@ def export():
     draw = ImageDraw.Draw(preview)
     for row, (name, frames) in enumerate(groups.items()):
         atlas = Image.new("RGBA", (CELL * 6, CELL))
-        output = ROOT / "individual" / name
+        output = output_root / "individual" / name
         output.mkdir(parents=True, exist_ok=True)
         labels = ("ready", "reach", "testing", "reaction", "running", "signal")
         if name.endswith("hybrid"):
@@ -132,8 +139,8 @@ def export():
                 "frame": {"x": i * CELL, "y": 0, "w": CELL, "h": CELL},
                 "pivot_pixels": list(PIVOT),
             })
-        (ROOT / "sheets").mkdir(exist_ok=True)
-        atlas.save(ROOT / "sheets" / f"{name}.png")
+        (source_root / "sheets").mkdir(exist_ok=True)
+        atlas.save(source_root / "sheets" / f"{name}.png")
         require(set(atlas.getchannel("A").getdata()) == {0, 255},
                 f"{name}: alpha must contain both transparent and opaque pixels")
         require(atlas.getcolors(COLORS + 1) is not None,
@@ -142,7 +149,7 @@ def export():
             "sheet": f"sheets/{name}.png",
             "source": f"generated/{name}.png",
             "source_sha256": hashlib.sha256(
-                (ROOT / "generated" / f"{name}.png").read_bytes()).hexdigest(),
+                (source_root / "generated" / f"{name}.png").read_bytes()).hexdigest(),
             "frames": entries,
         }
         y = row * (CELL + 24)
@@ -155,12 +162,14 @@ def export():
         preview.paste(atlas, (0, y + 24), atlas)
     manifest["palette_rgb"] = [
         list(color) for color in sorted({p[:3] for name in VARIANTS
-             for p in Image.open(ROOT / "sheets" / f"{name}.png").getdata() if p[3]})
+             for p in Image.open(source_root / "sheets" / f"{name}.png").getdata() if p[3]})
     ]
-    (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    preview.save(ROOT / "preview.png")
+    (output_root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    preview.save(output_root / "preview.png")
     print("Exported 4 transparent sheets and 24 individual sprites; alpha and palette passed.")
 
 
 if __name__ == "__main__":
-    export()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", type=Path, help="folder with the art sources (the wiki's sources/ folder)")
+    export(parser.parse_args().sources)
