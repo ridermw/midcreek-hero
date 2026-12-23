@@ -4,26 +4,30 @@
     {
       "name": "Far",
       "texture": "res://art/cel-shift/environment/outage-night/far.png",
-      "scroll": 0.2,
+      "scroll": 0.5,
       "tint": [
         0.42,
         0.47,
         0.56
       ],
       "coverage": "native",
-      "scale": 2.0
+      "scale": 1.0,
+      "floor_row": 150,
+      "floor_above_feet": 31
     },
     {
       "name": "Equipment",
       "texture": "res://art/cel-shift/environment/outage-night/equipment.png",
-      "scroll": 0.6,
+      "scroll": 0.85,
       "tint": [
         0.55,
         0.6,
         0.68
       ],
       "coverage": "native",
-      "scale": 1.0
+      "scale": 1.0,
+      "floor_row": 162,
+      "floor_above_feet": 6
     }
   ]
 }
