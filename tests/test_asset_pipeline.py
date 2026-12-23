@@ -230,6 +230,14 @@ class AssetPipelineTest(unittest.TestCase):
                 with self.subTest(variant=variant, pair=(i + 1, i + 5)):
                     self.assertLess(deltas[i] * deltas[i + 4], 0, "Opposite phases exchange the lit near leg and darker far leg.")
 
+    def test_run_opposite_phases_exchange_leg_depth(self):
+        for variant in animation_assets.VARIANTS:
+            frames = animation_assets.ART / "frames" / variant / "run"
+            deltas = [self.walk_denim_depth_delta(frames / f"{i:02}.png") for i in range(8)]
+            for i in range(4):
+                with self.subTest(variant=variant, pair=(i + 1, i + 5)):
+                    self.assertLess(deltas[i] * deltas[i + 4], 0, "The far, darker leg does in the second half what the near leg does in the first.")
+
     def test_walk_opposite_phases_keep_head_registration(self):
         for variant in animation_assets.VARIANTS:
             frames = animation_assets.ART / "frames" / variant / "walk"
