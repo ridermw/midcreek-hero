@@ -3,6 +3,7 @@ extends SceneTree
 
 const LEVEL := preload("res://game/level.tscn")
 const Runner := preload("res://game/route_runner.gd")
+const SaveStore := preload("res://game/save_store.gd")
 const DT := 1.0 / 60.0
 var checks := 0
 var failures := 0
@@ -19,7 +20,7 @@ func run() -> void:
 	await check_lift()
 	var count := 0
 	for file: String in DirAccess.get_files_at("res://levels/routes"):
-		if not file.ends_with(".route.json"):
+		if not file.ends_with(".route.json") or file.substr(0, 2) not in SaveStore.SHIPPED_IDS:
 			continue
 		var level := LEVEL.instantiate()
 		level.explore = true
@@ -52,7 +53,7 @@ func run() -> void:
 		level.queue_free()
 		await process_frame
 		count += 1
-	check(count == 15, "All 15 Explore routes ran.")
+	check(count == 10, "All 10 Explore routes ran.")
 	print("EXPLORE_ROUTE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 

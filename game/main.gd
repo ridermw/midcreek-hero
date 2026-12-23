@@ -8,6 +8,7 @@ const UiKit = preload("res://game/menus/ui_kit.gd")
 const AudioDirector = preload("res://game/audio_director.gd")
 const RouteRunner = preload("res://game/route_runner.gd")
 const MobileBridge = preload("res://game/mobile_bridge.gd")
+const FinalScore = preload("res://game/final_score.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
 const LEVEL_DIR := "res://levels/"
 # Landscape phones are short, so menus are drawn larger there; gameplay keeps its full view.
@@ -17,6 +18,7 @@ const SCREENS := {
 	"character_select": preload("res://game/menus/character_select.gd"),
 	"level_select": preload("res://game/menus/level_select.gd"),
 	"results": preload("res://game/menus/results.gd"),
+	"final": preload("res://game/menus/final.gd"),
 	"settings": preload("res://game/menus/settings.gd"),
 }
 
@@ -41,6 +43,7 @@ var _smoke_report: float = 0.0
 var _master_was_muted: bool = false
 var _level_files: Dictionary = {}
 var _level_names: Dictionary = {}
+var _optional_totals: Dictionary = {}
 var mobile: Node
 var help_menu: CanvasLayer
 var help_view: Control
@@ -250,6 +253,10 @@ func level_button(level_id: String) -> Button:
 	return screen.buttons.get(level_id)
 
 
+func final_summary() -> Dictionary:
+	return FinalScore.summarize(save, SaveStore.SHIPPED_IDS, _optional_totals)
+
+
 func next_playable(level_id: String) -> String:
 	var next := SaveStore.next_level_id(level_id)
 	if next.is_empty() or not _level_files.has(next) or not save.is_unlocked(next):
@@ -294,6 +301,9 @@ func go_to(target: String, data: Dictionary = {}) -> void:
 	move_child(screen, 0)
 	if target == "results":
 		screen.build(self, data)
+		audio.play_music("results")
+	elif target == "final":
+		screen.build(self)
 		audio.play_music("results")
 	elif target == "level":
 		if screen.error_message.is_empty():
@@ -440,7 +450,7 @@ func _show_results(result: Dictionary) -> void:
 func _scan_levels() -> void:
 	var parser := preload("res://game/level_parser.gd").new()
 	for file_name: String in DirAccess.get_files_at(LEVEL_DIR):
-		if not file_name.ends_with(".level") or file_name.begins_with("00-"):
+		if not file_name.ends_with(".level") or file_name.substr(0, 2) not in SaveStore.SHIPPED_IDS:
 			continue
 		var level_id := file_name.substr(0, 2)
 		var path := LEVEL_DIR + file_name
@@ -449,6 +459,11 @@ func _scan_levels() -> void:
 			continue
 		_level_files[level_id] = path
 		_level_names[level_id] = String(level["header"]["name"])
+		var optional := 0
+		for task: Dictionary in level["header"]["tasks"]:
+			if not task["required"]:
+				optional += 1
+		_optional_totals[level_id] = optional
 
 
 func _build_pause_menu() -> void:

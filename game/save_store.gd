@@ -1,6 +1,9 @@
 extends RefCounted
 
+# Saves may still hold results for the paused levels 11 to 15, so they stay valid here.
 const LEVEL_IDS: Array[String] = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15"]
+# The game ends after the last of these.
+const SHIPPED_IDS: Array[String] = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
 const DEFAULT_SETTINGS := {"music_volume": 0.8, "sfx_volume": 0.9}
 const CONTROL_DISPLAYS := ["keyboard", "gamepad", "touch"]
 
@@ -17,10 +20,10 @@ func _init(save_path: String = "user://save.json") -> void:
 
 
 static func next_level_id(level_id: String) -> String:
-	var index := LEVEL_IDS.find(level_id)
-	if index < 0 or index + 1 >= LEVEL_IDS.size():
+	var index := SHIPPED_IDS.find(level_id)
+	if index < 0 or index + 1 >= SHIPPED_IDS.size():
 		return ""
-	return LEVEL_IDS[index + 1]
+	return SHIPPED_IDS[index + 1]
 
 
 func load_data() -> void:
@@ -92,6 +95,10 @@ func record(level_id: String, earned_stars: int, seconds: float, optional_done: 
 	var next := next_level_id(level_id)
 	if not next.is_empty() and next not in unlocked:
 		unlocked.append(next)
+
+
+func finished_game() -> bool:
+	return stars(SHIPPED_IDS.back()) > 0
 
 
 func is_unlocked(level_id: String) -> bool:

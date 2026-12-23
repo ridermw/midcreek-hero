@@ -186,14 +186,33 @@ func run() -> void:
 		check(scrolls[0].get_global_rect().encloses(last.get_global_rect()), "Touch scrolling exposes the last unlocked level.")
 		Input.emulate_touch_from_mouse = previous_touch
 		Input.emulate_mouse_from_touch = previous_mouse
-	main.start_level("15")
+	check(not main.level_ids().has("11") and main.level_ids().size() == 10, "Level select lists levels 01 to 10 only.")
+	check(main.screen.find_children("*", "Button", true, false).all(func(button: Button) -> bool: return button.text != "Final score"), "The final score is not offered before level 10 is finished.")
+	for id: String in main.level_ids():
+		if id != "04":
+			main.save.record(id, 3, 60.0, 0)
+	main.start_level("10")
 	await process_frame
-	check(main.screen.error_message.is_empty(), "The final campaign level loads.")
-	main.screen.finished.emit({"elapsed": 110.0, "hits": 0, "respawns": 0, "stars": 3, "optional_done": 0, "optional_total": 0})
+	check(main.screen.error_message.is_empty(), "The last campaign level loads.")
+	main.screen.finished.emit({"elapsed": 50.0, "hits": 0, "respawns": 0, "stars": 3, "optional_done": 0, "optional_total": 0})
 	await process_frame
-	check(main.screen_name == "results" and main.save.stars("15") == 3 and main.next_playable("15").is_empty(), "Final results save the score and end progression.")
+	check(main.screen_name == "results" and main.save.stars("10") == 3 and main.next_playable("10").is_empty(), "Level 10 shows its results and ends progression.")
 	var final_buttons: Array[Node] = main.screen.find_children("*", "Button", true, false)
-	check(not final_buttons.any(func(button: Button) -> bool: return button.text == "Next work order"), "The final result does not offer a nonexistent next level.")
+	check(not final_buttons.any(func(button: Button) -> bool: return button.text == "Next work order"), "The last result does not offer a nonexistent next level.")
+	for button: Button in final_buttons:
+		if button.text == "Final score":
+			button.pressed.emit()
+	await process_frame
+	check(main.screen_name == "final", "The last result leads to the final screen.")
+	var summary: Dictionary = main.screen.summary
+	check(summary["unfinished"] == ["04"] and summary["grade"] == "" and summary["stars"] == 27, "An unfinished level is listed and earns no grade.")
+	main.save.record("04", 3, 60.0, 0)
+	main.go_to("level_select")
+	await process_frame
+	check(main.screen.final_button != null, "The level list reopens the final screen once level 10 is finished.")
+	main.screen.final_button.pressed.emit()
+	await process_frame
+	check(main.screen_name == "final" and main.screen.summary["grade"] == "S" and main.screen.summary["stars"] == 30, "Every star earns an S.")
 	main.queue_free()
 	for i: int in range(4):
 		await process_frame
