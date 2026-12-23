@@ -66,8 +66,16 @@ def layout(cell, frames):
     return best
 
 
+def source_cell(asset):
+    return asset.get("source_cell", asset["cell"])
+
+
+def source_layout(asset):
+    return layout(source_cell(asset), asset["frames"])
+
+
 def prompt_text(asset):
-    grid = layout(asset["cell"], asset["frames"])
+    grid = source_layout(asset)
     width, height = grid["width"], grid["height"]
     frames = asset["frames"]
     if frames > 1:
@@ -94,7 +102,7 @@ def prompt_text(asset):
 
 def render(name, art=ART):
     asset = asset_entry(name, art)
-    grid = layout(asset["cell"], asset["frames"])
+    grid = source_layout(asset)
     width, height = grid["width"], grid["height"]
     reference = ROOT / asset.get("reference", "art/cel-shift/environment/layers/equipment.png")
     prompt_dir = art / asset["group"] / "prompts"
@@ -124,8 +132,7 @@ def normalize(name, art=ART):
     asset = asset_entry(name, art)
     cell_w, cell_h = asset["cell"]
     frames = asset["frames"]
-    # source_cell names the cell the source sheet was drawn for when the shipped cell is smaller.
-    source_w, source_h = asset.get("source_cell", asset["cell"])
+    source_w, source_h = source_cell(asset)
     grid = layout((source_w, source_h), frames)
     width, height, scale = grid["width"], grid["height"], grid["scale"]
     slot_h = grid["slot_height"] * scale

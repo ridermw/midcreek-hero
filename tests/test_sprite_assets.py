@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -122,6 +123,26 @@ class SpriteAssetsTest(unittest.TestCase):
         self.assertIn("Keep the same object", text)
         self.assertIn("Change only: Light the lamp green.", text)
         self.assertNotIn("replace its entire content", text)
+
+    def test_source_cell_is_used_for_render_prompt_and_sheet_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            art = Path(directory)
+            write_catalog(art, [{"name": "small", "group": "props", "cell": [32, 32], "source_cell": [24, 24],
+                                 "frames": 1, "fps": 1, "prompt": "x"}])
+            target = art / "props/generated/small.png"
+
+            def mock_render(command, check):
+                target.with_suffix(".png.metadata.json").write_text(json.dumps({"inputs": []}))
+
+            with patch.object(sprite_assets.subprocess, "run", side_effect=mock_render) as run:
+                sprite_assets.render("small", art)
+
+            command = run.call_args.args[0]
+            grid = sprite_assets.layout((24, 24), 1)
+            self.assertEqual(command[command.index("--size") + 1], f"{grid['width']}x{grid['height']}")
+            prompt = command[command.index("-p") + 1]
+            self.assertIn(f"{grid['width']}x{grid['height']} canvas", prompt)
+            self.assertTrue(target.with_suffix(".png.metadata.json").exists())
 
     def test_normalize_rejects_wrong_size(self):
         with tempfile.TemporaryDirectory() as directory:

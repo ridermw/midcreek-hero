@@ -102,7 +102,7 @@ static func _target(level: Node2D, feet: Vector2):
 		if station.order.done:
 			continue
 		var site: int = station.site_in_range(feet)
-		if site >= 0 and feet.distance_squared_to(station.sites[site]) < distance and not station.order.prompt(site)["action"].is_empty():
+		if site >= 0 and feet.distance_squared_to(station.sites[site]) < distance:
 			best = {"node": station, "site": site}
 			distance = feet.distance_squared_to(station.sites[site])
 	for source in level.entities["work_resources"]:
@@ -112,6 +112,8 @@ static func _target(level: Node2D, feet: Vector2):
 			else:
 				best = null
 			distance = feet.distance_squared_to(source.position)
+	if best != null and best.has("site") and best["site"] >= 0 and best["node"].order.prompt(best["site"])["action"].is_empty():
+		return null
 	return best
 
 
