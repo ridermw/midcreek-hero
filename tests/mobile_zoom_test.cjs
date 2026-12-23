@@ -31,6 +31,9 @@ function domNode(tag) {
     replaceChildren() { this.children = []; },
     setAttribute(name, value) { this.attributes[name] = value; },
     getAttribute(name) { return this.attributes[name]; },
+    setPointerCapture() {},
+    getBoundingClientRect: () => ({left: 0, top: 0}),
+    contains(node) { return node === this || this.children.some(child => child.contains(node)); },
     querySelector: () => null,
     querySelectorAll: () => [],
   });
@@ -69,6 +72,8 @@ function boot({resettable = true} = {}) {
   let revision = 0;
   return {
     document, visualViewport, meta, commands,
+    byClass: name => nodes.find(node => node.className === name),
+    byAction: action => nodes.find(node => node.dataset.action === action),
     node: id => nodes.find(node => node.id === id),
     show(paused) {
       window.MidcreekTouch.render(JSON.stringify({screen: "level", paused, revision: ++revision, controls: [], prompt: {}}));
@@ -197,4 +202,106 @@ test("a browser that refuses the reset pauses and offers a pinch back to full si
   assert.equal(page.prevents("touchstart", 2), false, "The pinch that restores the view is allowed.");
   page.zoom(1);
   assert.equal(notice.hidden, true);
+});
+
+// Chromium does not lose lift events by itself, so these tests simply never send them.
+function fingers() {
+  const down = new Map();
+  return {
+    touch(page, id, node, x = 10, pointerType = "touch") {
+      down.set(id, {target: node, pointerType});
+      node.fire("pointerdown", {pointerId: id, pointerType, button: 0, clientX: x, clientY: 10, preventDefault() {}});
+    },
+    move(node, id, x, pointerType = "touch") {
+      node.fire("pointermove", {pointerId: id, pointerType, clientX: x, clientY: 10});
+    },
+    // The browser reports the remaining touches but never sends pointerup for the lifted one.
+    lose(page, id, type = "touchend") {
+      down.delete(id);
+      const touches = [...down.values()].filter(contact => contact.pointerType === "touch").map(({target}) => ({target}));
+      page.document.fire(type, {type, touches});
+    },
+    lift(node, id) {
+      down.delete(id);
+      node.fire("pointerup", {pointerId: id, pointerType: "touch"});
+    },
+  };
+}
+const held = (page, action) => page.commands.filter(c => c.action === action).at(-1)?.down === true;
+
+test("a missed lift of the move thumb releases movement while Jump stays held", () => {
+  const page = boot();
+  page.show(false);
+  const zone = page.byClass("stick-zone");
+  const jump = page.byAction("jump");
+  const hand = fingers();
+  hand.touch(page, 1, zone, 100);
+  hand.move(zone, 1, 20);
+  hand.touch(page, 2, jump);
+  assert.equal(held(page, "move_left"), true);
+  assert.equal(held(page, "jump"), true);
+  hand.lose(page, 1);
+  assert.equal(held(page, "move_left"), false, "Movement stops when its thumb is gone.");
+  assert.equal(held(page, "jump"), true, "The other thumb is unaffected.");
+  hand.touch(page, 3, zone, 100);
+  hand.move(zone, 3, 180);
+  assert.equal(held(page, "move_right"), true, "Touching the joystick again works.");
+});
+
+test("a missed lift of the Jump thumb releases Jump while movement stays held, and cancels count too", () => {
+  const page = boot();
+  page.show(false);
+  const zone = page.byClass("stick-zone");
+  const jump = page.byAction("jump");
+  const hand = fingers();
+  hand.touch(page, 1, zone, 100);
+  hand.move(zone, 1, 20);
+  hand.touch(page, 2, jump);
+  hand.lose(page, 2, "touchcancel");
+  assert.equal(held(page, "jump"), false);
+  assert.equal(held(page, "move_left"), true);
+  hand.lose(page, 1);
+  assert.equal(held(page, "move_left"), false);
+});
+
+test("a new joystick touch replaces a stale one, and normal lifts still work in either order", () => {
+  const page = boot();
+  page.show(false);
+  const zone = page.byClass("stick-zone");
+  const jump = page.byAction("jump");
+  const hand = fingers();
+  hand.touch(page, 1, zone, 100);
+  hand.move(zone, 1, 20);
+  hand.touch(page, 4, zone, 100);
+  hand.move(zone, 4, 180);
+  assert.equal(held(page, "move_left"), false);
+  assert.equal(held(page, "move_right"), true);
+  hand.touch(page, 5, jump);
+  hand.lift(jump, 5);
+  assert.equal(held(page, "jump"), false);
+  hand.lift(zone, 4);
+  assert.equal(held(page, "move_right"), false);
+});
+
+test("touch lifts do not release mouse or pen controls", () => {
+  for (const pointerType of ["mouse", "pen"]) {
+    const page = boot();
+    page.show(false);
+    const zone = page.byClass("stick-zone");
+    const jump = page.byAction("jump");
+    const slide = page.byAction("slide");
+    const hand = fingers();
+    hand.touch(page, 1, zone, 100, pointerType);
+    hand.move(zone, 1, 20, pointerType);
+    hand.touch(page, 2, jump, 10, "pen");
+    hand.touch(page, 3, slide);
+    hand.lose(page, 3);
+    assert.equal(held(page, "move_left"), true, `${pointerType} joystick remains held.`);
+    assert.equal(held(page, "jump"), true, "Pen-held buttons remain held.");
+    assert.equal(held(page, "slide"), false, "The lifted touch button is released.");
+    hand.lift(zone, 1);
+    hand.lift(jump, 2);
+    assert.equal(held(page, "move_left"), false);
+    assert.equal(held(page, "jump"), false);
+  }
 });

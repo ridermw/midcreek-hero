@@ -105,6 +105,8 @@
   let stick;
   let stickRing;
   const activeContacts = new Map();
+  const contactElements = new Map();
+  let stickZone;
   const state = new TouchState((action, down) => {
     if (!clearing) send({type: "action", action, down});
     shell?.querySelector(`[data-action="${action}"]`)?.setAttribute("aria-pressed", String(down));
@@ -133,12 +135,34 @@
   }
   function releaseAll() {
     activeContacts.clear();
+    contactElements.clear();
     stick = null;
     if (stickRing) stickRing.hidden = true;
     clearing = true;
     state.clear();
     clearing = false;
     send({type: "clear"});
+  }
+  function endStick() {
+    stick = null;
+    if (stickRing) stickRing.hidden = true;
+    state.release("stick-x");
+    state.release("stick-y");
+  }
+  function endContact(id) {
+    activeContacts.delete(id);
+    contactElements.delete(id);
+    state.release(id);
+  }
+  // Some phone browsers never report a lifted finger. Touches keep the element they began on,
+  // so anything held by an element that no remaining touch began on has been let go.
+  function dropLiftedTouches(event) {
+    const touches = [...(event.touches ?? [])];
+    const held = element => touches.some(touch => touch.target === element || element.contains?.(touch.target));
+    if (stick?.pointerType === "touch" && stickZone && !held(stickZone)) endStick();
+    for (const [id, element] of [...contactElements]) {
+      if (!held(element)) endContact(id);
+    }
   }
   function suspend() {
     releaseAll();
@@ -270,12 +294,14 @@
     stickRing.hidden = true;
     const knob = element("div", "", stickRing);
     knob.className = "stick-knob";
+    stickZone = zone;
     zone.addEventListener("pointerdown", event => {
-      if (stick || event.button !== 0) return;
+      if (event.button !== 0) return;
+      if (stick) endStick();
       event.preventDefault();
       resumeAudio();
       zone.setPointerCapture(event.pointerId);
-      stick = {id: event.pointerId, x: event.clientX, y: event.clientY};
+      stick = {id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType};
       const rect = zone.getBoundingClientRect();
       stickRing.style.left = `${stick.x - rect.left}px`;
       stickRing.style.top = `${stick.y - rect.top}px`;
@@ -291,11 +317,7 @@
     });
     for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
       zone.addEventListener(name, event => {
-        if (stick?.id !== event.pointerId) return;
-        stick = null;
-        stickRing.hidden = true;
-        state.release("stick-x");
-        state.release("stick-y");
+        if (stick?.id === event.pointerId) endStick();
       });
     }
     // Movement remains operable without performing a drag.
@@ -341,12 +363,12 @@
       resumeAudio();
       button.setPointerCapture(event.pointerId);
       activeContacts.set(event.pointerId, action);
+      if (event.pointerType === "touch") contactElements.set(event.pointerId, button);
       state.press(event.pointerId, action);
     });
     for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
       button.addEventListener(eventName, event => {
-        activeContacts.delete(event.pointerId);
-        state.release(event.pointerId);
+        endContact(event.pointerId);
       });
     }
     button.addEventListener("pointermove", event => {
@@ -482,6 +504,7 @@
     for (const name of ["touchstart", "gesturestart", "gesturechange"]) {
       document.addEventListener(name, refuseZoom, {capture: true, passive: false});
     }
+    for (const name of ["touchend", "touchcancel"]) document.addEventListener(name, dropLiftedTouches, true);
     shell.addEventListener("contextmenu", event => event.preventDefault());
     // Menu taps reach the game canvas directly, so audio resumes on any gesture.
     for (const name of ["pointerdown", "pointerup", "touchend"]) document.addEventListener(name, resumeAudio, true);
