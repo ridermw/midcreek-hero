@@ -52,12 +52,13 @@ var x_limits := Vector2(-INF, INF)
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var collision: CollisionShape2D = $Collision
-var carried := CarriedItem.new()
+var carried: CarriedItem
 
 
 func _ready() -> void:
 	_shape = (collision.shape as RectangleShape2D).duplicate()
 	collision.shape = _shape
+	carried = CarriedItem.new()
 	carried.name = "Carried"
 	add_child(carried)
 
