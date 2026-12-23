@@ -5,6 +5,7 @@ var explore := false
 
 signal finished(result: Dictionary)
 signal sound(sound_name: String)
+signal exit_done
 
 const REPAIR_TICK_SECONDS := 0.4
 const DIAGNOSE_SECONDS := 0.8
@@ -28,12 +29,18 @@ const InputSetup = preload("res://game/input_setup.gd")
 const Score = preload("res://game/score.gd")
 const Player = preload("res://game/player.gd")
 const Hud = preload("res://game/hud.gd")
+const Halo = preload("res://game/halo.gd")
 const CablePort = preload("res://game/entities/cable_port.gd")
 const Feel = preload("res://game/feel.gd")
 const SparkArc = preload("res://game/hazards/spark_arc.gd")
 const SpriteLibrary = preload("res://game/sprite_library.gd")
 const HeroAnimations = preload("res://game/animation_library.gd")
 const BackgroundSet = preload("res://game/background_set.gd")
+const CameraRig = preload("res://game/camera_rig.gd")
+const Dust = preload("res://game/dust.gd")
+const ScreenWipe = preload("res://game/screen_wipe.gd")
+const EXIT_HOLD_SECONDS := 0.25
+const STAR_SECONDS := 0.12
 
 @export_file("*.level") var level_path: String = "res://levels/00-graybox.level"
 @export_enum("man", "woman") var character: String = "man"
@@ -69,6 +76,14 @@ var _shake_rng := RandomNumberGenerator.new()
 var _flicker_times: Array = []
 var _flicker_rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
+var halo: Halo
+var camera_rig := CameraRig.new()
+var wipe: ScreenWipe
+var completion_star_layer: CanvasLayer
+var exit_active: bool = false
+var _exit_clock: float = 0.0
+var _exit_stars: int = 0
+var _exit_closing: bool = false
 
 @onready var solids: Node2D = $World/Solids
 @onready var entity_root: Node2D = $World/Entities
@@ -79,11 +94,24 @@ var _clock: float = 0.0
 
 func _ready() -> void:
 	player.mobile_input = mobile_input
+	player.effect.connect(_on_player_effect)
+	wipe = ScreenWipe.new()
+	wipe.name = "Wipe"
+	wipe.center_provider = _hero_screen_position
+	wipe.closed.connect(_on_wipe_closed)
+	add_child(wipe)
+	completion_star_layer = CanvasLayer.new()
+	completion_star_layer.layer = hud.layer + 1
+	add_child(completion_star_layer)
+	hud.star_row.reparent(completion_star_layer)
 	InputSetup.install()
 	if not load_level(level_path):
 		hud.show_message(error_message)
 		player.set_physics_process(false)
 		set_physics_process(false)
+		return
+	_apply_reduced_motion()
+	wipe.open(ScreenWipe.START_SECONDS)
 
 
 func load_level(path: String) -> bool:
@@ -123,6 +151,9 @@ func load_level(path: String) -> bool:
 	if entities.is_empty():
 		error_message = "%s: %s" % [path, builder.error_message]
 		return false
+	halo = Halo.new()
+	$World.add_child(halo)
+	$World.move_child(halo, entity_root.get_index())
 	for hazard in entities["hazards"]:
 		if hazard is SparkArc:
 			hazard.sparked.connect(sound.emit.bind("spark"))
@@ -151,7 +182,7 @@ func load_level(path: String) -> bool:
 	camera.limit_top = 0
 	camera.limit_right = level["width"] * LevelBuilder.TILE
 	camera.limit_bottom = level["height"] * LevelBuilder.TILE
-	camera.position = player.position
+	camera.position = camera_rig.snap(player.position)
 	return true
 
 
@@ -212,6 +243,10 @@ func _update_darkness(delta: float) -> void:
 
 
 func _update_shake(delta: float) -> void:
+	if hud.reduced_motion:
+		shake_remaining = 0.0
+		camera.offset = Vector2.ZERO
+		return
 	if shake_remaining <= 0.0:
 		camera.offset = Vector2.ZERO
 		return
@@ -240,7 +275,7 @@ func _build_background(background: String) -> bool:
 		parallax.name = layer["name"]
 		parallax.scroll_scale = Vector2(layer["scroll"], 1.0)
 		parallax.repeat_size = Vector2(texture.get_width() * background_scale, 0)
-		parallax.repeat_times = 3
+		parallax.repeat_times = _repeat_times(parallax.repeat_size.x)
 		parallax.z_index = z
 		parallax.modulate = layer["tint"]
 		var sprite := Sprite2D.new()
@@ -259,7 +294,21 @@ func _build_background(background: String) -> bool:
 		$World.add_child(parallax)
 		$World.move_child(parallax, 0)
 		z += 10
+	get_viewport().size_changed.connect(_fit_background_repeats)
 	return true
+
+
+# Copies are spread around the source, so a layer must repeat enough to cover
+# the widest view; a wide phone shows more than a narrow texture repeats three times.
+func _repeat_times(repeat_width: float) -> int:
+	var view_width := get_viewport_rect().size.x / minf(camera.zoom.x, 2.0)
+	return 2 * ceili(view_width / repeat_width) + 3
+
+
+func _fit_background_repeats() -> void:
+	for parallax in $World.get_children():
+		if parallax is Parallax2D and parallax.repeat_size.x > 0.0:
+			parallax.repeat_times = _repeat_times(parallax.repeat_size.x)
 
 
 # Extends the far image's top edge above itself to avoid a hard color seam.
@@ -279,7 +328,15 @@ func _fill_above(texture: Texture2D, sprite: Sprite2D, width: float) -> Sprite2D
 
 
 func _physics_process(delta: float) -> void:
+	if mobile_input != null and (exit_active or wipe.active()) and _touch_pressed():
+		_skip_screen_change()
 	step(delta)
+
+
+func _process(delta: float) -> void:
+	if halo != null:
+		halo.refresh(self, delta)
+	advance_exit(delta)
 
 
 func step(delta: float) -> void:
@@ -292,12 +349,13 @@ func step(delta: float) -> void:
 		if _out_of_bounds():
 			_respawn()
 		_update_traversal(player.position)
-		camera.position = player.position
+		_follow_camera(delta)
 		var at_exit: bool = entities["exit"].in_range(player.position)
 		hud.set_prompt(ControlPrompt.make("move_up", "press", "exit", "Exit") if at_exit else ControlPrompt.make())
 		if at_exit and _action_pressed(&"move_up"):
 			completed = true
 			sound.emit("win")
+			_begin_exit(0, false)
 			finished.emit({})
 		return
 	if _fatal_remaining > 0.0:
@@ -306,7 +364,7 @@ func step(delta: float) -> void:
 			_fatal_remaining = 0.0
 			_respawn()
 			hud.update_timer()
-			camera.position = player.position
+			_snap_camera()
 		return
 	var body := player.hit_rect()
 	for hazard in entities["hazards"]:
@@ -343,7 +401,7 @@ func step(delta: float) -> void:
 	if _respawn_pending:
 		_respawn()
 		hud.update_timer()
-		camera.position = player.position
+		_snap_camera()
 		return
 	for pickup in entities["coolant"]:
 		var can_heal := health.segments > 0 and health.segments < Health.MAX_SEGMENTS
@@ -373,7 +431,7 @@ func step(delta: float) -> void:
 		_finish()
 		return
 	hud.update_timer()
-	camera.position = player.position
+	_follow_camera(delta)
 
 
 func _update_traversal(feet: Vector2) -> void:
@@ -436,6 +494,7 @@ func _refresh_work_sources() -> void:
 func _update_work_interaction(delta: float, feet: Vector2) -> void:
 	for station in entities["work"]:
 		station.queue_redraw()
+		station.follow(feet, player.motor.facing, delta)
 	# Legacy targets keep their priority, but a selected target never falls through.
 	for panel in entities["switches"]:
 		if not tasks.is_done(panel.task_id) and not panel.on and panel.in_range(feet):
@@ -801,6 +860,7 @@ func _respawn() -> void:
 		node.reset_motion()
 	player.respawn(spawn)
 	health.refill()
+	wipe.open(ScreenWipe.RESPAWN_SECONDS)
 	if fatal:
 		pending_presses.clear()
 		_replayed_presses.clear()
@@ -840,5 +900,100 @@ func _finish() -> void:
 				result["optional_done"] += 1
 	sound.emit("win")
 	hud.show_message("Level complete. Stars: %d" % result["stars"])
-	hud.show_stars(result["stars"])
+	hud.show_stars(result["stars"], true)
+	_begin_exit(int(result["stars"]), true)
 	finished.emit(result)
+
+
+func _apply_reduced_motion() -> void:
+	player.reduced_motion = hud.reduced_motion
+	wipe.reduced_motion = hud.reduced_motion
+
+
+func _hero_screen_position() -> Vector2:
+	return get_viewport().get_canvas_transform() * (player.position + Vector2(0, -Player.BODY_SIZE.y / 2.0))
+
+
+func _follow_camera(delta: float) -> void:
+	var grounded := player.is_on_floor() or player.motor.climbing
+	camera.position = camera_rig.follow(player.position, player.velocity.x, player.motor.facing, grounded, delta)
+
+
+func _snap_camera() -> void:
+	camera.position = camera_rig.snap(player.position)
+
+
+func _on_player_effect(kind: StringName, at: Vector2, strength: float, direction: float) -> void:
+	$World.add_child(Dust.make(kind, at, strength, direction))
+
+
+# A short hold on the finished room, stars one at a time, then the wipe closes.
+func _begin_exit(stars: int, show_stars: bool) -> void:
+	exit_active = true
+	_exit_clock = 0.0
+	_exit_stars = stars if show_stars else 0
+	_exit_closing = false
+
+
+func advance_exit(delta: float) -> void:
+	if not exit_active or _exit_closing:
+		return
+	var before := _exit_clock
+	_exit_clock += delta
+	for i: int in range(3):
+		var at := EXIT_HOLD_SECONDS + STAR_SECONDS * float(i)
+		if before < at and _exit_clock >= at:
+			hud.land_star(i)
+			if i < _exit_stars:
+				sound.emit("pickup")
+	if _exit_clock >= EXIT_HOLD_SECONDS + STAR_SECONDS * 3.0:
+		_start_exit_wipe()
+
+
+func skip_exit() -> void:
+	if not exit_active:
+		return
+	hud.land_all_stars()
+	if _exit_closing:
+		wipe.skip()
+	else:
+		_exit_closing = true
+		wipe.close(0.0)
+		wipe.skip()
+
+
+func _start_exit_wipe() -> void:
+	_exit_closing = true
+	wipe.close(ScreenWipe.EXIT_SECONDS)
+
+
+func _on_wipe_closed() -> void:
+	if exit_active:
+		exit_active = false
+		exit_done.emit()
+
+
+func _touch_pressed() -> bool:
+	for action: StringName in mobile_input.ACTIONS:
+		if mobile_input.pressed(action):
+			return true
+	return false
+
+
+func _skip_screen_change() -> bool:
+	if exit_active:
+		skip_exit()
+		return true
+	wipe.skip()
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	var pressed: bool = (event is InputEventKey and event.pressed and not event.echo) \
+		or (event is InputEventMouseButton and event.pressed) \
+		or (event is InputEventScreenTouch and event.pressed) \
+		or (event is InputEventJoypadButton and event.pressed)
+	if not pressed or not (exit_active or wipe.active()):
+		return
+	if _skip_screen_change():
+		get_viewport().set_input_as_handled()

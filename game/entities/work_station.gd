@@ -1,11 +1,24 @@
 extends Node2D
 
 const WorkOrder = preload("res://game/tasks/work_order.gd")
+const DrapedCable = preload("res://game/entities/draped_cable.gd")
+const CableTrail = preload("res://game/entities/cable_trail.gd")
+const CABLE_HEIGHT := 40.0
 
 var order: WorkOrder
 var sites: Array[Vector2] = []
 var effects: Array[Node2D] = []
 var art: RefCounted
+var solids: Dictionary = {}
+var reduced_motion := false
+var _cables: Array[Node2D] = []
+var _trail: CableTrail
+var _trail_anchor := -1
+
+
+func _ready() -> void:
+	if OS.has_feature("web"):
+		reduced_motion = bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
 
 
 func site_in_range(feet: Vector2) -> int:
@@ -25,7 +38,40 @@ func capture_state() -> Dictionary:
 
 func restore_state(state: Dictionary) -> void:
 	order.restore_state(state)
+	for cable: Node2D in _cables:
+		cable.queue_free()
+	_cables.clear()
+	_sync_cables(true)
+	if _trail != null:
+		_trail.clear()
+	_trail_anchor = -1
 	queue_redraw()
+
+
+func trail() -> CableTrail:
+	return _trail
+
+
+# Pays the loose cable out behind the hero while a cable job is under way; it ends at the last point.
+func follow(feet: Vector2, facing: float, delta: float) -> void:
+	if order.definition["type"] != "run_cable":
+		return
+	var connected: int = order.unit.next_point
+	if connected < 1 or connected >= sites.size():
+		if _trail != null and _trail.active():
+			_trail.clear()
+		_trail_anchor = -1
+		return
+	if _trail == null:
+		_trail = CableTrail.new()
+		_trail.solids = solids
+		_trail.art = art
+		add_child(_trail)
+	_trail.reduced_motion = reduced_motion
+	if _trail_anchor != connected - 1:
+		_trail_anchor = connected - 1
+		_trail.begin(sites[_trail_anchor], feet)
+	_trail.follow(feet, facing, delta)
 
 
 func apply_effects() -> void:
@@ -37,15 +83,29 @@ func apply_effects() -> void:
 		else:
 			hazard.active = not order.done
 			hazard.queue_redraw()
+	_sync_cables(reduced_motion)
 	queue_redraw()
+
+
+# Keeps one cable per finished stretch; stretches that already exist are left alone.
+func _sync_cables(settled: bool) -> void:
+	var wanted := 0
+	if order.definition["type"] == "run_cable":
+		wanted = maxi(mini(order.unit.next_point, sites.size()) - 1, 0)
+	while _cables.size() > wanted:
+		_cables.pop_back().queue_free()
+	while _cables.size() < wanted:
+		var i := _cables.size()
+		var cable: Node2D = DrapedCable.new()
+		cable.show_behind_parent = true
+		add_child(cable)
+		cable.connect_points(sites[i] + Vector2(0, -CABLE_HEIGHT), sites[i + 1] + Vector2(0, -CABLE_HEIGHT), solids, settled)
+		_cables.append(cable)
 
 
 func _draw() -> void:
 	var kind: String = order.definition["type"]
 	var color := Color(0.3, 0.9, 0.5) if order.done else Color(1.0, 0.75, 0.2)
-	if kind == "run_cable":
-		for i: int in range(1, mini(order.unit.next_point, sites.size())):
-			draw_line(sites[i - 1] + Vector2(0, -40), sites[i] + Vector2(0, -40), Color(0.15, 0.75, 0.95), 3.0)
 	for i: int in range(sites.size()):
 		var group := "tiles"
 		var asset := "switch-on" if order.done else "switch-off"
@@ -71,4 +131,4 @@ func _draw() -> void:
 		if kind == "assemble_rack" and not order.done and art != null:
 			for component: String in ["psu", "dimm"]:
 				if component in order.unit.installed:
-					draw_texture(art.texture("props", component), sites[i] + Vector2(-8, -70 if component == "psu" else -45))
+					draw_texture_rect(art.texture("props", component), Rect2(sites[i] + Vector2(-8, -70 if component == "psu" else -45), Vector2(16, 16)), false)

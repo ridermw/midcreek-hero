@@ -31,9 +31,11 @@ func _draw() -> void:
 	if not available():
 		return
 	var kind: String = order.definition["resources"][index]["kind"]
+	var height := 24.0
 	if art != null:
 		var texture: Texture2D = art.texture("props" if kind in ["psu", "dimm"] else "work", kind)
-		draw_texture(texture, -Vector2(texture.get_width() / 2.0, texture.get_height()))
+		height = texture.get_height()
+		draw_texture(texture, -Vector2(texture.get_width() / 2.0, height))
 	else:
 		draw_rect(Rect2(-10, -24, 20, 24), Color(0.2, 0.8, 0.9))
-	draw_string(ThemeDB.fallback_font, Vector2(-24, -106 if kind == "chassis" else -58), "%s %s" % [order.definition["id"], "refill" if is_refill() else kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, Vector2(-24, -maxf(height + 10.0, 58.0)), "%s %s" % [order.definition["id"], "refill" if is_refill() else kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)

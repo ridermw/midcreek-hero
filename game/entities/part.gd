@@ -28,6 +28,6 @@ func restore_state(state: Dictionary) -> void:
 
 func _draw() -> void:
 	if art != null and art.has("props", kind):
-		draw_texture(art.texture("props", kind), Vector2(-8, -20))
+		draw_texture(art.texture("props", kind), Vector2(-16, -28))
 		return
 	draw_rect(Rect2(-8, -20, 16, 16), Color(0.5, 0.55, 0.6) if kind == "psu" else Color(0.2, 0.6, 0.3))

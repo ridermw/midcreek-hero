@@ -5,6 +5,7 @@ const UiKit = preload("res://game/menus/ui_kit.gd")
 var main: Node
 var explore := false
 var buttons: Dictionary = {}
+var final_button: Button
 
 
 func build(owner_main: Node) -> void:
@@ -30,8 +31,20 @@ func build(owner_main: Node) -> void:
 		_build_list(box, ordered)
 	var back := UiKit.button("Back", main.art)
 	back.pressed.connect(func() -> void: main.go_to("title" if explore else "character_select"))
-	box.add_child(back)
-	ordered.append(back)
+	if not explore and main.save.finished_game():
+		var footer := HBoxContainer.new()
+		footer.alignment = BoxContainer.ALIGNMENT_CENTER
+		footer.add_theme_constant_override("separation", 12)
+		box.add_child(footer)
+		final_button = UiKit.button("Final score", main.art)
+		final_button.pressed.connect(main.go_to.bind("final"))
+		footer.add_child(back)
+		footer.add_child(final_button)
+		ordered.append(back)
+		ordered.append(final_button)
+	else:
+		box.add_child(back)
+		ordered.append(back)
 	UiKit.link_focus(ordered)
 
 

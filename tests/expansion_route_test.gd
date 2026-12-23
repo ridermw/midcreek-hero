@@ -49,12 +49,12 @@ func run() -> void:
 	quit(1 if failures else 0)
 
 
-# Empty selects levels 01 to 15; CI passes comma-separated groups such as "01,02,03".
+# Empty selects levels 01 to 10; CI passes comma-separated groups such as "01,02,03".
 func selected_prefixes(only: String) -> PackedStringArray:
 	if not only.is_empty():
 		return only.split(",", false)
 	var all := PackedStringArray()
-	for number: int in range(1, 16):
+	for number: int in range(1, 11):
 		all.append("%02d" % number)
 	return all
 

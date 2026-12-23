@@ -1,16 +1,19 @@
 extends RefCounted
 
 const ROOT := "res://art/cel-shift/environment/"
-# Far and shell layers accept both sizes until every level follows the perspective rule.
-const LAYER_SCALES := {"far": [2.0, 1.0], "shell": [2.0, 1.0], "equipment": [1.0], "racks": [1.0]}
+const LAYER_SCALES := {"far": [1.0], "shell": [1.0], "equipment": [1.0], "racks": [1.0]}
+# Levels 11 to 15 still draw far layers at 2.0 and have no floor line; their rework is not part of the levels 1 to 10 change.
+const OLD_SIZE_SETS := ["pump-station", "rooftop-air-handlers", "generator-courtyard", "facility-approach", "expansion-site"]
 
 var layers: Array[Dictionary] = []
 var error_message := ""
+var _old_size := false
 
 
 func load_set(name: String) -> bool:
 	if not _valid_name(name):
 		return _fail("Invalid background set name: " + name)
+	_old_size = name in OLD_SIZE_SETS
 	var path := ROOT + name + "/manifest.json"
 	if not FileAccess.file_exists(path):
 		return _fail("Pending artwork: missing background manifest: " + path)
@@ -48,8 +51,13 @@ func parse(data: Variant) -> bool:
 		var scale := float(entry["scale"])
 		if not is_equal_approx(scale, round(scale)):
 			return _fail("Background scale must be an integer texel ratio.")
-		if not LAYER_SCALES[layer_name].any(func(allowed: float) -> bool: return is_equal_approx(scale, allowed)):
-			return _fail("Background %s scale must be one of %s world px per texel." % [entry["name"], LAYER_SCALES[layer_name]])
+		var allowed_scales: Array = LAYER_SCALES[layer_name]
+		if _old_size and layer_name in ["far", "shell"]:
+			allowed_scales = [2.0]
+		if not allowed_scales.any(func(allowed: float) -> bool: return is_equal_approx(scale, allowed)):
+			return _fail("Background %s scale must be one of %s world px per texel." % [entry["name"], allowed_scales])
+		if layer_name in ["far", "shell"] and not _old_size and not entry.has("floor_row"):
+			return _fail("Background %s needs a floor_row and floor_above_feet from the eye level rule." % entry["name"])
 		var floor_row := -1.0
 		var floor_above_feet := 0.0
 		if entry.has("floor_row") or entry.has("floor_above_feet"):
@@ -89,8 +97,9 @@ func validate_level_height(level_height: float) -> bool:
 			continue
 		var texture: Texture2D = layer["texture"]
 		var actual := texture.get_height() * float(layer["scale"])
-		if not is_equal_approx(actual, level_height) and not is_equal_approx(actual, level_height * 0.5):
-			return _fail("Background texture height mismatch: %s is %.1f world px tall; expected %.1f or %.1f." % [layer["path"], actual, level_height, level_height * 0.5])
+		var expected := level_height if _old_size else level_height * 0.5
+		if not is_equal_approx(actual, expected):
+			return _fail("Background texture height mismatch: %s is %.1f world px tall; expected %.1f." % [layer["path"], actual, expected])
 	return true
 
 

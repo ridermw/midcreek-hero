@@ -1,0 +1,85 @@
+extends SceneTree
+
+const Cable := preload("res://game/entities/draped_cable.gd")
+const LevelParser := preload("res://game/level_parser.gd")
+const LevelBuilder := preload("res://game/level_builder.gd")
+
+var checks := 0
+var failures := 0
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var floor_row := {}
+	for x: int in range(0, 40):
+		floor_row[Vector2i(x, 10)] = "floor"
+	# A raised ledge: floor at row 6 up to column 9, open air beyond, floor at row 10.
+	var ledge := floor_row.duplicate()
+	for x: int in range(0, 10):
+		ledge[Vector2i(x, 6)] = "floor"
+	var a := Vector2(80, 6 * 32 - 40)
+	var b := Vector2(800, 10 * 32 - 40)
+	var drop := Cable.drape(a, b, ledge)
+	var straight_hits := 0
+	for i: int in range(0, 101):
+		var point := a.lerp(b, i / 100.0)
+		if Cable.blocked(ledge, Vector2i(roundi(point.x / 2.0), roundi(point.y / 2.0))):
+			straight_hits += 1
+	check(straight_hits > 0, "The old straight line cuts through the ledge floor.")
+	check(not drop.any(func(block: Vector2i) -> bool: return Cable.blocked(ledge, block)), "The draped cable stays out of solid tiles over a ledge.")
+	var ledge_x := 10 * 32 / 2
+	var before := drop.filter(func(block: Vector2i) -> bool: return block.x == ledge_x - 4)
+	var after := drop.filter(func(block: Vector2i) -> bool: return block.x == ledge_x + 4)
+	check(before.size() > 0 and after.size() > 0 and before[0].y < 6 * 16 and after.map(func(block: Vector2i) -> int: return block.y).max() > before[0].y + 16, "The cable rides the upper floor, then hangs down past the ledge.")
+	check(drop.any(func(block: Vector2i) -> bool: return block.x > ledge_x and block.x * 2 + 4 < 800 and block.y * 2 + 4 == 10 * 32), "The cable lands on the lower floor after the ledge.")
+	var flat_a := Vector2(100, 10 * 32 - 40)
+	var flat_b := Vector2(1000, 10 * 32 - 40)
+	var slack := Cable.drape(flat_a, flat_b, {}, 1.0)
+	var middle := slack[slack.size() / 2]
+	check(middle.y * 2 > flat_a.y + 40, "A cable over open ground sags well below the straight line.")
+	var resting := Cable.drape(flat_a, flat_b, floor_row, 1.0)
+	var lowest := 0
+	for block: Vector2i in resting:
+		lowest = maxi(lowest, block.y)
+		check(not Cable.blocked(floor_row, block), "Slack rests on the floor without entering it.")
+	check(lowest * 2 + 4 == 10 * 32, "Slack lies on top of the floor.")
+	check(Cable.drape(flat_a, flat_b, floor_row, 0.0)[100].y * 2 == roundi(flat_a.y), "A taut cable is straight before it drops.")
+	check(Cable.sag_factor(0.0) == 0.0 and Cable.sag_factor(Cable.SETTLE_SECONDS) == 1.0, "The cable starts taut and ends settled.")
+	var parser := LevelParser.new()
+	var jobs := 0
+	for path: String in DirAccess.get_files_at("res://levels"):
+		if not path.ends_with(".level"):
+			continue
+		var level := parser.parse(FileAccess.get_file_as_string("res://levels/" + path), path)
+		for task: Dictionary in level["header"]["tasks"]:
+			if task["type"] != "run_cable":
+				continue
+			jobs += 1
+			var sites: Array = task["sites"]
+			for i: int in range(1, sites.size()):
+				var from_site := LevelBuilder.cell_to_world(Vector2i(sites[i - 1][0], sites[i - 1][1])) + Vector2(0, -40)
+				var to_site := LevelBuilder.cell_to_world(Vector2i(sites[i][0], sites[i][1])) + Vector2(0, -40)
+				var run := Cable.drape(from_site, to_site, level["solids"])
+				var inside := 0
+				for k: int in range(1, run.size() - 1):
+					if Cable.blocked(level["solids"], run[k]):
+						inside += 1
+				check(inside == 0, "%s %s stretch %d stays out of solid tiles." % [path, task["id"], i])
+				var disconnected := false
+				for k: int in range(1, run.size()):
+					if absi(run[k].x - run[k - 1].x) + absi(run[k].y - run[k - 1].y) != 1:
+						disconnected = true
+				check(not disconnected, "%s %s stretch %d remains connected." % [path, task["id"], i])
+	check(jobs == 7, "All seven cable jobs are covered.")
+	print("DRAPED_CABLE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)
+
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(message)

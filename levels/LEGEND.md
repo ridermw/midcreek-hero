@@ -8,26 +8,33 @@ Each grid cell is 32x32 pixels. All rows have the same width.
 | `.` | Empty |
 | `#` | Floor (solid) |
 | `=` | Platform (solid from above only) |
-| `T` | Cable tray (solid bar; M4) |
-| `\|` | Ladder (M4) |
-| `l` | Lift (M5) |
+| `T` | Cable tray (solid bar) |
+| `\|` | Ladder |
+| `l` | Lift |
 | `P` | Player start (exactly 1) |
 | `E` | Exit door (exactly 1) |
-| `C` | Checkpoint (shipped levels: exactly 3, activated from left to right) |
+| `C` | Checkpoint (the validator requires exactly 3; they activate from left to right) |
 | `h` | Coolant pickup |
 | `s` | Cable snag, static |
-| `m` | Cable snag, moving (M4) |
-| `v` | Heat vent (M3) |
-| `k` | Spark arc (M5) |
-| `d` | Patrol drone (M6) |
+| `m` | Cable snag, moving |
+| `v` | Heat vent |
+| `k` | Spark arc |
+| `d` | Patrol drone |
+| `f` | Fire |
+| `~` | Electrified liquid (needs a floor cell `#` directly below) |
 | `A` to `Z` except `C`, `E`, `P`, `T` | Anchor that a header task references |
 
 Put an anchor, `P`, `E`, `C`, and `h` in the cell where the player stands,
 directly above a solid cell. A rack drawn at an anchor stands behind the player.
 
-Header keys: `name`, `music`, `background` (strings); `sla_seconds`, `par_seconds`
-(numbers, `0 < par < sla`); `tasks` (array). Task keys: `id`, `type`, `required`,
-`at` (array of anchors), optional `label`, and `part_at` for `fetch`.
+Header keys: `name`, `music`, `background` (non-empty strings); `sla_seconds`,
+`par_seconds` (numbers, `0 < par < sla`); `tasks` (array of 3 to 6 tasks, at least
+one required). Task keys: `id`, `type`, `required`, `at` (array of anchors),
+optional `label`, and `part_at` and `part` (`psu` or `dimm`) for `fetch`. An anchor
+can be used by one task only. The task types are listed in `game/task_system.gd`;
+`run_cable`, `assemble_rack`, `extinguish_fire`, `restore_cooling`,
+`contain_leak` and `restore_power` use `sites` and `resources` in place of `at`
+(see `game/tasks/work_schema.gd`).
 Each task `id` must be a unique string that is not empty. A supplied `label`
 must be a string; an omitted or empty label uses the default task label.
 
@@ -35,8 +42,9 @@ Optional header key `darkness`: a boolean, default `false`. Set it to `true`
 to darken the level, add a flashlight around the player, and briefly dim the
 ambient light during periodic flickers. The HUD stays readable.
 
-Trays (`T`), ladders (`|`), and lifts (`l`) are supported by the parser,
-validation, and runtime.
+Optional header key `validate_background_size`: a boolean, default `false`.
 
-Optional header key `prompts`: an array of `{"x": <column>, "text": "<hint>"}`.
-The HUD shows the text while the player is within 3 columns of `x`.
+Optional header key `prompts`: an array of objects with an integer column `x`
+inside the grid and the strings `action`, `intent` (`press` or `hold`), `text`
+and `status`, plus an optional `task` id. The HUD shows the prompt while the
+player is within 3 columns of `x`, until the linked task is done.
