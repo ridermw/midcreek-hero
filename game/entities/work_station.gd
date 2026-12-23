@@ -71,4 +71,4 @@ func _draw() -> void:
 		if kind == "assemble_rack" and not order.done and art != null:
 			for component: String in ["psu", "dimm"]:
 				if component in order.unit.installed:
-					draw_texture(art.texture("props", component), sites[i] + Vector2(-8, -70 if component == "psu" else -45))
+					draw_texture_rect(art.texture("props", component), Rect2(sites[i] + Vector2(-8, -70 if component == "psu" else -45), Vector2(16, 16)), false)

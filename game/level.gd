@@ -28,6 +28,7 @@ const InputSetup = preload("res://game/input_setup.gd")
 const Score = preload("res://game/score.gd")
 const Player = preload("res://game/player.gd")
 const Hud = preload("res://game/hud.gd")
+const Halo = preload("res://game/halo.gd")
 const CablePort = preload("res://game/entities/cable_port.gd")
 const Feel = preload("res://game/feel.gd")
 const SparkArc = preload("res://game/hazards/spark_arc.gd")
@@ -69,6 +70,7 @@ var _shake_rng := RandomNumberGenerator.new()
 var _flicker_times: Array = []
 var _flicker_rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
+var halo: Halo
 
 @onready var solids: Node2D = $World/Solids
 @onready var entity_root: Node2D = $World/Entities
@@ -123,6 +125,9 @@ func load_level(path: String) -> bool:
 	if entities.is_empty():
 		error_message = "%s: %s" % [path, builder.error_message]
 		return false
+	halo = Halo.new()
+	$World.add_child(halo)
+	$World.move_child(halo, entity_root.get_index())
 	for hazard in entities["hazards"]:
 		if hazard is SparkArc:
 			hazard.sparked.connect(sound.emit.bind("spark"))
@@ -258,6 +263,11 @@ func _build_background(background: String) -> bool:
 
 func _physics_process(delta: float) -> void:
 	step(delta)
+
+
+func _process(delta: float) -> void:
+	if halo != null:
+		halo.refresh(self, delta)
 
 
 func step(delta: float) -> void:
