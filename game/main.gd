@@ -402,6 +402,12 @@ func _discard_help() -> void:
 
 
 func _on_level_finished(result: Dictionary) -> void:
+	var level := screen
+	if not smoke and level.get("exit_active") == true:
+		# The level plays its hold, stars and wipe first; a press skips them.
+		await level.exit_done
+		if screen != level:
+			return
 	if screen.explore:
 		go_to.call_deferred("level_select", {"explore": true})
 		return
