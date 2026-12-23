@@ -21,16 +21,20 @@ LAYERS = {
 }
 FAR_WORLD_PX_PER_TEXEL = 2.0
 EQUIPMENT_WORLD_PX_PER_TEXEL = 1.0
+EQUIPMENT_PERSPECTIVE = {"scroll": 0.85, "floor_above_feet": 6}
 PERSPECTIVE_LAYERS = {
-    "operations-suite": {
-        "far": {"scroll": 0.5, "scale": 1.0, "floor_row": 202, "floor_above_feet": 31},
-        "equipment": {"scroll": 0.85, "floor_row": 180, "floor_above_feet": 6},
-    },
-    "loading-yard": {
-        "far": {"scroll": 0.5, "scale": 1.0, "floor_row": 176, "floor_above_feet": 31},
-        "equipment": {"scroll": 0.85, "floor_row": 180, "floor_above_feet": 6},
-    },
+    "cold-aisle": {"far": {"floor_row": 150}, "equipment": {"floor_row": 159}},
+    "hot-aisle": {"far": {"floor_row": 144}, "equipment": {"floor_row": 162}},
+    "cable-jungle": {"far": {"floor_row": 140}, "equipment": {"floor_row": 165}},
+    "power-room": {"far": {"floor_row": 148}, "equipment": {"floor_row": 164}},
+    "outage-night": {"far": {"floor_row": 150}, "equipment": {"floor_row": 162}},
+    "cooling-gallery": {"far": {"floor_row": 226}, "equipment": {"floor_row": 165}},
+    "operations-suite": {"far": {"floor_row": 202}, "equipment": {"floor_row": 180}},
+    "fiber-exchange": {"far": {"floor_row": 228}, "equipment": {"floor_row": 162}},
+    "loading-yard": {"far": {"floor_row": 176}, "equipment": {"floor_row": 180}},
+    "fire-response-hall": {"far": {"floor_row": 230}, "equipment": {"floor_row": 160}},
 }
+FAR_PERSPECTIVE = {"scroll": 0.5, "scale": 1.0, "floor_above_feet": 31}
 TILE = 32
 COLD_AISLE = "cold-aisle"
 STYLE = (
@@ -167,7 +171,7 @@ def normalized_size(layer, name=None):
     if layer == "far" and name is not None:
         height = campaign_background_heights()[name]
         return (640, int(height / FAR_WORLD_PX_PER_TEXEL))
-    if layer == "equipment" and name in EXPANSION_SETS:
+    if layer == "equipment" and (name in EXPANSION_SETS or name in SETS):
         return (320, 180)
     return LAYERS[layer][1]
 
@@ -202,7 +206,10 @@ def write_manifest(name, art=ART):
             "texture": layer_texture_path(name, layer),
             "scroll": scroll, "tint": tint, "coverage": "native", "scale": scale,
         }
-        entry.update(perspective.get(layer, {}))
+        if perspective:
+            rule = FAR_PERSPECTIVE if layer == "far" else EQUIPMENT_PERSPECTIVE
+            entry.update(scroll=rule["scroll"], scale=rule.get("scale", scale))
+            entry.update(floor_row=perspective[layer]["floor_row"], floor_above_feet=rule["floor_above_feet"])
         layers.append(entry)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps({"version": 1, "layers": layers}, indent=2) + "\n", newline="\n")

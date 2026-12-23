@@ -102,9 +102,11 @@ layer. The command keeps `environment/layers/` for the older data hall art
 test and writes the runtime cold aisle set under `environment/cold-aisle/`.
 Other level sets use `render --set <name> --layer far` or `--layer equipment`,
 then `normalize --set <name>`.
-It uses nearest-neighbor sampling. Far layers use 2.0 world px per texel and
-are normalized to exactly half of the campaign level height, so runtime load
-rejects a far texture whose scaled height does not match the level. Equipment
+It uses nearest-neighbor sampling. Far layers on levels 01 to 10 use 1.0 world
+px per texel and are normalized to exactly half of the campaign level height,
+so runtime load rejects a far texture whose scaled height does not match the
+level. Levels 11 to 15 still draw far layers at 2.0 and the full level height
+until they get the same rework. Equipment
 layers use 1.0 world px per texel and binary alpha. For levels 06 to 15,
 this changes rendered equipment from scale 2 to scale 1, so existing objects
 and their horizontal repeat render at half their previous size. The source
@@ -143,11 +145,13 @@ smaller, closer to eye level and slower:
 A layer opts in with `floor_row` (the texture row where its floor line sits)
 and `floor_above_feet` (world px) in its `manifest.json`. The space above a
 shrunken far picture continues its top edge so the fill meets it without a
-visible seam. Operations Suite (level 07) and Loading Yard (level 09) follow
-the rule, and `tests/background_perspective_test.gd` checks it. The other
-levels still draw far layers at 2.0 and wait for #83, so the size check in
-`game/background_set.gd` accepts a far or shell texture at either the full or
-half level height.
+visible seam. Levels 01 to 10 follow the rule, and
+`tests/background_perspective_test.gd` checks every one. The equipment rows on
+levels 01 to 05 are normalized to 320x180 like the other levels, so their racks
+are about 100 px tall instead of about 205 px, close to the racks the hero
+repairs. Levels 11 to 15 still draw far layers at 2.0, so
+`game/background_set.gd` accepts that size only for those five sets and
+requires a floor line everywhere else.
 
 Animation source sheets use 512x512 cells. The normalizer uses one fixed
 512-to-171 scale and writes 208x208 frames. It reuses the published animation

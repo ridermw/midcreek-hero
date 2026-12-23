@@ -1,7 +1,10 @@
 extends SceneTree
 
 const LEVEL_SCENE := preload("res://game/level.tscn")
-const LEVELS := ["07-operations-suite", "09-loading-yard"]
+const LEVELS := [
+	"01-cold-aisle", "02-hot-aisle", "03-cable-jungle", "04-power-room", "05-outage-night",
+	"06-cooling-gallery", "07-operations-suite", "08-fiber-exchange", "09-loading-yard", "10-fire-response-hall",
+]
 const EYE_LEVEL_ABOVE_FEET := 62.0
 const FAR_FLOOR_ABOVE_FEET := 31.0
 var checks: int = 0
