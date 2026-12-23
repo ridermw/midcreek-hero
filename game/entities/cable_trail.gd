@@ -47,14 +47,13 @@ class Chunk:
 
 class Belt:
 	extends Node2D
-	var trail: Node2D
+	var texture: Texture2D
 
 	func _draw() -> void:
-		if trail.art == null:
+		if texture == null:
 			draw_rect(Rect2(-6, -6, 12, 12), Color8(6, 105, 208))
-			return
-		var texture: Texture2D = trail.art.texture("work", "spool")
-		draw_texture_rect(texture, Rect2(-trail.SPOOL_SIZE / 2.0, -trail.SPOOL_SIZE / 2.0, trail.SPOOL_SIZE, trail.SPOOL_SIZE), false)
+		else:
+			draw_texture_rect(texture, Rect2(-SPOOL_SIZE / 2.0, -SPOOL_SIZE / 2.0, SPOOL_SIZE, SPOOL_SIZE), false)
 
 
 func _ready() -> void:
@@ -65,7 +64,8 @@ func _ensure_spool() -> void:
 	if _spool != null:
 		return
 	_spool = Belt.new()
-	_spool.trail = self
+	if art != null:
+		_spool.texture = art.texture("work", "spool")
 	_spool.z_index = 1
 	_spool.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_spool.visible = false
