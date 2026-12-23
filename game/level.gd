@@ -240,7 +240,7 @@ func _build_background(background: String) -> bool:
 		parallax.name = layer["name"]
 		parallax.scroll_scale = Vector2(layer["scroll"], 1.0)
 		parallax.repeat_size = Vector2(texture.get_width() * background_scale, 0)
-		parallax.repeat_times = 3
+		parallax.repeat_times = _repeat_times(parallax.repeat_size.x)
 		parallax.z_index = z
 		parallax.modulate = layer["tint"]
 		var sprite := Sprite2D.new()
@@ -259,7 +259,21 @@ func _build_background(background: String) -> bool:
 		$World.add_child(parallax)
 		$World.move_child(parallax, 0)
 		z += 10
+	get_viewport().size_changed.connect(_fit_background_repeats)
 	return true
+
+
+# Copies are spread around the source, so a layer must repeat enough to cover
+# the widest view; a wide phone shows more than a narrow texture repeats three times.
+func _repeat_times(repeat_width: float) -> int:
+	var view_width := get_viewport_rect().size.x / minf(camera.zoom.x, 2.0)
+	return 2 * ceili(view_width / repeat_width) + 3
+
+
+func _fit_background_repeats() -> void:
+	for parallax in $World.get_children():
+		if parallax is Parallax2D and parallax.repeat_size.x > 0.0:
+			parallax.repeat_times = _repeat_times(parallax.repeat_size.x)
 
 
 # Extends the far image's top edge above itself to avoid a hard color seam.
