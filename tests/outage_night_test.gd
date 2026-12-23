@@ -27,10 +27,10 @@ func run() -> void:
 		high = maxf(high, drone.position.x)
 		lowest_bob = minf(lowest_bob, drone.bob)
 		highest_bob = maxf(highest_bob, drone.bob)
-	check(absf(low - 240.0) < 2.0 and absf(high - 560.0) < 2.0, "A drone patrols 5 tiles each way.")
+	check(absf(low - 304.0) < 2.0 and absf(high - 496.0) < 2.0, "A drone patrols 3 tiles each way.")
 	check(absf(highest_bob - 4.0) < 0.2 and absf(lowest_bob + 4.0) < 0.2, "A drone bobs 4 px.")
 	var rect := drone.hit_rect()
-	check(rect.size == Vector2(24, 164) and rect.end.y <= drone.position.y - 32.0, "A drone beam starts above sliding height and rises to 200 px.")
+	check(rect.size == Vector2(24, 44) and is_equal_approx(rect.end.y, drone.position.y), "A drone beam reaches from the floor to 44 px, low enough to jump.")
 	drone.free()
 
 	var level := LEVEL_SCENE.instantiate()

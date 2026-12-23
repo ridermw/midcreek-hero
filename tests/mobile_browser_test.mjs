@@ -276,7 +276,7 @@ try {
   await tap("#mobile-tasks summary");
   await wait('document.querySelector(\'#mobile-prompt [role="status"]\')?.textContent === "Drag right to run right"');
   assert.equal(await evaluate('document.querySelector("#mobile-prompt .hint-visible").textContent'), "", "Steering does not add a visible caption.");
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".action-pad button:not([hidden])")].map(b => b.dataset.action)'), ["jump", "slide"]);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".action-pad button:not([hidden])")].map(b => b.dataset.action)'), ["jump"]);
   const repeatedMutations = await evaluate(`new Promise(resolve => {
     const node = document.querySelector('#mobile-prompt [role="status"]');
     let count = 0;

@@ -74,7 +74,7 @@ func run() -> void:
 	check(bridge.menu_model().get("warning") == false, "Mobile status publishes the low-time warning state.")
 	for segment: TextureRect in main.screen.hud.segments:
 		check(segment.custom_minimum_size == segment.texture.get_size() * 3, "Level initialization preserves 3x health icons.")
-	check(bridge.menu_model().get("slide_nearby") == false, "The open starting aisle does not need Slide.")
+	check(not bridge.menu_model().has("slide_nearby"), "The bridge no longer offers Slide.")
 	main.screen.hud.set_prompt({"action": "repair", "intent": "hold", "text": "repair", "status": ""})
 	var guidance: Dictionary = bridge.menu_model().get("prompt", {})
 	check(guidance.get("action") == "repair" and guidance.get("description") == "Hold Repair to repair", "Bridge publishes one structured action and description.")
@@ -82,8 +82,9 @@ func run() -> void:
 	main.screen.hud.set_prompt({"action": "jump", "intent": "press", "text": "reseat cable", "status": ""})
 	check(bridge.input.held(&"repair"), "Changing guidance never clears touch input.")
 	check(bridge.menu_model().get("prompt", {}).get("action") == "jump", "The next cable action reaches the browser without prose parsing.")
-	for action: String in ["move_left", "move_right", "move_up", "move_down", "jump", "slide", "repair", "diagnose"]:
+	for action: String in ["move_left", "move_right", "move_up", "move_down", "jump", "repair", "diagnose"]:
 		bridge.command({"type": "action", "action": action, "down": true})
+	check(not bridge.command({"type": "action", "action": "slide", "down": true}), "A Slide press from an old page is ignored.")
 	bridge.input.advance()
 	check(main.screen.player.read_input()["jump_pressed"], "Touch jump reaches the player.")
 	check(main.screen._action_pressed(&"jump"), "The same touch jump reaches cable sequences.")
@@ -173,11 +174,6 @@ func exercise_tasks(main: Node, bridge: Node) -> void:
 	var level: Node = main.screen
 	level.set_physics_process(false)
 	level.player.set_physics_process(false)
-	level.level["solids"][Vector2i(5, 3)] = "tray"
-	level.player.position = Vector2(3 * 32, 5 * 32)
-	check(bridge.menu_model().get("slide_nearby") == true, "Slide is available on approach to a low tray without a tutorial prompt.")
-	level.player.position.y -= 3 * 32
-	check(bridge.menu_model().get("slide_nearby") == false, "A tray on another floor does not offer Slide.")
 	var port: Node = level.entities["ports"][0]
 	level.player.position = port.position
 	touch_step(bridge, level, &"repair")

@@ -199,9 +199,9 @@ test("dragging a finger between pad directions releases the previous action", ()
   assert.deepEqual(events, [["move_left", true], ["move_left", false], ["move_up", true], ["move_up", false]]);
 });
 
-test("Jump and Slide stay available while only the work action follows the prompt", () => {
+test("Jump stays available while only the work action follows the prompt", () => {
   const {actionVisible} = require(file);
-  assert.equal(actionVisible("slide", null), true, "Slide must be reachable before a hazard prompt appears.");
+  assert.equal(actionVisible("slide", null), false, "There is no Slide button.");
   assert.equal(actionVisible("jump", {action: "repair"}), true);
   assert.equal(actionVisible("repair", {action: "repair"}), true);
   assert.equal(actionVisible("repair", {action: "diagnose"}), false);

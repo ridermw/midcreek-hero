@@ -32,19 +32,19 @@ func run() -> void:
 		main.help_view._show_page()
 		var browser: Dictionary = main.mobile.menu_model()
 		check(browser["screen"] == "help" and browser.has("help"), "Phone receives the same help model.")
-		check(browser["help"]["controls"].size() == 9, "Phone controls include movement, tasks and pause.")
+		check(browser["help"]["controls"].size() == 8, "Phone controls include movement, tasks and pause.")
 		main.save.settings["control_display"] = "touch"
 		main.help_view._show_page()
 		var layout = main.help_view.get("touch_layout")
 		check(layout is Control and layout.is_inside_tree(), "Touch help pictures where the joystick and buttons appear.")
 		check(
-			layout.accessibility_description.contains("Slide stays beside Jump")
-			and not layout.accessibility_description.contains("Slide, Repair and Diagnose appear beside Jump only when needed"),
-			"Touch control layout distinguishes always-visible Slide from contextual work actions."
+			not layout.accessibility_description.contains("Slide") and layout.accessibility_description.contains("Repair and Diagnose appear beside Jump"),
+			"Touch control layout names only Jump and the contextual work actions."
 		)
 		check(main.help_view.find_children("*", "GridContainer", true, false).is_empty(), "Touch help drops the list of removed direction buttons.")
 		var touch_text := "\n".join(main.mobile.menu_model()["help"]["controls"].map(func(c: Dictionary) -> String: return c["description"]))
 		check(touch_text.contains("left half") and touch_text.contains("appears") and not touch_text.contains("Hold Left"), "Touch help teaches the joystick and contextual buttons.")
+		check(not touch_text.contains("Slide") and not touch_text.contains("slide"), "Touch help no longer mentions Slide.")
 		check(touch_text.contains("Move") and touch_text.contains("direction buttons"), "Touch help explains the reachable movement alternative.")
 		check(Prompt.render(Prompt.make("move_right", "hold", "approach the rack"), "touch")["description"] == "Drag right to approach the rack", "Touch demonstrations describe joystick movement.")
 		main.save.settings.erase("control_display")

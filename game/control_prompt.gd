@@ -7,7 +7,7 @@ const PAD_LABELS := {
 	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_START: "Menu",
 }
 const TOUCH_LABELS := {
-	"jump": "Jump", "slide": "Slide", "repair": "Repair", "diagnose": "Diagnose", "pause": "Pause",
+	"jump": "Jump", "repair": "Repair", "diagnose": "Diagnose", "pause": "Pause",
 }
 # Touch movement comes from the floating joystick, so it is described as a drag direction.
 const TOUCH_MOVES := {

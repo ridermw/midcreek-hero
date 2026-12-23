@@ -12,7 +12,6 @@ const FLY_SECONDS := 0.18
 const POP := 0.3
 const RELEASE_SECONDS := 0.2
 const CHEST := Vector2(5.0, -32.0)
-const SLIDING := Vector2(11.0, -12.0)
 const CLIMBING := Vector2(0.0, -34.0)
 const SIDE := Vector2(17.0, -32.0)
 
@@ -65,8 +64,6 @@ func resting_position() -> Vector2:
 	var spot := CHEST
 	if icon.texture != null and bounds(icon.texture).size.y > TALL_HEIGHT:
 		spot = SIDE
-	elif _clip == &"slide":
-		spot = SLIDING
 	elif _clip == &"climb":
 		spot = CLIMBING
 	return Vector2(spot.x * _facing, spot.y)

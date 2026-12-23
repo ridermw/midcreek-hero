@@ -8,7 +8,6 @@ const KEYS := {
 	&"jump": [KEY_SPACE],
 	&"repair": [KEY_E],
 	&"diagnose": [KEY_Q],
-	&"slide": [KEY_C, KEY_SHIFT],
 	&"pause": [KEY_ESCAPE, KEY_P],
 }
 const BUTTONS := {
@@ -19,7 +18,6 @@ const BUTTONS := {
 	&"jump": [JOY_BUTTON_A],
 	&"repair": [JOY_BUTTON_X],
 	&"diagnose": [JOY_BUTTON_Y],
-	&"slide": [JOY_BUTTON_B],
 	&"pause": [JOY_BUTTON_START],
 }
 const AXES := {&"move_left": -1.0, &"move_right": 1.0}

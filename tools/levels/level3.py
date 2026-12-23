@@ -12,7 +12,7 @@ HEADER = {'name': 'Cable Jungle',
  'par_seconds': 125,
  'music': 'level3',
  'background': 'cable-jungle',
- 'prompts': [{'x': 2, 'action': 'slide', 'intent': 'press', 'text': 'slide under the low trays', 'status': ''},
+ 'prompts': [{'x': 2, 'action': 'move_right', 'intent': 'hold', 'text': 'run under the cable trays', 'status': ''},
              {'x': 16, 'action': 'jump', 'intent': 'press', 'text': 'jump the loose cables', 'status': 'Time your jump.'},
              {'x': 25, 'task': 'c2', 'action': 'repair', 'intent': 'press', 'text': 'start reseating the cable', 'status': 'Follow each button shown.'},
              {'x': 36, 'action': 'move_up', 'intent': 'hold', 'text': 'climb onto the catwalk', 'status': ''},
@@ -48,8 +48,8 @@ def build():
     L.tray(50, 56)
     L.part(60, S, "D")
     L.pit(64, 66)
-    L.mover(72)
-    L.checkpoint(78)
+    L.mover(76)
+    L.checkpoint(82)
     L.tray(84, 90)
     L.rack(96, S, "B", "deliver")
     L.ladder(102, 7, 103, 108)

@@ -77,11 +77,7 @@ class Layout:
 
     def drone(self, col):
         self.put(col, self.stand, "d")
-        self.run_to((col - 7) * TILE)
-        # Release and press slide again every 0.45 s; the motor's slide buffer chains the slides.
-        for _ in range(4):
-            self.route.append({"hold": ["move_right", "slide"], "seconds": 0.43})
-            self.route.append({"hold": ["move_right"], "seconds": 0.02})
+        self.jump_pile(col)
         self.run_to((col + 7) * TILE)
 
     def coolant(self, col, row=None):
@@ -102,10 +98,9 @@ class Layout:
         self.jump()
 
     def tray(self, first, last):
+        # Two tiles above the floor, so a standing hero walks under with room to spare.
         for x in range(first, last + 1):
-            self.put(x, self.stand - 1, "T")
-        self.run_to(first * TILE - 30)
-        self.route.append({"hold": ["move_right", "slide"], "seconds": 0.1})
+            self.put(x, self.stand - 2, "T")
         self.run_to((last + 1) * TILE + 30)
 
     def rack(self, col, row, letter, mode="repair"):

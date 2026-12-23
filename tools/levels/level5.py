@@ -11,7 +11,7 @@ HEADER = {'name': 'Outage Night',
  'music': 'level5',
  'background': 'outage-night',
  'darkness': True,
- 'prompts': [{'x': 2, 'action': 'slide', 'intent': 'press', 'text': 'slide under security drones', 'status': 'Outage!'},
+ 'prompts': [{'x': 2, 'action': 'jump', 'intent': 'press', 'text': 'jump the security drone beams', 'status': 'Outage!'},
              {'x': 21, 'task': 'c3', 'action': 'repair', 'intent': 'press', 'text': 'reseat the core uplink', 'status': ''},
              {'x': 57, 'action': '', 'intent': '', 'text': '', 'status': 'Spare PSU. The lift goes up to the PDU deck'},
              {'x': 96, 'task': 'b1', 'action': 'repair', 'intent': 'press', 'text': 'throw switch 1', 'status': 'Reboot the spine switch: 1, 2, 3 in order.'},
@@ -80,8 +80,8 @@ def build():
     x = snag_run(L, x, 2)
     for i, letter in enumerate("RUVW"):
         L.rack(x + 3 + i * 3, S, letter)
-    L.exit(x + 19)
-    L.trim(x + 23)
+    L.exit(x + 13)
+    L.trim(x + 17)
     return L, HEADER
 
 
