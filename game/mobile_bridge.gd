@@ -59,6 +59,11 @@ func command(data: Dictionary) -> bool:
 			main.audio.unlock()
 			main.toggle_pause()
 			return true
+		"skip":
+			if main.screen_name != "level" or get_tree().paused or not is_instance_valid(main.screen):
+				return false
+			main.screen.skip_screen_change()
+			return true
 		"action":
 			if main.screen_name != "level" or get_tree().paused:
 				return false
