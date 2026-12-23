@@ -17,7 +17,8 @@ tools/godot_test.sh tests/hud_test.gd HUD_TEST
   passes only when the script exits zero.
 - Web tests: `node --test tests/*_test.cjs`. Python tests:
   `python3 -m pip install -r tools/requirements.txt`, then
-  `python3 -m unittest discover -s tests -p 'test_*.py'`.
+  `python3 -m unittest discover -s tests -p 'test_*.py'`. The audio tests also
+  need `ffmpeg` on the path. If you cannot install it, say which tests you skipped.
 - Run the tests that cover your change before you push. The `build` check runs
   everything, replays all 15 levels and does the web export. You need the
   large export templates only for browser captures.
