@@ -123,6 +123,7 @@ func menu_model() -> Dictionary:
 			model["time"] = "Explore"
 			model["health"] = 0
 			model["warning"] = false
+			model["explanation"] = "No timer or damage"
 		else:
 			var warning := " | TIME LOW" if hud.warning_label.visible else ""
 			model["status"] = "%s | Health %d/5%s" % [hud.timer_label.text, health.segments, warning]
@@ -130,6 +131,7 @@ func menu_model() -> Dictionary:
 			model["time"] = hud.timer_label.text
 			model["health"] = health.segments
 			model["warning"] = hud.warning_label.visible
+			model["explanation"] = ""
 		model["tasks"] = "\n".join(hud.task_lines())
 		model["carry"] = hud.carry_label.text
 	if model["screen"] == "level" and not get_tree().paused:

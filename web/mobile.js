@@ -83,6 +83,7 @@
   let statusTime;
   let statusHealth;
   let statusWarning;
+  let statusExplanation;
   let taskList;
   let rotate;
   let notice, noticeText;
@@ -425,6 +426,7 @@
     status.id = "mobile-status";
     status.className = "mobile-status";
     status.hidden = true;
+    status.setAttribute("role", "group");
     statusTime = element("span", "", status);
     statusTime.className = "mobile-status-time";
     statusHealth = element("span", "", status);
@@ -435,6 +437,8 @@
     }
     statusWarning = element("span", "", status);
     statusWarning.className = "mobile-status-warning";
+    statusExplanation = element("span", "", status);
+    statusExplanation.className = "mobile-status-explanation";
     const tasks = element("details", "", controls);
     tasks.id = "mobile-tasks";
     const summary = element("summary", "", tasks);
@@ -512,6 +516,9 @@
     if (statusWarning.textContent !== warningText) statusWarning.textContent = warningText;
     statusWarning.hidden = !warningText;
     status.classList.toggle("low", !!model.warning);
+    const explanation = model.explanation || "";
+    if (statusExplanation.textContent !== explanation) statusExplanation.textContent = explanation;
+    statusExplanation.hidden = !model.explore;
     const tasks = model.tasks || "";
     if (taskList.textContent !== tasks) taskList.textContent = tasks;
     if (playing) updateActions(model.prompt, !!model.slide_nearby);

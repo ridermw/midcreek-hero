@@ -130,7 +130,9 @@ func run() -> void:
 	await exercise_tasks(main, bridge)
 	main.start_level("01", true)
 	await process_frame
-	check(bridge.menu_model().get("status") == "Explore | No timer or damage", "Mobile Explore status explains there is no timer or damage.")
+	var explore_model: Dictionary = bridge.menu_model()
+	check(explore_model.get("status") == "Explore | No timer or damage", "Mobile Explore status explains there is no timer or damage.")
+	check(explore_model.get("explanation") == "No timer or damage", "Mobile Explore status publishes its visible explanation.")
 	main.toggle_pause()
 	main.open_help()
 	main.screen.free()

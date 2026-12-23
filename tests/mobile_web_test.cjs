@@ -131,11 +131,16 @@ test("phone gameplay status is visible in its own centered strip", () => {
   assert.match(script, /model\.health/);
   assert.match(script, /model\.time/);
   assert.match(script, /model\.warning/);
+  assert.match(script, /status\.setAttribute\("role", "group"\)/);
+  assert.match(script, /statusExplanation\.textContent/);
+  assert.match(script, /statusExplanation\.hidden = !model\.explore/);
   assert.doesNotMatch(script, /status\.textContent = statusText/);
   assert.match(css, /#mobile-status\s*\{[^}]*position:\s*absolute; top:\s*var\(--edge\); left:\s*50%/s);
   assert.match(css, /\.mobile-status-time/);
+  assert.match(css, /#mobile-status\.low \.mobile-status-time\s*\{\s*color:\s*#ff5a4d;/);
   assert.match(css, /\.mobile-status-health/);
   assert.match(css, /\.mobile-status-warning/);
+  assert.match(css, /\.mobile-status-explanation/);
 });
 
 test("independent fingers and cancellation preserve other held actions", () => {
