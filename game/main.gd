@@ -403,17 +403,21 @@ func _discard_help() -> void:
 
 func _on_level_finished(result: Dictionary) -> void:
 	var level := screen
-	if not smoke and level.get("exit_active") == true:
-		# The level plays its hold, stars and wipe first; a press skips them.
-		await level.exit_done
-		if screen != level:
-			return
 	if screen.explore:
+		if not smoke and level.get("exit_active") == true:
+			await level.exit_done
+			if screen != level:
+				return
 		go_to.call_deferred("level_select", {"explore": true})
 		return
 	if not smoke:
 		save.record(current_level_id, int(result["stars"]), float(result["elapsed"]), int(result["optional_done"]))
 		_persist()
+		if level.get("exit_active") == true:
+			# Save campaign results before waiting on the cosmetic exit sequence.
+			await level.exit_done
+			if screen != level:
+				return
 	_show_results.call_deferred(result)
 
 

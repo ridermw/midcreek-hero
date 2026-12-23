@@ -3,6 +3,8 @@ extends SceneTree
 const CameraRig = preload("res://game/camera_rig.gd")
 const ScreenWipe = preload("res://game/screen_wipe.gd")
 const Player = preload("res://game/player.gd")
+const MobileInput = preload("res://game/mobile_input.gd")
+const Feel = preload("res://game/feel.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
 const DT := 1.0 / 60.0
 
@@ -73,6 +75,17 @@ func test_level() -> void:
 	check(level.wipe.cover == 0.0, "A press skips the wipe.")
 
 	var player: Player = level.player
+	var touch_input := MobileInput.new()
+	level.mobile_input = touch_input
+	player.mobile_input = touch_input
+	level.wipe.open(ScreenWipe.START_SECONDS)
+	touch_input.set_action(&"jump", true)
+	touch_input.advance()
+	level._physics_process(DT)
+	check(not level.wipe.active(), "A mobile tap skips a wipe on the physics clock.")
+	check(touch_input.pressed(&"jump"), "A mobile tap remains available to the player after skipping.")
+	touch_input.clear()
+
 	var effects: Array[StringName] = []
 	player.effect.connect(func(kind: StringName, _at: Vector2, _strength: float, _direction: float) -> void: effects.append(kind))
 	for i: int in range(40):
@@ -131,6 +144,11 @@ func test_level() -> void:
 
 	var played: Array[String] = []
 	level.sound.connect(func(name: String) -> void: played.append(name))
+	level.hud.hide()
+	level.hud.show_stars(3, true)
+	level.hud.land_star(0)
+	check(level.hud.star_row.is_visible_in_tree() and level.hud.star_icons[0].modulate.a > 0.0, "Completion stars stay visible with the mobile HUD hidden.")
+	level.hud.show()
 	level.hud.show_stars(3, true)
 	level._begin_exit(3, true)
 	var done := [false]
@@ -151,6 +169,10 @@ func test_level() -> void:
 
 	level.hud.reduced_motion = true
 	level._apply_reduced_motion()
+	level.shake_remaining = Feel.SHAKE_SECONDS
+	level.camera.offset = Vector2(8, 8)
+	level._update_shake(DT)
+	check(level.shake_remaining == 0.0 and level.camera.offset == Vector2.ZERO, "Reduced motion suppresses an active hit shake.")
 	level.wipe.open(ScreenWipe.START_SECONDS)
 	total = 0.0
 	while level.wipe.active():

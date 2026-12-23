@@ -77,6 +77,7 @@ var _flicker_rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
 var camera_rig := CameraRig.new()
 var wipe: ScreenWipe
+var completion_star_layer: CanvasLayer
 var exit_active: bool = false
 var _exit_clock: float = 0.0
 var _exit_stars: int = 0
@@ -97,6 +98,10 @@ func _ready() -> void:
 	wipe.center_provider = _hero_screen_position
 	wipe.closed.connect(_on_wipe_closed)
 	add_child(wipe)
+	completion_star_layer = CanvasLayer.new()
+	completion_star_layer.layer = hud.layer + 1
+	add_child(completion_star_layer)
+	hud.star_row.reparent(completion_star_layer)
 	InputSetup.install()
 	if not load_level(level_path):
 		hud.show_message(error_message)
@@ -233,6 +238,10 @@ func _update_darkness(delta: float) -> void:
 
 
 func _update_shake(delta: float) -> void:
+	if hud.reduced_motion:
+		shake_remaining = 0.0
+		camera.offset = Vector2.ZERO
+		return
 	if shake_remaining <= 0.0:
 		camera.offset = Vector2.ZERO
 		return
@@ -278,6 +287,8 @@ func _build_background(background: String) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if mobile_input != null and (exit_active or wipe.active()) and _touch_pressed():
+		_skip_screen_change()
 	step(delta)
 
 
@@ -915,8 +926,6 @@ func _on_wipe_closed() -> void:
 
 
 func _process(delta: float) -> void:
-	if mobile_input != null and (exit_active or wipe.active()) and _touch_pressed():
-		_skip_screen_change()
 	advance_exit(delta)
 
 

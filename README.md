@@ -274,7 +274,7 @@ hero; a respawn uses the same wipe in a quarter of a second. Finishing holds on
 the room, lands the stars one at a time with a sound each, then closes the wipe.
 Any key, click or tap skips the finish. These effects never delay a press or move
 the collision shape. When the browser asks for reduced motion, wipes become quick
-fades and there is no squash.
+fades and there is no squash or shake.
 
 In landscape the game fills the browser viewport without stretching the art.
 The translucent controls stay clear of notches and the home indicator.
