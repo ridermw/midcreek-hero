@@ -30,6 +30,7 @@ const Score = preload("res://game/score.gd")
 const Player = preload("res://game/player.gd")
 const Hud = preload("res://game/hud.gd")
 const Halo = preload("res://game/halo.gd")
+const EquipmentLights = preload("res://game/equipment_lights.gd")
 const CablePort = preload("res://game/entities/cable_port.gd")
 const Feel = preload("res://game/feel.gd")
 const SparkArc = preload("res://game/hazards/spark_arc.gd")
@@ -77,6 +78,7 @@ var _flicker_times: Array = []
 var _flicker_rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
 var halo: Halo
+var lights: EquipmentLights
 var camera_rig := CameraRig.new()
 var wipe: ScreenWipe
 var completion_star_layer: CanvasLayer
@@ -154,6 +156,9 @@ func load_level(path: String) -> bool:
 	halo = Halo.new()
 	$World.add_child(halo)
 	$World.move_child(halo, entity_root.get_index())
+	lights = EquipmentLights.new()
+	$World.add_child(lights)
+	$World.move_child(lights, entity_root.get_index() + 1)
 	for hazard in entities["hazards"]:
 		if hazard is SparkArc:
 			hazard.sparked.connect(sound.emit.bind("spark"))
@@ -336,6 +341,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if halo != null:
 		halo.refresh(self, delta)
+	if lights != null:
+		lights.refresh(self, delta)
 	advance_exit(delta)
 
 
@@ -480,6 +487,8 @@ func restore_state(state: Dictionary) -> void:
 	for station in entities["work"]:
 		station.apply_effects()
 	_refresh_work_sources()
+	if lights != null:
+		lights.resync(self)
 
 
 func _refresh_work_sources() -> void:
