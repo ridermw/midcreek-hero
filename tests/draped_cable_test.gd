@@ -68,6 +68,11 @@ func run() -> void:
 					if Cable.blocked(level["solids"], run[k]):
 						inside += 1
 				check(inside == 0, "%s %s stretch %d stays out of solid tiles." % [path, task["id"], i])
+				var disconnected := false
+				for k: int in range(1, run.size()):
+					if absi(run[k].x - run[k - 1].x) + absi(run[k].y - run[k - 1].y) != 1:
+						disconnected = true
+				check(not disconnected, "%s %s stretch %d remains connected." % [path, task["id"], i])
 	check(jobs == 7, "All seven cable jobs are covered.")
 	print("DRAPED_CABLE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

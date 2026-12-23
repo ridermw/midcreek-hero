@@ -76,39 +76,49 @@ static func blocked(solids: Dictionary, block: Vector2i) -> bool:
 static func drape(a: Vector2, b: Vector2, solids: Dictionary, sag := 1.0) -> Array[Vector2i]:
 	var first := Vector2i(roundi(a.x / PIXEL), roundi(a.y / PIXEL))
 	var last := Vector2i(roundi(b.x / PIXEL), roundi(b.y / PIXEL))
-	var path: Array[Vector2i] = []
-	var span := absi(last.x - first.x)
-	var step := 1 if last.x >= first.x else -1
 	var hang := minf(absf(b.x - a.x) * SAG_RATIO, MAX_SAG) * sag
-	var previous := first
-	for i: int in range(span + 1):
-		var t := 0.0 if span == 0 else float(i) / span
-		var target := roundi(lerpf(a.y, b.y, t) / PIXEL + 4.0 * hang / PIXEL * t * (1.0 - t))
-		var block := Vector2i(first.x + step * i, previous.y)
-		if i > 0 and i < span:
-			if blocked(solids, previous + Vector2i(0, 1)) and not blocked(solids, block + Vector2i(0, 1)):
-				# Over a ledge the cable falls to the next surface.
-				var limit := previous.y + MAX_DROP / PIXEL
-				while block.y < limit and not blocked(solids, block + Vector2i(0, 1)):
-					block.y += 1
-			elif target > block.y:
-				while block.y < target and not blocked(solids, block + Vector2i(0, 1)):
-					block.y += 1
-			else:
-				block.y = maxi(target, block.y - 1)
-			while blocked(solids, block):
-				block.y -= 1
-		elif i > 0:
-			block.y = target
-		if i > 0:
-			var low := mini(previous.y, block.y)
-			var high := maxi(previous.y, block.y)
-			var column := block.x if block.y >= previous.y else previous.x
-			for y: int in range(low + 1, high):
-				if not blocked(solids, Vector2i(column, y)):
-					path.append(Vector2i(column, y))
-		path.append(block)
-		previous = block
+	var padding := TILE / PIXEL
+	var min_x := mini(first.x, last.x) - padding
+	var max_x := maxi(first.x, last.x) + padding
+	var min_y := mini(first.y, last.y) - padding
+	var max_y := maxi(first.y, last.y) + ceili((MAX_SAG + MAX_DROP) / PIXEL) + padding
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i(min_x, min_y), Vector2i(max_x - min_x + 1, max_y - min_y + 1))
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for cell: Vector2i in solids:
+		var solid_left := cell.x * TILE
+		var solid_top := cell.y * TILE
+		var solid_height := TILE / 2 if solids[cell] == "tray" else TILE
+		var left := maxi(min_x, floori((solid_left - PIXEL * 2) / float(PIXEL)) + 1)
+		var right := mini(max_x, floori((solid_left + TILE + PIXEL) / float(PIXEL)))
+		var top := maxi(min_y, floori((solid_top - PIXEL * 2) / float(PIXEL)) + 1)
+		var bottom := mini(max_y, floori((solid_top + solid_height + PIXEL) / float(PIXEL)))
+		for x: int in range(left, right + 1):
+			for y: int in range(top, bottom + 1):
+				var point := Vector2i(x, y)
+				if point != first and point != last:
+					grid.set_point_solid(point)
+	var span := last.x - first.x
+	for x: int in range(min_x, max_x + 1):
+		var t := 0.0 if span == 0 else clampf(float(x - first.x) / span, 0.0, 1.0)
+		var target := lerpf(first.y, last.y, t) + 4.0 * hang / PIXEL * t * (1.0 - t)
+		for y: int in range(min_y, max_y + 1):
+			var point := Vector2i(x, y)
+			var deviation := target - y
+			var weight := maxf(deviation, 0.0) * 0.5 + maxf(-deviation, 0.0) * 0.02
+			var one_below_solid := y < max_y and grid.is_point_solid(point + Vector2i(0, 1))
+			var two_below_solid := y + 2 <= max_y and grid.is_point_solid(point + Vector2i(0, 2))
+			if not one_below_solid and two_below_solid and target >= y - 8.0:
+				weight += 10.0
+			elif not grid.is_point_solid(point) and one_below_solid and target >= y - 8.0:
+				weight = 0.0
+			grid.set_point_weight_scale(point, 1.0 + weight)
+	var path: Array[Vector2i] = []
+	for point: Vector2i in grid.get_id_path(first, last):
+		path.append(point)
+	if path.is_empty():
+		push_error("Could not route a cable between %s and %s." % [a, b])
 	return path
 
 
