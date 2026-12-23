@@ -483,6 +483,7 @@ func _refresh_work_sources() -> void:
 func _update_work_interaction(delta: float, feet: Vector2) -> void:
 	for station in entities["work"]:
 		station.queue_redraw()
+		station.follow(feet, player.motor.facing, delta)
 	# Legacy targets keep their priority, but a selected target never falls through.
 	for panel in entities["switches"]:
 		if not tasks.is_done(panel.task_id) and not panel.on and panel.in_range(feet):

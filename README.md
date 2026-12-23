@@ -232,6 +232,13 @@ over ledges and stays out of solid tiles. It is only drawn, so it never blocks
 or hurts the hero. A new stretch drops and settles in about a second; with
 reduced motion, or after a respawn, it appears already settled.
 `game/entities/draped_cable.gd` draws a draped cable between any two points.
+Once the first point is connected, the spool clips to the hero's belt and loose
+cable pays out behind him. It drops to the floor, lies along ledges and hangs
+down ladders. Walking back over it winds it in. At the next point it becomes
+the finished stretch, and at the last point the spool disappears. The loose
+cable is only drawn. With reduced motion it follows without falling, and after a
+respawn it is redrawn from the last connected point to the hero.
+`game/entities/cable_trail.gd` holds it; only points still falling are simulated.
 
 Expansion resources have task labels. Press Repair at a source to collect its
 item. If the inventory slot is occupied, the prompt offers an explicit exchange
