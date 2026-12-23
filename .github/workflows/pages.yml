@@ -62,8 +62,17 @@ jobs:
 
       # A pull request is built as a merge commit, so its first parent is the base.
       - name: Prove the changed tests fail without the change
-        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-test-proof')
-        run: python3 tools/prove_tests.py HEAD^1
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+        # Read labels now, so a rerun sees one added after the first failure.
+        run: |
+          if gh api "$LABELS" --jq '.[].name' | grep -qx no-test-proof; then
+            echo "Skipped: the owner added no-test-proof."
+          else
+            python3 tools/prove_tests.py HEAD^1
+          fi
 
       - name: Run Godot tests
         run: |

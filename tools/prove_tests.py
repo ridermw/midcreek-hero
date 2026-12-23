@@ -30,7 +30,7 @@ def test_command(path: str) -> list[str] | None:
     if path.endswith("_test.cjs"):
         return ["node", "--test", path]
     if name.name.startswith("test_") and path.endswith(".py"):
-        return [sys.executable, "-m", "unittest", f"tests.{name.stem}"]
+        return [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name.name]
     return None
 
 

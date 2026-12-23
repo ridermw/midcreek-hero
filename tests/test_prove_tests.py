@@ -40,6 +40,10 @@ class ProveTestsTest(unittest.TestCase):
         always = 'require("node:test").test("always", () => {});'
         self.assertEqual(self.prove({"web/app.js": "module.exports = 2;", "tests/new_test.cjs": always}), 1)
 
+    def test_rejects_a_python_test_that_only_fails_to_import_its_neighbor(self):
+        neighbor = "import unittest\nimport helper\n\nclass T(unittest.TestCase):\n    def test_it(self):\n        self.assertTrue(helper.OK)\n"
+        self.assertEqual(self.prove({"web/app.js": "module.exports = 2;", "tests/helper.py": "OK = True\n", "tests/test_new.py": neighbor}), 1)
+
     def test_ignores_changes_outside_game_and_web(self):
         self.assertEqual(self.prove({"README.md": "b"}), 0)
 
