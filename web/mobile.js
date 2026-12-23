@@ -80,6 +80,10 @@
   let promptText;
   let promptAnnouncement;
   let status;
+  let statusTime;
+  let statusHealth;
+  let statusWarning;
+  let statusExplanation;
   let taskList;
   let rotate;
   let notice, noticeText;
@@ -228,6 +232,7 @@
     }
     controls.hidden = !playing;
     pause.hidden = !playing;
+    status.hidden = !playing || portrait;
     menu.hidden = playing || portrait;
     rotate.hidden = !portrait;
     const message = "Rotate your phone to landscape to play." + (model.screen === "level" ? " The game is paused." : "");
@@ -417,12 +422,27 @@
       releaseAll();
       send({type: "pause"});
     });
+    status = element("div", "", shell);
+    status.id = "mobile-status";
+    status.className = "mobile-status";
+    status.hidden = true;
+    status.setAttribute("role", "group");
+    statusTime = element("span", "", status);
+    statusTime.className = "mobile-status-time";
+    statusHealth = element("span", "", status);
+    statusHealth.className = "mobile-status-health";
+    statusHealth.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < 5; index += 1) {
+      element("i", "", statusHealth);
+    }
+    statusWarning = element("span", "", status);
+    statusWarning.className = "mobile-status-warning";
+    statusExplanation = element("span", "", status);
+    statusExplanation.className = "mobile-status-explanation";
     const tasks = element("details", "", controls);
     tasks.id = "mobile-tasks";
     const summary = element("summary", "", tasks);
-    status = element("span", "", summary);
-    status.id = "mobile-status";
-    element("span", " · Work order tasks", summary).className = "visually-hidden";
+    element("span", "Tasks", summary);
     taskList = element("div", "", tasks);
     prompt = element("div", "", controls);
     prompt.id = "mobile-prompt";
@@ -484,7 +504,21 @@
       return;
     }
     const statusText = model.status || "";
-    if (status.textContent !== statusText) status.textContent = statusText;
+    status.setAttribute("aria-label", statusText);
+    const timeText = model.time || "";
+    if (statusTime.textContent !== timeText) statusTime.textContent = timeText;
+    const health = Math.max(0, Math.min(5, Number(model.health || 0)));
+    [...statusHealth.children].forEach((segment, index) => {
+      segment.classList.toggle("full", index < health);
+    });
+    statusHealth.hidden = !!model.explore;
+    const warningText = model.warning ? "TIME LOW" : "";
+    if (statusWarning.textContent !== warningText) statusWarning.textContent = warningText;
+    statusWarning.hidden = !warningText;
+    status.classList.toggle("low", !!model.warning);
+    const explanation = model.explanation || "";
+    if (statusExplanation.textContent !== explanation) statusExplanation.textContent = explanation;
+    statusExplanation.hidden = !model.explore;
     const tasks = model.tasks || "";
     if (taskList.textContent !== tasks) taskList.textContent = tasks;
     if (playing) updateActions(model.prompt, !!model.slide_nearby);

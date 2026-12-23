@@ -31,7 +31,7 @@ func run() -> void:
 		await process_frame
 		check(not main.screen.player.use_override and main.route_runner == null, "The player has control.")
 		check(main.screen.hud.timer_label.text == "Explore", "Desktop shows Explore.")
-		check(main.mobile.menu_model().status == "Explore", "Phone shows Explore.")
+		check(main.mobile.menu_model().status == "Explore | No timer or damage", "Phone explains Explore has no timer or damage.")
 		main.toggle_pause()
 		main.open_help()
 		main.close_help()

@@ -11,7 +11,7 @@ func _init() -> void:
 	custom_minimum_size = SIZE
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	accessibility_name = "Touch controls layout"
-	accessibility_description = "Touch the left half of the screen and drag to run or climb, or tap Move to show direction buttons. Jump is at the lower right. Slide, Repair and Diagnose appear beside Jump only when needed. The timer and health are at the top left; Full screen and Pause are at the top right."
+	accessibility_description = "Touch the left half of the screen and drag to run or climb, or tap Move to show direction buttons. Jump is at the lower right. Slide, Repair and Diagnose appear beside Jump only when needed. The timer and health are at the top center, Tasks is at the top left; Full screen and Pause are at the top right."
 
 
 func _draw() -> void:
@@ -24,8 +24,8 @@ func _draw() -> void:
 	draw_style_box(frame, Rect2(Vector2.ZERO, SIZE))
 	draw_rect(Rect2(6, 6, 354, 248), Color(ACCENT, 0.1))
 	draw_dashed_line(Vector2(360, 10), Vector2(360, 250), LINE, 2.0, 8.0)
-	_pill(font, Rect2(16, 14, 196, 36), "1:23 | Health 5/5", false)
-	_text(font, Vector2(114, 72), "Tap for tasks", 16, LINE)
+	_pill(font, Rect2(16, 14, 96, 36), "Tasks", false)
+	_pill(font, Rect2(275, 14, 170, 36), "Health | 1:23", false)
 	_text(font, Vector2(180, 108), "Touch and drag anywhere here", 20, TEXT)
 	_text(font, Vector2(180, 134), "to run or climb", 20, TEXT)
 	draw_arc(Vector2(180, 196), 40, 0, TAU, 48, Color(TEXT, 0.6), 3.0, true)

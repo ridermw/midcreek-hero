@@ -141,7 +141,7 @@ func load_level(path: String) -> bool:
 	hud.art = art
 	for segment: TextureRect in hud.segments:
 		segment.texture = art.texture("ui", "health-full")
-		segment.custom_minimum_size = segment.texture.get_size() * 2
+		segment.custom_minimum_size = segment.texture.get_size() * 3
 	if explore:
 		hud.show_explore()
 	else:

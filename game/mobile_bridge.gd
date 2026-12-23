@@ -117,7 +117,21 @@ func menu_model() -> Dictionary:
 			return model
 		model["prompt"] = hud.prompt_model()
 		model["slide_nearby"] = main.screen.slide_nearby() if main.screen.error_message.is_empty() else false
-		model["status"] = "Explore" if main.screen.explore else "%s | Health %d/5" % [hud.timer_label.text, health.segments]
+		if main.screen.explore:
+			model["status"] = "Explore | No timer or damage"
+			model["explore"] = true
+			model["time"] = "Explore"
+			model["health"] = 0
+			model["warning"] = false
+			model["explanation"] = "No timer or damage"
+		else:
+			var warning := " | TIME LOW" if hud.warning_label.visible else ""
+			model["status"] = "%s | Health %d/5%s" % [hud.timer_label.text, health.segments, warning]
+			model["explore"] = false
+			model["time"] = hud.timer_label.text
+			model["health"] = health.segments
+			model["warning"] = hud.warning_label.visible
+			model["explanation"] = ""
 		model["tasks"] = "\n".join(hud.task_lines())
 		model["carry"] = hud.carry_label.text
 	if model["screen"] == "level" and not get_tree().paused:

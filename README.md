@@ -268,7 +268,10 @@ switch in order. Multiple fingers can hold different controls at the same time.
 
 In landscape the game fills the browser viewport without stretching the art.
 The translucent controls stay clear of notches and the home indicator.
-Tap the timer and health display to see your work order tasks. Where the
+Health and the minutes and seconds countdown stay at the top center; at 30
+seconds the countdown turns red and shows TIME LOW, and it stops pulsing when
+the browser asks for reduced motion. Explore shows no timer or damage. Tap
+**Tasks** at the top left to see your work order tasks. Where the
 browser supports it, tap **Full screen** to hide the browser bars; this is
 available on menus too. Pause opens Resume, How to Play, Restart work order,
 and Quit to level select. Portrait rotation and loss of browser focus pause gameplay. Resume

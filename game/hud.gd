@@ -7,12 +7,18 @@ const Feel = preload("res://game/feel.gd")
 const ControlPrompt = preload("res://game/control_prompt.gd")
 const ControlGraphic = preload("res://game/control_graphic.gd")
 const WARNING_COLOR := Color(1.0, 0.35, 0.3)
+const VIEW_WIDTH := 960.0
+const STRIP_SIZE := Vector2(340, 68)
+const TASK_COLUMN_WIDTH := 278.0
 
 var segments: Array[TextureRect] = []
 var star_icons: Array[TextureRect] = []
 var star_row := HBoxContainer.new()
 var art: RefCounted
 var timer_label := Label.new()
+var warning_label := Label.new()
+var health_bar := HBoxContainer.new()
+var reduced_motion := false
 var task_list := VBoxContainer.new()
 var prompt_label := Label.new()
 var prompt_graphic := ControlGraphic.new()
@@ -35,25 +41,43 @@ func _ready() -> void:
 	panel.name = "Panel"
 	panel.color = Color(0.04, 0.07, 0.1, 0.72)
 	panel.position = Vector2(8, 8)
-	panel.size = Vector2(300, 140)
+	panel.size = Vector2(220, 50)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 16)
-	add_child(bar)
+	var strip := ColorRect.new()
+	strip.name = "StatusStrip"
+	strip.color = Color(0.04, 0.07, 0.1, 0.8)
+	strip.position = Vector2((VIEW_WIDTH - STRIP_SIZE.x) / 2.0, 8)
+	strip.size = STRIP_SIZE
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(strip)
+	health_bar.position = strip.position + Vector2(14, 16)
+	add_child(health_bar)
 	for i: int in range(Health.MAX_SEGMENTS):
-		var segment := _icon("health-full", 2)
-		bar.add_child(segment)
+		var segment := _icon("health-full", 3)
+		health_bar.add_child(segment)
 		segments.append(segment)
-	timer_label.position = Vector2(200, 14)
+	timer_label.position = strip.position + Vector2(202, 2)
+	timer_label.size = Vector2(124, 40)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	timer_label.add_theme_font_size_override("font_size", 32)
 	add_child(timer_label)
+	warning_label.position = strip.position + Vector2(202, 42)
+	warning_label.size = Vector2(124, 22)
+	warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warning_label.add_theme_font_size_override("font_size", 14)
+	warning_label.add_theme_color_override("font_color", WARNING_COLOR)
+	warning_label.hide()
+	add_child(warning_label)
+	if OS.has_feature("web"):
+		reduced_motion = bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
 	var task_column := VBoxContainer.new()
-	task_column.position = Vector2(16, 40)
+	task_column.position = Vector2(16, 16)
 	task_column.add_theme_constant_override("separation", 8)
 	task_column.resized.connect(func() -> void:
 		panel.size = Vector2(
-			maxf(300.0, task_column.position.x + task_column.size.x),
-			maxf(140.0, task_column.position.y + task_column.size.y),
+			maxf(220.0, task_column.position.x + task_column.size.x),
+			maxf(50.0, task_column.position.y + task_column.size.y),
 		)
 	)
 	add_child(task_column)
@@ -72,16 +96,23 @@ func _ready() -> void:
 	_refresh_prompt()
 	carry_label.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
 	task_column.add_child(carry_label)
+	task_column.size.x = TASK_COLUMN_WIDTH
 	message_label.position = Vector2(360, 340)
 	message_label.hide()
 	add_child(message_label)
 
 
 func show_explore() -> void:
-	segments[0].get_parent().hide()
-	$Panel.size = Vector2(100, 36)
-	timer_label.position = Vector2(16, 14)
+	health_bar.hide()
+	$Panel.hide()
+	timer_label.position = $StatusStrip.position + Vector2(8, 2)
+	timer_label.size = Vector2(STRIP_SIZE.x - 16, 40)
 	timer_label.text = "Explore"
+	warning_label.position = $StatusStrip.position + Vector2(8, 42)
+	warning_label.size = Vector2(STRIP_SIZE.x - 16, 22)
+	warning_label.remove_theme_color_override("font_color")
+	warning_label.text = "No timer or damage"
+	warning_label.show()
 
 
 func bind(health: Health, timer: SlaTimer, tasks: TaskSystem) -> void:
@@ -126,14 +157,17 @@ func update_timer() -> void:
 	if _timer == null:
 		return
 	timer_label.text = format_time(_timer.remaining)
-	var color := WARNING_COLOR if _timer.remaining <= SlaTimer.WARNING_SECONDS else Color.WHITE
-	color.a = Feel.timer_pulse(_timer.remaining, Time.get_ticks_msec() / 1000.0)
+	var low := _timer.remaining <= SlaTimer.WARNING_SECONDS
+	var color := WARNING_COLOR if low else Color.WHITE
+	color.a = 1.0 if reduced_motion else Feel.timer_pulse(_timer.remaining, Time.get_ticks_msec() / 1000.0)
 	timer_label.modulate = color
+	warning_label.text = "TIME LOW"
+	warning_label.visible = low
 
 
 static func format_time(seconds: float) -> String:
 	var total := int(ceilf(seconds))
-	return "SLA %02d:%02d" % [total / 60, total % 60]
+	return "%02d:%02d" % [total / 60, total % 60]
 
 
 func refresh_tasks() -> void:
@@ -145,6 +179,8 @@ func refresh_tasks() -> void:
 		row.add_child(_icon("task-done" if entry["done"] else "task-open", 2))
 		var label := Label.new()
 		label.text = "%s%s" % [entry["label"], "" if entry["required"] else " (optional)"]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
 		task_list.add_child(row)
