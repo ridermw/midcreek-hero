@@ -46,7 +46,7 @@ async function startLevel() {
   await cdp("Page.navigate", {url});
   await delay(500);
   await wait('document.querySelector("#mobile-menu button")?.textContent === "Start"');
-  for (const text of ["Start", "Woman", "01  Cold Aisle Onboarding"]) await menuButton(text);
+  for (const text of ["Start", "Jo", "01  Cold Aisle Onboarding"]) await menuButton(text);
   await wait(playing);
   await delay(800);
 }

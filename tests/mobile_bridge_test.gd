@@ -55,7 +55,7 @@ func run() -> void:
 	check(bridge.command({"type": "menu_focus", "revision": model["revision"], "id": start["id"]}) and start_node.has_focus(), "A browser keyboard focus selects the matching in-game button.")
 	check(activate(bridge, model, "Start"), "Touch can start character selection.")
 	await process_frame
-	check(activate(bridge, bridge.menu_model(), "Woman"), "Touch can choose a technician.")
+	check(activate(bridge, bridge.menu_model(), "Jo"), "Touch can choose a technician.")
 	await process_frame
 	model = bridge.menu_model()
 	var play: Dictionary = model["controls"].filter(func(c: Dictionary) -> bool: return c.get("text", "").begins_with("01"))[0]
