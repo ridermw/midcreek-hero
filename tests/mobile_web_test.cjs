@@ -202,3 +202,18 @@ test("action buttons keep a small hit margin around the drawn button", () => {
 test("the action pad reserves both action rows", () => {
   assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad\s*{[^}]*grid-template-rows:\s*repeat\(2,\s*var\(--key\)\)/);
 });
+
+test("a rebuilt phone menu starts on the control the game focused, such as the saved hero", () => {
+  const {menuStartId, menuStartTarget} = require(file);
+  const heroes = [{id: "a", text: "Max", focused: false}, {id: "b", text: "Jo", focused: true}, {id: "c", text: "Back", focused: false}];
+  assert.equal(menuStartId(heroes), "b");
+  assert.equal(menuStartId(heroes.map(item => ({...item, focused: item.id === "a"}))), "a");
+  assert.equal(menuStartId(heroes.map(item => ({...item, focused: false}))), undefined);
+
+  const slider = {};
+  const label = {querySelector: selector => selector === "input" ? slider : null};
+  const button = {querySelector: () => null};
+  assert.equal(menuStartTarget(label), slider);
+  assert.equal(menuStartTarget(button), button);
+  assert.equal(menuStartTarget(undefined), undefined);
+});
