@@ -654,14 +654,13 @@ same movement rules. Its source colors stay within the previous walking ramps:
 all four pairs, but it supplements visual occlusion review rather than replacing
 it. Running remains a separate clip.
 
-The run clip also has eight poses at 14 fps. Frames 5 to 8 repeat the poses of
-frames 1 to 4 with the legs exchanged: the lighter near leg is forward in the
-first half and the darker far leg is forward in the second. Only leg shading
-was reworked, using the existing jeans colors. The head, torso, arms, tool
-belt, frame size and helmet column stay as authored, and the source sheets in
-`generated/` are unchanged. `tests/test_asset_pipeline.py` checks that all four
-opposite pairs exchange leg depth, using the same value measure as the walk
-check, so it also supplements visual review.
+The run clip also has eight poses at 14 fps, and the legs take turns. The near
+leg lands, takes the weight and pushes off in frames 1 to 3 while the far leg
+drives forward to land next. Frames 5 to 7 do the same with the legs exchanged.
+The arms swing opposite the legs: the near arm crosses the vest in frames 3 to
+6. Near limbs are lighter and far limbs darker. The new poses were generated
+from the earlier frames, then matched to their palette, size and helmet column.
+They no longer match the older run sheets in `generated/`.
 
 Held repairs loop on the sprite's render clock. They do not wait for a physics
 tick to restart. The player keeps a private animation configuration, so this
