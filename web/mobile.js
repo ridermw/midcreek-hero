@@ -83,6 +83,8 @@
   let taskList;
   let rotate;
   let notice, noticeText;
+  let zoomNotice, zoomText;
+  let zoomTimer;
   let pause;
   const twins = new Map();
   let revision = -1;
@@ -90,6 +92,7 @@
   let lastOrientation;
   let clearing = false;
   const contexts = [];
+  const VIEWPORT = "width=device-width, initial-scale=1, viewport-fit=cover";
   let stick;
   let stickRing;
   const activeContacts = new Map();
@@ -138,6 +141,49 @@
       noticeText.textContent = String(error);
       notice.hidden = false;
     }
+  }
+  function inPlay() {
+    return document.body.classList.contains("mobile-playing");
+  }
+  function isZoomed() {
+    return (root.visualViewport?.scale ?? 1) > 1.01;
+  }
+  // Safari can zoom from touches that touch-action covers, so also refuse the touch itself.
+  function refuseZoom(event) {
+    if (!inPlay() || !zoomNotice.hidden || !event.cancelable) return;
+    // One finger must still click Pause, Move and Full screen, and scroll the task list.
+    const single = event.type === "touchstart" && event.touches.length === 1;
+    if (single && event.target.closest("button:not([data-action]), #mobile-tasks")) return;
+    event.preventDefault();
+  }
+  function setViewport(limits = "") {
+    document.querySelector('meta[name="viewport"]').content = VIEWPORT + limits;
+  }
+  function resetZoom() {
+    clearTimeout(zoomTimer);
+    if (!isZoomed()) return;
+    setViewport(", minimum-scale=1, maximum-scale=1");
+    zoomTimer = setTimeout(() => {
+      setViewport();
+      if (!isZoomed()) return;
+      // Safari may ignore the limit. Let the player pinch back instead of rotating the phone.
+      if (inPlay()) suspend();
+      zoomNotice.hidden = false;
+      placeZoomNotice();
+    }, 1000);
+  }
+  function placeZoomNotice() {
+    if (!isZoomed()) zoomNotice.hidden = true;
+    if (zoomNotice.hidden) return;
+    const {scale, offsetLeft, offsetTop, width, height} = root.visualViewport;
+    Object.assign(zoomText.style, {left: `${offsetLeft}px`, top: `${offsetTop}px`,
+      width: `${width}px`, height: `${height}px`, fontSize: `${20 / scale}px`});
+  }
+  function zoomChanged() {
+    placeZoomNotice();
+    if (!inPlay() || !isZoomed() || !zoomNotice.hidden) return;
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(resetZoom, 200);
   }
   function element(tag, text, parent) {
     const node = document.createElement(tag);
@@ -316,7 +362,7 @@
   }
   function build() {
     document.body.classList.add("mobile");
-    document.querySelector('meta[name="viewport"]').content = "width=device-width, initial-scale=1, viewport-fit=cover";
+    setViewport();
     shell = element("main", "", document.body);
     shell.id = "mobile-shell";
     menu = element("section", "", shell);
@@ -375,13 +421,24 @@
     promptAnnouncement.setAttribute("aria-atomic", "true");
     rotate = element("p", "Rotate your phone to landscape to play.", shell);
     rotate.id = "mobile-rotate";
+    zoomNotice = element("div", "", shell);
+    zoomNotice.id = "mobile-zoomed";
+    zoomNotice.hidden = true;
+    zoomText = element("p", "The view is zoomed in. Pinch two fingers together to fit the screen.", zoomNotice);
+    zoomText.setAttribute("role", "alert");
     notice = element("div", "", shell);
     notice.id = "mobile-error";
     notice.hidden = true;
     noticeText = element("p", "", notice);
     noticeText.setAttribute("role", "alert");
     // The banner covers in-game menu buttons, so players need a way to clear it.
-    element("button", "Dismiss", notice).addEventListener("click", () => { notice.hidden = true; });
+    element("button", "Dismiss", notice).addEventListener("click", () => {
+      notice.hidden = true;
+      resetZoom();
+    });
+    for (const name of ["touchstart", "gesturestart", "gesturechange"]) {
+      document.addEventListener(name, refuseZoom, {capture: true, passive: false});
+    }
     shell.addEventListener("contextmenu", event => event.preventDefault());
     // Menu taps reach the game canvas directly, so audio resumes on any gesture.
     for (const name of ["pointerdown", "pointerup", "touchend"]) document.addEventListener(name, resumeAudio, true);
@@ -392,6 +449,8 @@
     screen.orientation?.addEventListener("change", layout);
     addEventListener("orientationchange", layout);
     root.visualViewport?.addEventListener("resize", layout);
+    root.visualViewport?.addEventListener("resize", zoomChanged);
+    root.visualViewport?.addEventListener("scroll", placeZoomNotice);
     layout();
   }
   function buildHelp(help, parent) {
@@ -422,6 +481,7 @@
     revision = model.revision;
     taskList.parentElement.open = false;
     releaseAll();
+    resetZoom();
     notice.hidden = true;
     menu.replaceChildren();
     twins.clear();
