@@ -1,7 +1,7 @@
 # Midcreek Hero
 
 A pixel art side scroller set in a data center. You play a technician who runs,
-jumps, slides, and climbs through 15 levels, avoids hazards, and completes
+jumps, slides, and climbs through 10 levels, avoids hazards, and completes
 work orders before the service level agreement (SLA) timer runs out.
 
 **[Play in the browser](https://ridermw.github.io/midcreek-hero/)**
@@ -43,12 +43,12 @@ Without a saved choice, detected phones use Touch and other devices use Keyboard
 
 On desktop, choose **Explore** below **Start** with the mouse or press Down
 and Enter, then scroll to a level. On a phone, turn to landscape, tap
-**Explore**, then tap a number from 01 to 15. The Explore label replaces the countdown.
+**Explore**, then tap a number from 01 to 10. The Explore label replaces the countdown.
 Use the usual movement controls. Hazards cannot hurt you, falls return you
 to the last checkpoint or start, and every exit is open without repairs.
 Walk past an open door to keep exploring. At the door, press **W** or **Up**,
 drag the joystick up, or tap **Up** to return to Explore selection, including
-from level 15.
+from level 10.
 
 Press Escape or tap Pause to restart or choose **Quit to level select**.
 Choose **Back** there to return to the title. **Start** remains the default
@@ -192,7 +192,17 @@ through it to install the cable. Operations Suite, Fiber Exchange, and Loading
 Yard are playable as levels 07 through 09. Fire Response Hall, Pump Station,
 and Rooftop Air Handlers are playable as levels 10 through 12. Generator
 Courtyard, Facility Approach, and Expansion Site complete levels 13 through 15.
-Expansion Site combines all six expansion mechanics. Level 15 ends the campaign.
+Expansion Site combines all six expansion mechanics. The published game ends
+at level 10: the list, unlocking and Explore stop there. The files, art and
+routes for levels 11 through 15 stay in the repository, and results an older
+save holds for them are kept but not shown.
+
+Finishing level 10 shows its results, then a final screen with total stars out
+of 30, the total of the best times for levels 01 to 10, optional work done out
+of the total, and one grade from S (every star) to D. If any level is
+unfinished, the screen lists it and gives no grade. Once level 10 is finished,
+**Final score** on the level list reopens it. It is computed from saved
+results only, so the save format is unchanged.
 The original five level definitions, routes, and targets remain unchanged.
 
 Expansion resources have task labels. Press Repair at a source to collect its
@@ -216,7 +226,7 @@ tools/godot_test.sh tests/work_runtime_test.gd WORK_RUNTIME_TEST
 EXPANSION_ONLY=06,07 tools/godot_test.sh tests/expansion_route_test.gd EXPANSION_ROUTE_TEST
 ```
 
-`tests/expansion_route_test.gd` is the gameplay gate for all fifteen levels.
+`tests/expansion_route_test.gd` is the gameplay gate for levels 01 to 10 (levels 11 to 15 are paused; run them with `EXPANSION_ONLY`).
 It replays each full route and each checkpoint suffix for both heroes. It
 requires completion within the SLA and route budget, no added respawns, and
 zero hits. After each checkpoint restore it also holds the hero still for 2 s
@@ -483,7 +493,7 @@ seconds for 06 through 08,
 seconds for 15.
 The expansion route check runs
 both heroes through the full level and again from every saved checkpoint.
-It covers levels 01 through 15.
+CI covers levels 01 through 10.
 These automated timings do not establish human difficulty.
 `tests/expansion_capture.gd` saves rendered route captures. Set
 `CAPTURE_FIXTURE` to a level path and `CAPTURE_MODE=death` to capture the first

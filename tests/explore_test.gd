@@ -24,7 +24,7 @@ func run() -> void:
 	if explore:
 		explore.pressed.emit()
 		await process_frame
-		check(main.level_ids().size() == 15, "All 15 levels are listed.")
+		check(main.level_ids().size() == 10 and main.level_ids().back() == "10", "Explore lists levels 01 to 10 only.")
 		for id: String in main.level_ids():
 			check(not main.level_button(id).disabled, "Explore unlocks " + id)
 		main.level_button("01").pressed.emit()
