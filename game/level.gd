@@ -132,6 +132,7 @@ func load_level(path: String) -> bool:
 	timer.expired.connect(_request_respawn)
 	timer.warning.connect(sound.emit.bind("timer_warning"))
 	player.sound.connect(sound.emit)
+	player.x_limits = Vector2(0.0, float(level["width"] * LevelBuilder.TILE))
 	player.respawn(LevelBuilder.cell_to_world(level["player_start"]))
 	if explore:
 		entities["exit"].set_open(true)

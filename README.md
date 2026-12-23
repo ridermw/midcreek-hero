@@ -376,7 +376,9 @@ To reboot a switch, press E at switch panels 1, 2, and 3 in that order; a wrong
 panel turns them all off. A spark sound marks each arc becoming active.
 Stand on a lift to ride its 96 px platform 5 tiles up. It moves at 64 px/s
 and pauses 1.0 s at both landings. Slide under a low tray; the slide continues until there is room to stand. Press
-into a wall in the air to slow your fall, and jump to kick off it. A restart at a
+into a wall in the air to slow your fall, and jump to kick off it. The left and
+right ends of a level stop the hero with the whole body on the map; they are not
+walls, so there is no wall slide or wall jump there, and no respawn. A restart at a
 checkpoint undoes pickups, diagnoses, repairs, cable reseats, and switch throws
 made after that checkpoint.
 
