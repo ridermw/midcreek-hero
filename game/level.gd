@@ -1183,10 +1183,11 @@ func _respawn() -> void:
 	respawns += 1
 	var spawn := checkpoints.spawn_position
 	if not explore:
-		spawn = checkpoints.restore(timer, tasks)
-		restore_state(checkpoints.level_state)
 		if training:
 			timer.stop()
+		else:
+			spawn = checkpoints.restore(timer, tasks)
+			restore_state(checkpoints.level_state)
 	for node in entities["hazards"] + entities["lifts"]:
 		node.reset_motion()
 	player.respawn(spawn)

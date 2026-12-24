@@ -120,14 +120,16 @@ func check_knock_back() -> void:
 		if checkpoint.position.x < pile.position.x and (reached == null or checkpoint.position.x > reached.position.x):
 			reached = checkpoint
 	level.tasks.complete("r1")
-	level.player.position = reached.position
-	await step_frames(level, 3)
-	check(level.checkpoints.spawn_position.is_equal_approx(reached.position), "Walking into a station records its start.")
 	level.player.position = pile.position + Vector2(0, -1)
 	level.player.velocity = Vector2.ZERO
 	await step_frames(level, 6)
-	check(level.respawns == 1, "A hazard knocks the hero back once.")
-	check(level.player.position.distance_to(reached.position) < 4.0, "The hero is back at the start of that station.")
+	check(level.respawns == 1, "A hit before the next checkpoint still knocks the hero back.")
+	check(level.checkpoints.spawn_position.is_equal_approx(start), "A hit before the next checkpoint returns to the previous start.")
+	check(level.tasks.is_done("r1"), "A finished job stays done after a hit before the next checkpoint.")
+	check(level.entities["gates"][0].open, "A gate for a finished job stays open after that hit.")
+	level.player.position = reached.position
+	await step_frames(level, 3)
+	check(level.checkpoints.spawn_position.is_equal_approx(reached.position), "Walking into a station records its start.")
 	check(level.tasks.is_done("r1"), "A finished job is kept after a knock-back.")
 	check(level.health.segments == 4, "The hit still shows on the hearts.")
 	check(not level.timer.running, "The countdown stays off after a knock-back.")
