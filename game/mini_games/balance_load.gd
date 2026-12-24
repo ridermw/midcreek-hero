@@ -152,6 +152,17 @@ func _quad(c: CanvasItem, origin: Vector2, size: Vector2, color: Color, hollow :
 		c.draw_colored_polygon(points, color)
 
 
+# The load that comes next, above the beam and clear of the support.
+func next_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if placed >= BLOCKS or done:
+		return rects
+	var size: int = queue[placed]
+	for k: int in range(size):
+		rects.append(Rect2(CENTER.x - size * 3.2 + k * 6.4, 4, 5, 5))
+	return rects
+
+
 # Draws into a 160 x 46 plate; the buttons take the right edge.
 func draw(c: CanvasItem, _time: float, _reduced: bool) -> void:
 	_quad(c, Vector2(-58, -1.5), Vector2(116, 3), LIGHT)
@@ -165,8 +176,7 @@ func draw(c: CanvasItem, _time: float, _reduced: bool) -> void:
 			_quad(c, origin, Vector2(4, 4), WARN if tight else GOOD, tight)
 	c.draw_colored_polygon(PackedVector2Array([CENTER, CENTER + Vector2(-7, 11), CENTER + Vector2(7, 11)]), MID)
 	if placed < BLOCKS and not done:
-		var size := queue[placed]
-		for k: int in range(size):
-			c.draw_rect(Rect2(CENTER.x - size * 3.2 + k * 6.4, CENTER.y + 4, 5, 5), NEXT)
+		for rect: Rect2 in next_rects():
+			c.draw_rect(rect, NEXT)
 	for k: int in range(BLOCKS):
 		c.draw_rect(Rect2(CENTER.x - 15.5 + k * 4, CENTER.y + 12, 3, 1.5), GOOD if k < placed else DIM)

@@ -101,6 +101,11 @@ func run() -> void:
 	check(all_winnable and all_won, "Whatever blocks come up, the job can be won.")
 	var slow := job()
 	check(slow.summary().contains("Block 1 of 8"), "The panel has a spoken summary.")
+	var upcoming := slow.next_rects()
+	var above := not upcoming.is_empty()
+	for rect: Rect2 in upcoming:
+		above = above and rect.end.y < slow.CENTER.y - 8.0
+	check(above, "The next load is drawn above the beam, clear of the support.")
 	print("BALANCE_LOAD_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
