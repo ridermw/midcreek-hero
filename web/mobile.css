@@ -54,8 +54,8 @@ body.mobile #canvas { position: fixed; inset: 0; max-width: 100vw; max-height: 1
 #mobile-controls .action-pad .button-a { right: 0; top: 0; background: rgba(40, 150, 80, .8); border-color: #b9f5c9; }
 #mobile-controls .action-pad .button-b { left: 0; bottom: 0; background: rgba(230, 120, 20, .85); border-color: #ffd9a8; }
 #mobile-controls .action-pad .button-b.is-hold { box-shadow: 0 0 0 5px rgba(255, 255, 255, .85); }
-#mobile-controls .action-pad .button-b.is-idle { background: rgba(110, 118, 124, .75); border-color: #aab3b8; }
-#mobile-controls .action-pad .button-b.is-idle svg { opacity: .6; }
+#mobile-controls .action-pad .is-idle { background: rgba(110, 118, 124, .75); border-color: #aab3b8; }
+#mobile-controls .action-pad .is-idle svg { opacity: .6; }
 #mobile-controls [data-action] { touch-action: none; }
 #mobile-controls button[aria-pressed="true"] { filter: brightness(1.35); }
 #mobile-controls button.guidance-cue { outline: 3px solid #c7f36a; outline-offset: 2px; }

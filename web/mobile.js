@@ -430,6 +430,8 @@
   }
   function updateActions(prompt) {
     const b = bModel(prompt);
+    const jump = controls.querySelector('.action-pad [data-action="jump"]');
+    if (jump) jump.classList.toggle("is-idle", prompt?.a?.enabled === false);
     const button = controls.querySelector('.action-pad [data-action="interact"]');
     if (!button) return;
     const shape = `${b.icon}|${b.hold}|${b.enabled}|${b.label}`;
