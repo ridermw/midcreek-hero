@@ -55,6 +55,8 @@ func run() -> void:
 	check(node.cells == taut, "The cable starts on a collision-free taut route.")
 	var frames := 0
 	var moved_while_settling := false
+	var previous_cells := node.cells
+	var largest_jump := 0
 	while not node.is_settled():
 		node._process(1.0 / 60.0)
 		frames += 1
@@ -65,8 +67,14 @@ func run() -> void:
 			if absi(node.cells[i].x - node.cells[i - 1].x) + absi(node.cells[i].y - node.cells[i - 1].y) != 1:
 				disconnected = true
 		check(not disconnected, "The swinging cable stays connected.")
+		for i: int in range(mini(previous_cells.size(), node.cells.size())):
+			var jump := absi(node.cells[i].x - previous_cells[i].x) + absi(node.cells[i].y - previous_cells[i].y)
+			if jump > largest_jump:
+				largest_jump = jump
+		previous_cells = node.cells
 	check(frames > 60, "The settle runs over many frames.")
 	check(moved_while_settling, "The cable moves while settling.")
+	check(largest_jump <= 16, "Each cell settles without a large frame-to-frame jump.")
 	check(Cable.searches - before_searches <= 2, "A connection searches for its path at most twice, not once per frame.")
 	check(node.cells == drop, "The cable settles in the same place as a direct search.")
 	node.free()

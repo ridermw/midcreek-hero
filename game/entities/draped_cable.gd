@@ -53,7 +53,12 @@ func _process(delta: float) -> void:
 
 
 func _rebuild() -> void:
-	cells = final_cells if is_settled() else swing(taut_cells, swing_offsets, solids, sag_factor(age))
+	if is_settled():
+		cells = final_cells
+	else:
+		var animated := swing(taut_cells, swing_offsets, solids, sag_factor(age))
+		var blend := clampf((age - SETTLE_SECONDS * 0.75) / (SETTLE_SECONDS * 0.25), 0.0, 1.0)
+		cells = blend_to_rest(animated, final_cells, solids, blend)
 	queue_redraw()
 
 
@@ -132,27 +137,65 @@ static func swing_at(start: Array[Vector2i], offsets: Dictionary, solid_cells: D
 	return result
 
 
+static func blend_to_rest(animated: Array[Vector2i], resting: Array[Vector2i], solid_cells: Dictionary, blend: float) -> Array[Vector2i]:
+	if blend <= 0.0 or animated.is_empty() or resting.is_empty():
+		return animated
+	var safe := animated
+	for attempt: int in range(8):
+		var candidate := blend_route(animated, resting, solid_cells, blend)
+		if not candidate.is_empty():
+			return candidate
+		blend *= 0.5
+	return safe
+
+
+static func blend_route(animated: Array[Vector2i], resting: Array[Vector2i], solid_cells: Dictionary, blend: float) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for i: int in range(resting.size()):
+		var closest := 0
+		var closest_distance := 1000000
+		for j: int in range(animated.size()):
+			var distance := absi(animated[j].x - resting[i].x) * 4 + absi(animated[j].y - resting[i].y)
+			if distance < closest_distance:
+				closest = j
+				closest_distance = distance
+		var moved := Vector2i(roundi(lerpf(animated[closest].x, resting[i].x, blend)), roundi(lerpf(animated[closest].y, resting[i].y, blend)))
+		if i > 0 and i < resting.size() - 1 and blocked(solid_cells, moved):
+			moved = resting[i]
+		if result.is_empty():
+			result.append(moved)
+			continue
+		var previous := result[result.size() - 1]
+		if previous == moved:
+			continue
+		var bridge := bridge_cells(previous, moved, solid_cells, i == resting.size() - 1)
+		if bridge.is_empty():
+			return []
+		result.append_array(bridge)
+	return result
+
+
 static func bridge_cells(from: Vector2i, to: Vector2i, solid_cells: Dictionary, allow_blocked_end: bool) -> Array[Vector2i]:
 	var candidates: Array[Array] = []
 	var horizontal_first: Array[Vector2i] = []
-	var corner := Vector2i(to.x, from.y)
-	if corner != from and corner != to:
-		horizontal_first.append(corner)
+	var x_step := signi(to.x - from.x)
+	if x_step != 0:
+		for x: int in range(from.x + x_step, to.x + x_step, x_step):
+			horizontal_first.append(Vector2i(x, from.y))
 	var y_step := signi(to.y - from.y)
 	if y_step != 0:
 		for y: int in range(from.y + y_step, to.y + y_step, y_step):
-			var point := Vector2i(to.x, y)
-			if point != from and point != corner:
-				horizontal_first.append(point)
+			horizontal_first.append(Vector2i(to.x, y))
 	if horizontal_first.is_empty() or horizontal_first[horizontal_first.size() - 1] != to:
 		horizontal_first.append(to)
 	candidates.append(horizontal_first)
 	var vertical_first: Array[Vector2i] = []
 	if y_step != 0:
 		for y: int in range(from.y + y_step, to.y + y_step, y_step):
-			var point := Vector2i(from.x, y)
-			if point != from:
-				vertical_first.append(point)
+			vertical_first.append(Vector2i(from.x, y))
+	if x_step != 0:
+		for x: int in range(from.x + x_step, to.x + x_step, x_step):
+			vertical_first.append(Vector2i(x, to.y))
 	if vertical_first.is_empty() or vertical_first[vertical_first.size() - 1] != to:
 		vertical_first.append(to)
 	if vertical_first != horizontal_first:
