@@ -223,7 +223,8 @@ func refresh_tasks() -> void:
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
 		task_list.add_child(row)
-	task_list.visible = not visual_cues
+	task_list.visible = not visual_cues and not training
+	_refresh_accessibility_description()
 
 
 func task_lines() -> Array[String]:
@@ -339,6 +340,10 @@ func _refresh_accessibility_description() -> void:
 		parts.append(_prompt_description)
 	if not carry_label.text.is_empty():
 		parts.append(carry_label.text)
+	if visual_cues:
+		var lines := task_lines()
+		if not lines.is_empty():
+			parts.append("Tasks: " + "; ".join(lines))
 	var description := " | ".join(parts)
 	if description == _accessibility_description:
 		return

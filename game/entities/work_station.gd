@@ -137,8 +137,9 @@ func _draw() -> void:
 		draw_circle(sites[i] + Vector2(10, -height + 8), 3.0, color)
 		if visual_cues:
 			var count := i + 1
-			CueMarks.pips(self, sites[i] + Vector2(-(count * CueMarks.PIP + (count + 1) * CueMarks.GAP) / 2.0, -height - 22), count, tint)
-			CueMarks.order_mark(self, sites[i] + Vector2(18, -height - 16), order_index, tint)
+			var pip_width := count * CueMarks.PIP + (count + 1) * CueMarks.GAP
+			CueMarks.pips(self, sites[i] + Vector2(-pip_width / 2.0, -height - 22), count, tint)
+			CueMarks.order_mark(self, sites[i] + Vector2(pip_width / 2.0 + 11.0, -height - 15), order_index, tint)
 			if kind == "restore_cooling" and i == 0 and order.unit.valve_open and not order.unit.filter_installed and art != null:
 				draw_texture(art.texture("work", "filter"), sites[i] + Vector2(-8, -height - 42))
 		else:
