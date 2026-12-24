@@ -66,7 +66,10 @@ static func collect(level: Node2D) -> Array:
 			result.append({"node": source, "rect": Rect2(source.position + Vector2(-size.x / 2.0, -size.y), size), "strength": TARGET if target != null and target["node"] == source else USABLE})
 	for rack in level.entities["racks"]:
 		if not rack.done and (rack.kind != "fetch" or level.carried_part == rack.task_id):
-			result.append({"node": rack, "rect": Rect2(rack.position + Vector2(-20, -96), Vector2(40, 96)), "strength": TARGET if target != null and target["node"] == rack else USABLE})
+			var mark := {"node": rack, "rect": Rect2(rack.position + Vector2(-20, -96), Vector2(40, 96)), "strength": TARGET if target != null and target["node"] == rack else USABLE}
+			if rack.kind == "fetch":
+				mark["tint"] = rack.tint()
+			result.append(mark)
 	for port in level.entities["ports"]:
 		if not port.done:
 			result.append({"node": port, "rect": Rect2(port.position + Vector2(-16, -72), Vector2(32, 32)), "strength": TARGET if target != null and target["node"] == port else USABLE})
@@ -122,7 +125,7 @@ func _draw() -> void:
 		var rect: Rect2 = mark["rect"]
 		var strength: int = mark["strength"]
 		var level_alpha := alpha(strength, clock, reduced_motion)
-		var color := TARGET_COLOR if strength == TARGET else USABLE_COLOR
+		var color: Color = mark.get("tint", TARGET_COLOR if strength == TARGET else USABLE_COLOR)
 		var center := rect.get_center()
 		var pad := pad_for(strength, clock, reduced_motion)
 		var radius := Vector2(rect.size.x / 2.0 + pad, rect.size.y / 2.0 + pad)

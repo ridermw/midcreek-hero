@@ -7,7 +7,8 @@ HEADER = {'name': 'Hot Aisle',
  'par_seconds': 120,
  'music': 'level2',
  'background': 'hot-aisle',
- 'prompts': [{'x': 2, 'action': 'jump', 'intent': 'press', 'text': 'jump the vents', 'status': 'Heat vents blast on a cycle. Wait for a safe opening.'},
+ 'visual_cues': True,
+ 'prompts': [{'x': 2, 'action': 'jump', 'intent': 'press', 'text': 'jump the gap in the floor', 'status': ''},
              {'x': 12, 'action': 'move_right', 'intent': 'hold', 'text': 'run over the spare PSU to pick it up', 'status': ''},
              {'x': 24, 'task': 'f1', 'action': 'repair', 'intent': 'hold', 'text': 'install the PSU at the rack', 'status': ''},
              {'x': 49, 'task': 'd1', 'action': 'diagnose', 'intent': 'press', 'text': 'diagnose the rack', 'status': 'Diagnose before repairing.'},
@@ -45,7 +46,7 @@ def build():
     L = Layout(520)
     S = L.stand
     L.start()
-    L.vent(8)
+    L.pit(8, 10)
     L.part(14, S, "D")
     L.vent(20)
     L.rack(26, S, "A", "deliver")

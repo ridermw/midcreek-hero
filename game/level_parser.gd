@@ -108,6 +108,9 @@ func _check_header(header: Dictionary) -> String:
 		return "par_seconds must be above 0 and below sla_seconds."
 	if header.has("training") and not header["training"] is bool:
 		return "Header key 'training' must be true or false."
+	if header.has("visual_cues"):
+		if not header["visual_cues"] is bool:
+			return "Header key 'visual_cues' must be true or false."
 	var gate_error := _check_gates(header)
 	if not gate_error.is_empty():
 		return gate_error

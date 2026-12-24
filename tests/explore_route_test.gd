@@ -81,14 +81,33 @@ func check_snag() -> void:
 	level.explore = true
 	level.level_path = "res://levels/01-cold-aisle.level"
 	root.add_child(level)
+	# The level opens with gaps in the floor that only a jump crosses.
+	var floor_row: int = level.level["height"] - 1
+	var gaps: Array[int] = []
+	for x: int in range(1, level.level["width"]):
+		if not level.level["solids"].has(Vector2i(x, floor_row)) and level.level["solids"].has(Vector2i(x - 1, floor_row)):
+			gaps.append(x)
+	var snag: Node2D = level.entities.hazards[0]
 	Input.action_press("move_right")
 	var contact := false
-	for frame in range(150):
+	var jump_frames := 0
+	for frame in range(600):
 		await physics_frame
-		if level.entities.hazards[0].hit_rect().intersects(level.player.hit_rect()):
+		var edge_gap: float = gaps[0] * 32.0 - level.player.position.x
+		if jump_frames == 0 and edge_gap > 0.0 and edge_gap < 40.0 and gaps.size() > 1:
+			gaps.pop_front()
+			jump_frames = 20
+			Input.action_press("jump")
+		elif jump_frames > 0:
+			jump_frames -= 1
+			if jump_frames == 0:
+				Input.action_release("jump")
+		if snag.hit_rect().intersects(level.player.hit_rect()):
 			contact = true
-	check(contact and level.health.hits_taken == 0 and level.player.position.x > 450, "Run through a patrolling snag without damage.")
-	for frame in range(150):
+		if contact and level.player.position.x > snag.position.x + 128.0:
+			break
+	check(contact and level.respawns == 0 and level.health.hits_taken == 0, "Run through a patrolling snag without damage.")
+	for frame in range(600):
 		await physics_frame
 		if level.respawns > 0:
 			break

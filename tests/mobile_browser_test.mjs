@@ -319,6 +319,15 @@ try {
   await cdp("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
   await cdp("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [origin]});
   await moveTouches([right]);
+  // The level opens with a gap in the floor, so hop with the second thumb until the first rack is in reach.
+  const hopper = {...await point('[data-action="jump"]'), id: 3};
+  for (let i = 0; i < 60; i++) {
+    if (await evaluate('document.querySelector(\'.action-pad [data-action="interact"].is-hold:not(.is-idle)\') !== null')) break;
+    await cdp("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [hopper]});
+    await delay(80);
+    await cdp("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: [hopper]});
+    await delay(420);
+  }
   await wait('document.querySelector(\'.action-pad [data-action="interact"].is-hold:not(.is-idle)\') !== null');
   const repair = {...await point('[data-action="interact"]'), id: 2};
   await cdp("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [right, repair]});

@@ -225,6 +225,7 @@ func load_level(path: String) -> bool:
 		timer.start(float(level["header"]["sla_seconds"]))
 	checkpoints.begin(player.position, timer, tasks, capture_state())
 	hud.art = art
+	hud.visual_cues = bool(level["header"].get("visual_cues", false))
 	for segment: TextureRect in hud.segments:
 		segment.texture = art.texture("ui", "health-full")
 		segment.custom_minimum_size = segment.texture.get_size() * 3
@@ -490,6 +491,8 @@ func step(delta: float) -> void:
 		_update_work_interaction(delta, feet, focus)
 	for gate in entities["gates"]:
 		gate.set_open(tasks.is_done(gate.task_id))
+	for rack in entities["racks"]:
+		rack.set_lit(rack.kind == "fetch" and not rack.done and carried_part == rack.task_id)
 	var door = entities["exit"]
 	if tasks.required_done() and not door.open:
 		sound.emit("door_open")

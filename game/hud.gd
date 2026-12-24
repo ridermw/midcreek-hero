@@ -43,6 +43,8 @@ var message_label := Label.new()
 var carry_label := Label.new()
 var _accessibility_description := ""
 var training := false
+# Pictures explain the level, so no hint words or key labels are drawn; the same words stay in the description for screen readers.
+var visual_cues := false
 var skip_button: Button
 var _timer: SlaTimer
 var _tasks: TaskSystem
@@ -305,6 +307,10 @@ func prompt_model() -> Dictionary:
 	model["a"] = {"icon": "jump", "enabled": jump_enabled, "label": "Jump", "ring": "", "fill": 0.0}
 	model["paused"] = not panel_buttons.is_empty()
 	model["glow"] = panel_glow
+	model["quiet"] = visual_cues
+	if visual_cues:
+		model["status"] = ""
+		model["graphic"] = {}
 	model["reduced_motion"] = reduced_motion
 	if not panel_buttons.is_empty():
 		model["a"] = panel_buttons["a"]
@@ -319,7 +325,7 @@ func _refresh_prompt() -> void:
 	var model := prompt_model()
 	prompt_graphic.show_model(model)
 	control_buttons.show_model(model, control_display)
-	hold_label.visible = not model["action"].is_empty() and model["intent"] == "hold" and model["graphic"].get("shape") != "stick"
+	hold_label.visible = not visual_cues and not model["action"].is_empty() and model["intent"] == "hold" and model["graphic"].get("shape") != "stick"
 	if model["description"] != _prompt_description:
 		_prompt_description = model["description"]
 		prompt_label.text = model["status"]
