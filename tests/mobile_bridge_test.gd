@@ -192,11 +192,14 @@ func exercise_tasks(main: Node, bridge: Node) -> void:
 	var port: Node = level.entities["ports"][0]
 	level.player.position = port.position
 	touch_step(bridge, level, &"interact")
-	check(port.state == "active", "Touch B starts a cable sequence.")
-	touch_step(bridge, level, &"interact")
-	check(not port.done, "Two presses do not finish a cable.")
-	touch_step(bridge, level, &"interact")
-	check(port.done, "Touch finishes a cable with three B presses.")
+	check(port.state == "active" and level.mini_game != null and bridge.menu_model()["prompt"]["paused"], "Touch B opens the reel-in panel and the page is told it is paused.")
+	check(bridge.menu_model()["prompt"]["a"]["icon"] == "slack" and bridge.menu_model()["prompt"]["b"]["icon"] == "reel", "The page gets the reel-in pictures for A and B.")
+	level.mini_game.plug = 0.999
+	bridge.command({"type": "action", "action": &"interact", "down": true})
+	bridge.input.advance()
+	level.step(1.0 / 60.0)
+	bridge.command({"type": "action", "action": &"interact", "down": false})
+	check(port.done and not bridge.menu_model()["prompt"]["paused"], "Holding touch B reels the cable in and gives the buttons back.")
 	main._level_files["01"] = "res://tests/fixtures/hot_aisle.level"
 	main.start_level("01")
 	await process_frame
