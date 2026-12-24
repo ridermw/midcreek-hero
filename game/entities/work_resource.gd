@@ -47,7 +47,7 @@ func _draw() -> void:
 	if visual_cues:
 		if is_refill():
 			CueMarks.refill(self, top, tint)
-			CueMarks.order_mark(self, top + Vector2(14, 0), order_index, tint)
+			CueMarks.order_mark(self, top + CueMarks.REFILL_ORDER_MARK_OFFSET, order_index, tint)
 		else:
 			CueMarks.order_mark(self, top, order_index, tint)
 		return

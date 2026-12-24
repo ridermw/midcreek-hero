@@ -4,6 +4,7 @@ const LEVEL_SCENE := preload("res://game/level.tscn")
 const LevelParser = preload("res://game/level_parser.gd")
 const Halo = preload("res://game/halo.gd")
 const Rack = preload("res://game/entities/rack.gd")
+const CueMarks = preload("res://game/cue_marks.gd")
 const DT := 1.0 / 60.0
 const COLD := "res://levels/01-cold-aisle.level"
 const HOT := "res://levels/02-hot-aisle.level"
@@ -145,6 +146,9 @@ func check_later_levels() -> void:
 			check(model["quiet"] and model["status"] == "" and level.hud.prompt_label.text == "" and not level.hud.hold_label.visible and not level.hud.prompt_graphic.visible, "%s: '%s' draws no words." % [slug, spoken])
 		for node: Node in level.entities["switches"] + level.entities["work"] + level.entities["work_resources"]:
 			check(node.visual_cues, "%s: %s draws pictures, not labels." % [slug, node.name])
+		for source: Node in level.entities["work_resources"]:
+			if source.order.definition["type"] == "extinguish_fire":
+				check(CueMarks.REFILL_ORDER_MARK_OFFSET.x >= 22.0, "%s: refill and order badges have a clear gap." % slug)
 		check(level.hud.task_list.get_child_count() > 0 and level.hud.task_list.get_children().all(func(row: Node) -> bool: return not (row.get_child(1) as Label).visible and row.get_child(0).visible), "%s: the task list keeps its done and open icons but draws no words." % slug)
 		check(level.hud.task_lines().size() == level.tasks.entries().size(), "%s: task instructions stay available to screen readers." % slug)
 		check(level.hud.prompt_row.accessibility_description.contains(level.hud.task_lines()[0]), "%s: the task words are in the native screen reader description." % slug)

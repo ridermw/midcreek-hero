@@ -9,6 +9,7 @@ const ORDER_COLORS := [
 const PLATE := Color(0.04, 0.07, 0.1, 0.9)
 const PIP := 6.0
 const GAP := 3.0
+const REFILL_ORDER_MARK_OFFSET := Vector2(22.0, 0.0)
 
 
 static func order_color(index: int) -> Color:
