@@ -75,6 +75,43 @@ func repair_all() -> void:
 		frames(60)
 
 
+# Rects are given as on an 844 x 390 phone screen and scaled up to the game view, as the web page reports them.
+func check_placement(view: Vector2, phone: bool, machine: Rect2, label: String) -> void:
+	var k := view.x / 844.0
+	var panel := MiniGamePanel.new()
+	var avoid: Array[Rect2] = []
+	if phone:
+		for rect: Rect2 in [Rect2(10, 10, 80, 46), Rect2(323, 10, 197, 44), Rect2(653, 10, 181, 44)]:
+			avoid.append(Rect2(rect.position * k, rect.size * k))
+		machine = Rect2(machine.position * k, machine.size * k)
+	panel.set_avoid(avoid)
+	panel.target = machine
+	panel.anchor = machine.position + Vector2(machine.size.x / 2.0, 0.0)
+	var placed := panel.layout(view)
+	var rect: Rect2 = placed["rect"]
+	var border: float = MiniGamePanel.BORDER_EXTENT * placed["scale"]
+	for other: Rect2 in avoid:
+		check(not rect.grow(border).intersects(other), "The panel for " + label + " stays off the timer and buttons.")
+	check(not rect.grow(MiniGamePanel.INK_EXTENT * placed["scale"]).intersects(machine),
+		"The panel border for " + label + " does not cover its rack.")
+	check(Rect2(Vector2.ZERO, view).encloses(rect), "The panel for " + label + " stays inside the view.")
+	check(placed["pointer"] != "none", "The pointer for " + label + " lands on the rack.")
+	var tip := rect.position
+	match placed["pointer"]:
+		"down", "up":
+			tip.x += clampf((machine.get_center().x - rect.position.x) / placed["scale"], 10.0, 128.0) * placed["scale"]
+			tip.y += (MiniGamePanel.PLATE.y + MiniGamePanel.POINTER if placed["pointer"] == "down" else -MiniGamePanel.POINTER) * placed["scale"]
+		"left", "right":
+			tip.y += clampf((machine.get_center().y - rect.position.y) / placed["scale"], 10.0, MiniGamePanel.PLATE.y - 10.0) * placed["scale"]
+			tip.x += (MiniGamePanel.PLATE.x + MiniGamePanel.POINTER if placed["pointer"] == "right" else -MiniGamePanel.POINTER) * placed["scale"]
+	check(Rect2(machine.position - Vector2.ONE, machine.size + Vector2(2, 2)).has_point(tip),
+		"The pointer tip for " + label + " reaches the rack.")
+	var gap := maxf(maxf(machine.position.x - rect.end.x, rect.position.x - machine.end.x),
+		maxf(machine.position.y - rect.end.y, rect.position.y - machine.end.y))
+	check(gap <= MiniGamePanel.POINTER * placed["scale"] + 1.0, "The panel for " + label + " sits right against its rack.")
+	panel.free()
+
+
 func run() -> void:
 	load_fixture()
 	check(level.error_message.is_empty(), "The hot aisle fixture loads: " + level.error_message)
@@ -192,6 +229,12 @@ func run() -> void:
 	check(plate.position.y >= status_rect.end.y + MiniGamePanel.EDGE + MiniGamePanel.BORDER_EXTENT * avoided.scale_for(Vector2(1560, 720)),
 		"The panel and its border clear the phone status strip.")
 	avoided.free()
+
+	check_placement(Vector2(1480, 684), true, Rect2(358, 88, 40, 107), "a raised rack on a phone")
+	check_placement(Vector2(1480, 684), true, Rect2(358, 250, 40, 105), "a floor rack on a phone")
+	check_placement(Vector2(1280, 720), false, Rect2(600, 150, 80, 192), "a raised rack on a desktop")
+	check_placement(Vector2(1280, 720), false, Rect2(710, 150, 80, 192), "a rack near the plate edge")
+	check_placement(Vector2(1280, 720), false, Rect2(1188, 400, 80, 192), "a rack near the screen edge")
 
 	var panel_source := FileAccess.get_file_as_string("res://game/mini_game_panel.gd")
 	check(panel_source.contains("draw_rect(Rect2(-2.5, -1.5, PLATE.x + 5.0, PLATE.y + 3.0), INK, false, BORDER_EXTENT)")

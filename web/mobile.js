@@ -816,12 +816,16 @@
       if (enabled) build();
     },
     render,
-    statusBounds() {
-      if (!status || status.hidden) return "";
+    avoidBounds() {
       const canvas = document.getElementById("canvas")?.getBoundingClientRect();
-      const bounds = status.getBoundingClientRect();
-      const normalized = relativeRect(bounds, canvas);
-      return normalized.length ? JSON.stringify(normalized) : "";
+      const nodes = [status, document.querySelector(".play-tools"), document.querySelector("#mobile-tasks summary")];
+      const rects = [];
+      for (const node of nodes) {
+        if (!node || node.hidden || node.getClientRects().length === 0) continue;
+        const normalized = relativeRect(node.getBoundingClientRect(), canvas);
+        if (normalized.length) rects.push(normalized);
+      }
+      return JSON.stringify(rects);
     },
     releaseAll,
     reportError,

@@ -288,7 +288,7 @@ func go_to(target: String, data: Dictionary = {}) -> void:
 		_restart.text = "Restart level" if level.explore else "Restart work order"
 		level.process_mode = Node.PROCESS_MODE_PAUSABLE
 		level.mobile_input = mobile.input
-		level.status_rect_provider = Callable(mobile, "status_rect_in_viewport")
+		level.avoid_rects_provider = Callable(mobile, "avoid_rects_in_viewport")
 		level.finished.connect(_on_level_finished)
 		level.sound.connect(play_sfx)
 		screen = level
