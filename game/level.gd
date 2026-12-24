@@ -1042,8 +1042,8 @@ func _step_mini_game(delta: float) -> void:
 
 func _step_reel_in(delta: float) -> void:
 	var events: Array[String] = mini_game.step(delta, {
-		"a_down": _action_held(&"jump"),
-		"b_down": _action_held(&"interact"),
+		"a_down": _action_held(&"jump") or _action_pressed(&"jump"),
+		"b_down": _action_held(&"interact") or _action_pressed(&"interact"),
 	})
 	mini_game_port.set_reeling(mini_game.plug)
 	for event: String in events:
