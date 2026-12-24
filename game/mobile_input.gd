@@ -33,3 +33,9 @@ func clear() -> void:
 	_held.clear()
 	_pending.clear()
 	_pressed.clear()
+
+
+# Drops unread presses but keeps what a finger still holds, so a thumb that stays down works after a respawn.
+func forget_presses() -> void:
+	_pending.clear()
+	_pressed.clear()

@@ -64,6 +64,10 @@ var _fatal_remaining := 0.0
 var _repair_tick: float = 0.0
 var carried_part: String = ""
 var work_inventory := WorkInventory.new()
+var _held_id := ""
+var _held_kind := ""
+var _held_from := Vector2.ZERO
+var _held_to := Vector2.ZERO
 var _diagnose_remaining: float = 0.0
 var _switch_error_remaining: float = 0.0
 var _previous_actions: Dictionary = {}
@@ -143,6 +147,7 @@ func load_level(path: String) -> bool:
 		return false
 	player.character = character
 	player.configure(animations)
+	player.carried.art = art
 	if level["header"].get("darkness", false):
 		_build_darkness()
 	var builder := LevelBuilder.new()
@@ -334,7 +339,7 @@ func _fill_above(texture: Texture2D, sprite: Sprite2D, width: float) -> Sprite2D
 
 func _physics_process(delta: float) -> void:
 	if mobile_input != null and (exit_active or wipe.active()) and _touch_pressed():
-		_skip_screen_change()
+		skip_screen_change()
 	step(delta)
 
 
@@ -422,7 +427,8 @@ func step(delta: float) -> void:
 		if not part.taken and carried_part.is_empty() and work_inventory.carried.is_empty() and part.hit_rect().intersects(body):
 			part.take()
 			carried_part = part.task_id
-			hud.set_carry("Carrying " + PART_LABELS[part.kind])
+			_held_from = part.position + Vector2(0, -14)
+			_sync_held()
 			sound.emit("pickup")
 	if entities["work"].is_empty():
 		if not _update_switches(feet) and not _update_ports(delta, feet):
@@ -473,11 +479,6 @@ func restore_state(state: Dictionary) -> void:
 		return
 	carried_part = String(state["carried_part"])
 	work_inventory.restore_state(state["work_inventory"])
-	var label := ""
-	for part in entities["parts"]:
-		if part.task_id == carried_part:
-			label = "Carrying " + PART_LABELS[part.kind]
-	hud.set_carry(label)
 	_diagnose_remaining = 0.0
 	_switch_error_remaining = 0.0
 	hud.set_prompt(ControlPrompt.make())
@@ -486,18 +487,60 @@ func restore_state(state: Dictionary) -> void:
 			entities[group][i].restore_state(state[group][i])
 	for station in entities["work"]:
 		station.apply_effects()
-	_refresh_work_sources()
+	_refresh_work_sources(false)
 	if lights != null:
 		lights.resync(self)
 
 
-func _refresh_work_sources() -> void:
+func _refresh_work_sources(animate := true) -> void:
 	for source in entities["work_resources"]:
 		source.queue_redraw()
+	_sync_held(animate)
+
+
+func _held_now() -> Array[String]:
 	if not work_inventory.carried.is_empty():
-		hud.set_carry("Carrying %s (%s)" % [work_inventory.items[work_inventory.carried], work_inventory.carried])
-	elif carried_part.is_empty():
-		hud.set_carry("")
+		return [work_inventory.carried, work_inventory.items[work_inventory.carried], "Carrying %s (%s)" % [work_inventory.items[work_inventory.carried], work_inventory.carried]]
+	for part in entities["parts"]:
+		if part.task_id == carried_part and not carried_part.is_empty():
+			return ["part:" + carried_part, part.kind, "Carrying " + PART_LABELS[part.kind]]
+	return ["", "", ""]
+
+
+# Keeps the hands, the screen reader text and the carried state in step; animates only real changes.
+func _sync_held(animate := true) -> void:
+	var now := _held_now()
+	hud.set_carry(now[2])
+	if now[0] == _held_id:
+		if animate:
+			return
+	var previous_id := _held_id
+	var previous_kind := _held_kind
+	_held_id = now[0]
+	_held_kind = now[1]
+	var origin := Vector2.ZERO
+	if animate:
+		origin = _held_from
+	if not previous_id.is_empty() and animate:
+		var destination := _held_to
+		if not _held_id.is_empty():
+			destination = _source_position(previous_id, destination)
+		player.carried.release(previous_kind, destination)
+	if _held_id.is_empty():
+		player.carried.clear()
+	elif animate:
+		player.carried.hold(_held_kind, origin)
+	else:
+		player.carried.hold(_held_kind)
+	_held_from = player.position
+	_held_to = player.position
+
+
+func _source_position(item_id: String, fallback: Vector2) -> Vector2:
+	for source in entities["work_resources"]:
+		if source.order.resource_id(source.index) == item_id:
+			return source.position + Vector2(0, -16)
+	return fallback
 
 
 func _update_work_interaction(delta: float, feet: Vector2) -> void:
@@ -555,12 +598,14 @@ func _update_work_interaction(delta: float, feet: Vector2) -> void:
 		hud.set_prompt(ControlPrompt.make("repair", "press", verb))
 		if _action_pressed(&"repair"):
 			source_target.order.collect(source_target.index)
+			_held_from = source_target.position + Vector2(0, -16)
 			_refresh_work_sources()
 			sound.emit("pickup")
 		return
 	if target == null:
 		hud.set_prompt(_level_prompt(feet))
 		return
+	_held_to = target.sites[site] + Vector2(0, -24)
 	var result: Dictionary = target.order.step(site, _action_held(&"repair"), _action_pressed(&"repair"), _action_held(&"diagnose"), _action_pressed(&"diagnose"), delta)
 	player.locked = result["locked"]
 	player.action = result["action"]
@@ -755,7 +800,8 @@ func _update_repair(delta: float, feet: Vector2) -> void:
 		if target.work(delta):
 			if target.kind == "fetch":
 				carried_part = ""
-				hud.set_carry("")
+				_held_to = target.position + Vector2(0, -24)
+				_sync_held()
 				sound.emit("deliver")
 			else:
 				sound.emit("repair_done")
@@ -878,7 +924,7 @@ func _respawn() -> void:
 		action_override.clear()
 		_repair_tick = 0.0
 		if mobile_input != null:
-			mobile_input.clear()
+			mobile_input.forget_presses()
 		player.locked = false
 		player.action = &""
 		freeze_world(false)
@@ -915,6 +961,7 @@ func _finish() -> void:
 
 
 func _apply_reduced_motion() -> void:
+	player.carried.reduced_motion = hud.reduced_motion
 	player.reduced_motion = hud.reduced_motion
 	wipe.reduced_motion = hud.reduced_motion
 
@@ -989,7 +1036,8 @@ func _touch_pressed() -> bool:
 	return false
 
 
-func _skip_screen_change() -> bool:
+# Any tap, key or button skips a wipe or the finish hold.
+func skip_screen_change() -> bool:
 	if exit_active:
 		skip_exit()
 		return true
@@ -1004,5 +1052,5 @@ func _input(event: InputEvent) -> void:
 		or (event is InputEventJoypadButton and event.pressed)
 	if not pressed or not (exit_active or wipe.active()):
 		return
-	if _skip_screen_change():
+	if skip_screen_change():
 		get_viewport().set_input_as_handled()

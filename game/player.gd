@@ -5,6 +5,7 @@ signal sound(sound_name: String)
 signal effect(kind: StringName, at: Vector2, strength: float, direction: float)
 
 const PlayerMotor = preload("res://game/player_motor.gd")
+const CarriedItem = preload("res://game/carried_item.gd")
 const HeroAnimations = preload("res://game/animation_library.gd")
 const BODY_SIZE := Vector2(18, 64)
 const EDGE_INSET := 40.0
@@ -51,11 +52,15 @@ var x_limits := Vector2(-INF, INF)
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var collision: CollisionShape2D = $Collision
+var carried: CarriedItem
 
 
 func _ready() -> void:
 	_shape = (collision.shape as RectangleShape2D).duplicate()
 	collision.shape = _shape
+	carried = CarriedItem.new()
+	carried.name = "Carried"
+	add_child(carried)
 
 
 static func choose_clip(
@@ -232,6 +237,7 @@ func update_animation() -> void:
 	if sprite.sprite_frames == null:
 		return
 	var clip := choose_clip(is_on_floor(), velocity, sliding, hurt_remaining > 0.0, action, motor.climbing)
+	carried.pose(-1.0 if motor.facing < 0.0 else 1.0, clip)
 	if clip == &"climb":
 		# Face the ladder: the climb clip is drawn from behind, so it never mirrors.
 		sprite.flip_h = false

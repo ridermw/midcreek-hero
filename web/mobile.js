@@ -50,11 +50,11 @@
     return action === "jump" || action === "slide" || (action === prompt?.action && !prompt.approach);
   }
 
-  function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false) {
+  function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false, held = "") {
     const steering = compact && model.display === "touch" && model.action?.startsWith("move_");
     const hold = !steering && model.action && model.intent === "hold";
     const hint = model.approach ? "Approach the work site" : hold ? "Hold" : "";
-    const description = [model.description, carry].filter(Boolean).join(" | ");
+    const description = [model.description, carry, held].filter(Boolean).join(" | ");
     const visibleText = compact
       ? [hint, model.status, carry].filter(Boolean).join(" | ")
       : description;
@@ -543,6 +543,10 @@
       document.addEventListener(name, refuseZoom, {capture: true, passive: false});
     }
     for (const name of ["touchend", "touchcancel"]) document.addEventListener(name, dropLiftedTouches, true);
+    // The stick zone swallows taps on empty screen, so any touch tells the game to skip a wipe.
+    document.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch" && inPlay()) send({type: "skip"});
+    }, true);
     shell.addEventListener("contextmenu", event => event.preventDefault());
     // Menu taps reach the game canvas directly, so audio resumes on any gesture.
     for (const name of ["pointerdown", "pointerup", "touchend"]) document.addEventListener(name, resumeAudio, true);
@@ -591,7 +595,8 @@
     if (playing) updateActions(model.prompt);
     renderPrompt(promptText, promptGraphic, controls.querySelectorAll("[data-action]"),
       playing ? model.prompt : {}, playing ? model.carry : "",
-      matchMedia("(prefers-reduced-motion: reduce)").matches, true, promptAnnouncement);
+      matchMedia("(prefers-reduced-motion: reduce)").matches, true, promptAnnouncement, false,
+      playing ? model.held : "");
     const slide = controls.querySelector('[data-action="slide"]');
     slide?.classList.toggle("guidance-cue", playing && !!model.slide_nearby);
     if (revision !== model.revision) rebuildTwins();
