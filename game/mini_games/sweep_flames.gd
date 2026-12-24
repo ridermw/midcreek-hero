@@ -198,7 +198,11 @@ func summary() -> String:
 	if done:
 		return "All flames out"
 	var tank_text := "Tank empty. Let go of B to refill" if dry else "Tank ready"
-	return "%s. %d of %d flames burning" % [tank_text, burning(), FLAMES]
+	var lit: Array[String] = []
+	for i: int in range(FLAMES):
+		if heights[i] > 0.0:
+			lit.append(str(i + 1))
+	return "%s. Flames burning: %s" % [tank_text, ", ".join(lit)]
 
 
 func _flame_x(i: int) -> float:

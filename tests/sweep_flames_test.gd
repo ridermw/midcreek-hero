@@ -172,6 +172,11 @@ func run() -> void:
 	last_drop.step(DT, {"b_down": true})
 	check(last_drop.done and last_drop.mistakes == 0 and last_drop.edge() == "good", "Using the last drop to put out the last flame is a win, not a mistake.")
 
+	var quick := Game.new()
+	quick.start(7)
+	quick.step(DT, {"b_down": true, "b_pressed": true})
+	check(quick.pressed_any and quick.spraying, "A fresh press counts even if the release between ticks was missed.")
+
 	var held_open := Game.new()
 	held_open.start(7)
 	for i: int in range(120):
@@ -199,7 +204,7 @@ func run() -> void:
 
 	game = job()
 	check(game.buttons()["a"]["icon"] == "turn" and game.buttons()["b"]["icon"] == "spray" and game.buttons()["b"]["hold"] and not game.buttons()["a"]["hold"], "A turns and B is a hold button for the spray.")
-	check(game.summary().contains("Tank") and game.summary().contains("flames"), "The panel has a spoken summary.")
+	check(game.summary().contains("Tank") and game.summary().contains("Flames burning"), "The panel has a spoken summary that names the flames still burning.")
 	var spoken := game.summary()
 	var steady := true
 	for i: int in range(120):
