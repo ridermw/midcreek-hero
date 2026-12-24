@@ -1,6 +1,6 @@
 """Author expansion geometry and ordinary input routes together."""
 
-from tools.levels.layout import Layout
+from tools.levels.layout import Layout, ROOT
 from tools.levels.mini_game_plans import LOCK, PRESSURE, SWEEP
 
 # What BalanceLoad.blocks deals for each power job, which is the same every time.
@@ -19,11 +19,12 @@ class WorkLayout(Layout):
         self.route_column = 3
         self.start(self.route_column)
 
-    def go(self, column, across_ladder=False):
+    def go(self, column, across_ladder=False, short=0):
         direction = "move_right" if column >= self.route_column else "move_left"
+        # A one-tile gap in a floor is narrower than the hero plus a run's drift, so stop short of the far edge.
         self.route.append({
             "hold": [direction, "move_up"] if across_ladder else [direction],
-            "until_x": self.cx(column),
+            "until_x": self.cx(column) - (short if direction == "move_right" else -short),
             "max_seconds": 12,
         })
         self.stop()
@@ -76,16 +77,16 @@ class WorkLayout(Layout):
                 self.route.append({"tap": "jump"})
             self.route.append({"wait": 0.1})
 
-    def climb(self, column, row, up):
-        self.go(column)
+    def climb(self, column, row, up, short=0, hop=1):
+        self.go(column, short=short)
         self.route.append({
             "hold": ["move_up" if up else "move_down"],
             "until_y": (row + 1) * 32 - (20 if up else 1),
             "max_seconds": 8,
         })
         if up:
-            self.route.append({"hold": ["move_up", "move_right"], "seconds": 0.45})
-            self.route_column = column + 3
+            self.route.append({"hold": ["move_up", "move_right" if hop > 0 else "move_left"], "seconds": 0.45})
+            self.route_column = column + 3 * hop
         self.stop()
 
     def ladder_cells(self, column, top):
@@ -290,16 +291,20 @@ def fiber_exchange():
                     "tasks": tasks}
 
 
-def loading_yard():
+def loading_yard(chassis_first=True):
+    """One hand, one trench: the seal is on the far bank, so the first crossing is a choice of what to carry."""
     layout = WorkLayout(60)
     low = layout.stand
     deck = 14
+    walk = 9
     layout.platform(deck + 1, 10, 24)
     layout.platform(deck + 1, 32, 46)
-    layout.platform(10, 10, 46)
+    layout.platform(walk + 1, 12, 44)
     layout.ladder_cells(12, deck)
     layout.ladder_cells(34, deck)
-    for column in [5, 24, 48]:
+    layout.ladder_cells(11, walk)
+    layout.ladder_cells(45, walk)
+    for column in [5, 9, 48]:
         layout.checkpoint(column)
     for column in range(25, 32):
         layout.put(column, low, "~")
@@ -311,35 +316,44 @@ def loading_yard():
                        {"kind": "dimm", "cell": [42, low]}]},
         {"id": "trench", "type": "contain_leak", "required": True,
          "label": "Drain the service trench", "sites": [[22, deck], [18, deck]],
-         "resources": [{"kind": "seal", "cell": [14, deck]}],
+         "resources": [{"kind": "seal", "cell": [36, deck]}],
          "effect_cells": [[column, low] for column in range(25, 32)]},
         {"id": "yard", "type": "restore_power", "required": True,
          "label": "Restore loading platform power", "sites": [[40, deck]],
-         "resources": [{"kind": "fuse", "cell": [36, deck]}]},
+         "resources": [{"kind": "fuse", "cell": [44, deck]}]},
     ]
-    layout.climb(12, deck, True)
-    layout.go(14)
-    layout.action()
-    layout.go(22)
-    layout.action()
-    layout.lock("09/trench")
-    layout.go(18)
-    layout.pressure("09/trench")
-    layout.climb(12, low, False)
-    for column in [6, 20, 42]:
-        layout.go(column)
+    # The chassis crosses on the walkway while the water is up; the rack takes it first, so it is the part worth carrying.
+    if chassis_first:
+        layout.go(6)
         layout.action()
-        layout.go(52)
-        layout.action()
-    layout.action("interact", 1.7)
+    layout.climb(11, walk, True)
+    layout.climb(45, low, False, short=12)
+    if chassis_first:
+        for column in [52, 42, 52]:
+            layout.go(column)
+            layout.action()
     layout.climb(34, deck, True)
-    layout.go(36)
+    layout.go(44)
     layout.action()
     layout.go(40)
     layout.action()
     layout.action()
     layout.balance("yard")
-    layout.climb(34, low, False)
+    layout.go(36)
+    layout.action()
+    layout.climb(45, walk, True, short=12, hop=-1)
+    layout.climb(11, deck, False, short=12)
+    layout.go(22)
+    layout.action()
+    layout.lock("09/trench")
+    layout.go(18)
+    layout.pressure("09/trench")
+    layout.climb(11, low, False, short=12)
+    # Crossing empty-handed leaves every part for the long walk once the trench is dry.
+    for column in [20, 52] if chassis_first else [6, 52, 20, 52, 42, 52]:
+        layout.go(column)
+        layout.action()
+    layout.action("interact", 1.7)
     layout.exit(56)
     return layout, {"name": "Loading Yard", "background": "loading-yard", "visual_cues": True,
                     "music": "level2", "par_seconds": 240, "sla_seconds": 480,
@@ -740,10 +754,16 @@ BUILDERS = {
 }
 
 
+def loading_yard_empty_handed():
+    return loading_yard(chassis_first=False)
+
+
 def main():
     for slug, build in BUILDERS.items():
         layout, header = build()
         layout.write(slug, header)
+    layout, header = loading_yard_empty_handed()
+    (ROOT / "tests/routes/09-loading-yard-empty-handed.route.json").write_text(layout.render(header)[1])
 
 
 if __name__ == "__main__":

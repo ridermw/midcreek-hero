@@ -1,7 +1,7 @@
 import unittest
 import json
 
-from tools.levels.expansion import BUILDERS, cooling_gallery
+from tools.levels.expansion import BUILDERS, cooling_gallery, loading_yard_empty_handed
 from tools.levels.layout import ROOT
 
 
@@ -41,6 +41,10 @@ class ExpansionLayoutTest(unittest.TestCase):
                 level, route = layout.render(header)
                 self.assertEqual(level, (ROOT / "levels" / (slug + ".level")).read_text())
                 self.assertEqual(route, (ROOT / "levels/routes" / (slug + ".route.json")).read_text())
+
+    def test_empty_handed_loading_yard_route_reproduces(self):
+        layout, header = loading_yard_empty_handed()
+        self.assertEqual(layout.render(header)[1], (ROOT / "tests/routes/09-loading-yard-empty-handed.route.json").read_text())
 
     def test_next_three_levels_have_the_approved_work_mapping(self):
         expected = {
