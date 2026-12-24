@@ -41,6 +41,10 @@ func run() -> void:
 	var middle := slack[slack.size() / 2]
 	check(middle.y * 2 > flat_a.y + 40, "A cable over open ground sags well below the straight line.")
 	var resting := Cable.drape(flat_a, flat_b, floor_row, 1.0)
+	Cable.blend_comparisons = 0
+	var interpolated := Cable.blend_route(slack, resting, {}, 0.5)
+	check(not interpolated.is_empty(), "Long cable interpolation produces a route.")
+	check(Cable.blend_comparisons <= 24 * (slack.size() + resting.size()), "Long cable interpolation uses indexed route matching instead of quadratic scans (%d operations)." % Cable.blend_comparisons)
 	var lowest := 0
 	for block: Vector2i in resting:
 		lowest = maxi(lowest, block.y)

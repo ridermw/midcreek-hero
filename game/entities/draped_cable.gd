@@ -22,6 +22,7 @@ var taut_cells: Array[Vector2i] = []
 var final_cells: Array[Vector2i] = []
 var swing_offsets: Dictionary = {}
 static var searches := 0
+static var blend_comparisons := 0
 
 
 func connect_points(a: Vector2, b: Vector2, solid_cells: Dictionary, settled: bool) -> void:
@@ -140,25 +141,26 @@ static func swing_at(start: Array[Vector2i], offsets: Dictionary, solid_cells: D
 static func blend_to_rest(animated: Array[Vector2i], resting: Array[Vector2i], solid_cells: Dictionary, blend: float) -> Array[Vector2i]:
 	if blend <= 0.0 or animated.is_empty() or resting.is_empty():
 		return animated
+	var animated_index := build_blend_index(animated)
 	var safe := animated
 	for attempt: int in range(8):
-		var candidate := blend_route(animated, resting, solid_cells, blend)
+		var candidate := blend_route(animated, resting, solid_cells, blend, animated_index)
 		if not candidate.is_empty():
 			return candidate
 		blend *= 0.5
 	return safe
 
 
-static func blend_route(animated: Array[Vector2i], resting: Array[Vector2i], solid_cells: Dictionary, blend: float) -> Array[Vector2i]:
+static func blend_route(animated: Array[Vector2i], resting: Array[Vector2i], solid_cells: Dictionary, blend: float, animated_index: Dictionary = {}) -> Array[Vector2i]:
+	if animated.is_empty() or resting.is_empty():
+		return []
+	if animated_index.is_empty():
+		animated_index = build_blend_index(animated)
+	var x_keys: Array = animated_index["x_keys"]
+	var animated_by_x: Dictionary = animated_index["by_x"]
 	var result: Array[Vector2i] = []
 	for i: int in range(resting.size()):
-		var closest := 0
-		var closest_distance := 1000000
-		for j: int in range(animated.size()):
-			var distance := absi(animated[j].x - resting[i].x) * 4 + absi(animated[j].y - resting[i].y)
-			if distance < closest_distance:
-				closest = j
-				closest_distance = distance
+		var closest := nearest_animated_index(animated, resting[i], x_keys, animated_by_x)
 		var moved := Vector2i(roundi(lerpf(animated[closest].x, resting[i].x, blend)), roundi(lerpf(animated[closest].y, resting[i].y, blend)))
 		if i > 0 and i < resting.size() - 1 and blocked(solid_cells, moved):
 			moved = resting[i]
@@ -173,6 +175,78 @@ static func blend_route(animated: Array[Vector2i], resting: Array[Vector2i], sol
 			return []
 		result.append_array(bridge)
 	return result
+
+
+static func build_blend_index(animated: Array[Vector2i]) -> Dictionary:
+	var animated_by_x := {}
+	for j: int in range(animated.size()):
+		blend_comparisons += 1
+		var x := animated[j].x
+		if not animated_by_x.has(x):
+			animated_by_x[x] = {"ys": [], "indices": {}}
+		var group: Dictionary = animated_by_x[x]
+		var indices: Dictionary = group["indices"]
+		if not indices.has(animated[j].y):
+			var ys: Array = group["ys"]
+			ys.append(animated[j].y)
+			indices[animated[j].y] = j
+	var x_keys: Array = animated_by_x.keys()
+	x_keys.sort()
+	for x: int in x_keys:
+		var group: Dictionary = animated_by_x[x]
+		var ys: Array = group["ys"]
+		ys.sort()
+	return {"x_keys": x_keys, "by_x": animated_by_x}
+
+
+static func nearest_animated_index(animated: Array[Vector2i], target: Vector2i, x_keys: Array, animated_by_x: Dictionary) -> int:
+	var low := 0
+	var high := x_keys.size()
+	while low < high:
+		blend_comparisons += 1
+		var middle := (low + high) / 2
+		if int(x_keys[middle]) < target.x:
+			low = middle + 1
+		else:
+			high = middle
+	var left := low - 1
+	var right := low
+	var closest := 0
+	var closest_distance := absi(animated[0].x - target.x) * 4 + absi(animated[0].y - target.y)
+	blend_comparisons += 1
+	while left >= 0 or right < x_keys.size():
+		var left_distance := absi(int(x_keys[left]) - target.x) * 4 if left >= 0 else 1000000
+		var right_distance := absi(int(x_keys[right]) - target.x) * 4 if right < x_keys.size() else 1000000
+		if mini(left_distance, right_distance) > closest_distance:
+			break
+		var x_index: int
+		if left_distance <= right_distance:
+			x_index = left
+			left -= 1
+		else:
+			x_index = right
+			right += 1
+		var group: Dictionary = animated_by_x[int(x_keys[x_index])]
+		var ys: Array = group["ys"]
+		var indices: Dictionary = group["indices"]
+		var y_low := 0
+		var y_high := ys.size()
+		while y_low < y_high:
+			blend_comparisons += 1
+			var y_middle := (y_low + y_high) / 2
+			if int(ys[y_middle]) < target.y:
+				y_low = y_middle + 1
+			else:
+				y_high = y_middle
+		for y_index: int in range(maxi(0, y_low - 1), mini(ys.size(), y_low + 1)):
+			var y := int(ys[y_index])
+			var candidate := int(indices[y])
+			var distance := absi(animated[candidate].x - target.x) * 4 + absi(animated[candidate].y - target.y)
+			blend_comparisons += 1
+			if distance < closest_distance or (distance == closest_distance and candidate < closest):
+				closest = candidate
+				closest_distance = distance
+	return closest
 
 
 static func bridge_cells(from: Vector2i, to: Vector2i, solid_cells: Dictionary, allow_blocked_end: bool) -> Array[Vector2i]:
