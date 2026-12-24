@@ -168,6 +168,19 @@ func menu_model() -> Dictionary:
 	return model
 
 
+func status_rect_in_viewport() -> Rect2:
+	if not enabled or _browser == null:
+		return Rect2()
+	var normalized = JSON.parse_string(String(_browser.statusBounds()))
+	if not normalized is Array or normalized.size() != 4:
+		return Rect2()
+	var view := get_viewport().get_visible_rect().size
+	return Rect2(
+		Vector2(float(normalized[0]) * view.x, float(normalized[1]) * view.y),
+		Vector2(float(normalized[2]) * view.x, float(normalized[3]) * view.y),
+	)
+
+
 # Fractions of the game view, so the browser can place each screen reader control over its in-game twin.
 func _rect(control: Control) -> Array:
 	var view := get_viewport().get_visible_rect().size

@@ -215,10 +215,14 @@ func exercise_tasks(main: Node, bridge: Node) -> void:
 			level.step(1.0 / 60.0)
 			check(bridge.menu_model()["prompt"]["b"]["icon"] == "magnifier", "A marked rack shows the magnifier on B.")
 			touch_step(bridge, level, &"interact")
-			level.step(0.9)
-			level.step(1.0 / 60.0)
-			check(rack.diagnosed, "Touch B diagnoses the rack.")
-			check(bridge.menu_model()["prompt"]["b"]["icon"] == "wrench" and bridge.menu_model()["prompt"]["b"]["hold"], "Finishing diagnosis turns B into the wrench ring.")
+			check(level.mini_game != null and bridge.menu_model()["prompt"]["paused"], "Touch B opens the mini-game and the page is told it is paused.")
+			check(bridge.menu_model()["prompt"]["a"]["icon"] == "next" and bridge.menu_model()["prompt"]["b"]["icon"] == "magnifier", "The page gets the panel's pictures for A and B.")
+			rack.set_faults([])
+			level.mini_game.start([])
+			level.step(0.4)
+			check(rack.done and not bridge.menu_model()["prompt"]["paused"], "A finished job gives the buttons back.")
+			continue
+		level.step(1.0 / 60.0)
 		bridge.command({"type": "action", "action": "interact", "down": true})
 		for i: int in range(150):
 			bridge.input.advance()

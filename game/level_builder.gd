@@ -126,6 +126,8 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 			if rack.kind == "fetch":
 				rack.repair_seconds = DELIVER_SECONDS
 				rack.part_kind = part_kind
+			elif rack.kind == "diagnose_repair":
+				rack.set_job(hash("%s/%s" % [level["header"]["name"], task["id"]]))
 			built["racks"].append(_add(parent, rack, anchors[anchor]))
 		if task["type"] == "fetch":
 			var part := Part.new()

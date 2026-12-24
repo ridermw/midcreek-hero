@@ -8,7 +8,7 @@ signal sound(sound_name: String)
 signal exit_done
 
 const REPAIR_TICK_SECONDS := 0.4
-const DIAGNOSE_SECONDS := 0.8
+const MINI_GAME_PROTECT_SECONDS := 0.5
 const FATAL_REACTION_SECONDS := 0.5
 const PART_LABELS := {"psu": "PSU", "dimm": "DIMM"}
 const DARK_COLOR := Color(0.3, 0.32, 0.4)
@@ -18,6 +18,9 @@ const ControlPrompt = preload("res://game/control_prompt.gd")
 const WorkInventory = preload("res://game/tasks/work_inventory.gd")
 const WorkSchema = preload("res://game/tasks/work_schema.gd")
 
+const Rack = preload("res://game/entities/rack.gd")
+const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
+const MiniGamePanel = preload("res://game/mini_game_panel.gd")
 const Health = preload("res://game/health.gd")
 const SlaTimer = preload("res://game/sla_timer.gd")
 const TaskSystem = preload("res://game/task_system.gd")
@@ -71,7 +74,6 @@ var _held_id := ""
 var _held_kind := ""
 var _held_from := Vector2.ZERO
 var _held_to := Vector2.ZERO
-var _diagnose_remaining: float = 0.0
 var _switch_error_remaining: float = 0.0
 var _focus: Node2D = null
 var _work_pick := {}
@@ -79,6 +81,11 @@ var _work_key := ""
 var _repair_armed := true
 var _previous_actions: Dictionary = {}
 var _pressed_actions: Dictionary = {}
+var _released_actions: Dictionary = {}
+var mini_game: FindRedLights = null
+var mini_game_rack: Rack = null
+var mini_panel: Node2D
+var status_rect_provider: Callable
 var darkness: CanvasModulate
 var hit_stop_remaining: float = 0.0
 var pending_presses: Dictionary = {}
@@ -124,6 +131,14 @@ func _ready() -> void:
 		player.set_physics_process(false)
 		set_physics_process(false)
 		return
+	mini_panel = MiniGamePanel.new()
+	mini_panel.name = "MiniGamePanel"
+	mini_panel.visible = false
+	# The HUD is hidden on a phone, so the panel keeps a layer of its own.
+	var panel_layer := CanvasLayer.new()
+	panel_layer.layer = hud.layer
+	add_child(panel_layer)
+	panel_layer.add_child(mini_panel)
 	_apply_reduced_motion()
 	wipe.open(ScreenWipe.START_SECONDS)
 
@@ -401,6 +416,9 @@ func step(delta: float) -> void:
 			_begin_fatal_death()
 			return
 	_sample_actions()
+	if mini_game != null:
+		_step_mini_game(delta)
+		return
 	_update_darkness(delta)
 	_update_shake(delta)
 	if hit_stop_remaining > 0.0:
@@ -579,7 +597,7 @@ func restore_state(state: Dictionary) -> void:
 		return
 	carried_part = String(state["carried_part"])
 	work_inventory.restore_state(state["work_inventory"])
-	_diagnose_remaining = 0.0
+	_close_mini_game(false)
 	_switch_error_remaining = 0.0
 	hud.set_prompt(ControlPrompt.make())
 	for group: String in ["racks", "parts", "ports", "switches", "coolant", "work", "work_resources", "liquids"]:
@@ -721,6 +739,9 @@ func _sample_actions() -> void:
 	for action: StringName in [&"interact", &"jump"]:
 		var held := _action_held(action)
 		_pressed_actions[action] = held and not _previous_actions.get(action, false)
+		_released_actions[action] = _previous_actions.get(action, false) and not held
+		if not use_action_override:
+			_released_actions[action] = _released_actions[action] or Input.is_action_just_released(action) or (mobile_input != null and mobile_input.released(action))
 		_previous_actions[action] = held
 
 
@@ -829,26 +850,16 @@ func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
 			rack.cancel()
 	if not _action_held(&"interact"):
 		_repair_armed = true
-	if _diagnose_remaining > 0.0:
-		_diagnose_remaining -= delta
-		player.locked = true
-		player.action = &"secondary"
-		hud.set_prompt(ControlPrompt.make("", "", "", "Diagnosing..."))
-		return
-	if target != null and target.kind == "diagnose_repair" and not target.diagnosed and _action_pressed(&"interact"):
-		target.diagnosed = true
-		target.queue_redraw()
-		_diagnose_remaining = DIAGNOSE_SECONDS
-		_repair_armed = false
-		player.locked = true
-		player.action = &"secondary"
-		hud.set_prompt(ControlPrompt.make("", "", "", "Diagnosing..."))
-		sound.emit("diagnose")
+	if target != null and target.kind == "diagnose_repair" and not target.done:
+		player.locked = false
+		player.action = &""
+		if (player.is_on_floor() or is_zero_approx(player.velocity.y)) and _action_pressed(&"interact"):
+			_open_mini_game(target)
+			return
+		hud.set_prompt(ControlPrompt.make("diagnose", "press", "check the rack"))
 		return
 	var blocked := ""
-	if target != null and target.kind == "diagnose_repair" and not target.diagnosed:
-		blocked = "Diagnose first"
-	elif target != null and target.kind == "fetch" and carried_part != target.task_id:
+	if target != null and target.kind == "fetch" and carried_part != target.task_id:
 		blocked = "Bring the %s to this rack" % _part_label(target)
 	var holding: bool = target != null and blocked.is_empty() and _repair_armed and _action_held(&"interact")
 	player.locked = holding
@@ -857,7 +868,7 @@ func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
 		hud.set_prompt(_level_prompt(feet))
 	elif not blocked.is_empty():
 		target.cancel()
-		hud.set_prompt(ControlPrompt.make("diagnose", "press", "diagnose", blocked, false) if target.kind == "diagnose_repair" else ControlPrompt.make("", "", "", blocked))
+		hud.set_prompt(ControlPrompt.make("", "", "", blocked))
 	elif not holding:
 		target.cancel()
 		var verb := "install the %s" % _part_label(target) if target.kind == "fetch" else "repair"
@@ -880,6 +891,89 @@ func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
 			_sparks(target.position)
 			_complete_if_all_racks_done(target.task_id)
 			hud.set_prompt(ControlPrompt.make())
+
+
+func _open_mini_game(rack: Rack) -> void:
+	mini_game = FindRedLights.new()
+	mini_game.start(rack.faults)
+	mini_game_rack = rack
+	rack.diagnosed = true
+	rack.queue_redraw()
+	player.velocity = Vector2.ZERO
+	player.locked = true
+	player.action = &""
+	freeze_world(true)
+	pending_presses.clear()
+	_replayed_presses.clear()
+	health.protect(MINI_GAME_PROTECT_SECONDS)
+	hud.set_prompt(ControlPrompt.make())
+	mini_panel.anchor = get_viewport().get_canvas_transform() * (rack.position + Vector2(0, -Rack.SIZE.y))
+	if status_rect_provider.is_valid():
+		var status_rect: Rect2 = status_rect_provider.call()
+		var avoid: Array[Rect2] = []
+		if status_rect.has_area():
+			avoid.append(status_rect)
+		mini_panel.set_avoid(avoid)
+	mini_panel.open(mini_game)
+	sound.emit("diagnose")
+	_refresh_panel_buttons()
+
+
+func _refresh_panel_buttons() -> void:
+	var model: Dictionary = mini_game.buttons()
+	model["summary"] = mini_game.summary()
+	hud.set_panel_buttons(model, not mini_panel.used)
+
+
+func _step_mini_game(delta: float) -> void:
+	var a_pressed := _action_pressed(&"jump")
+	var b_pressed := _action_pressed(&"interact")
+	var events := mini_game.step(delta, {
+		"a_down": _action_held(&"jump"),
+		"a_pressed": a_pressed,
+		"a_released": _released_actions.get(&"jump", false),
+		"b_pressed": b_pressed,
+	})
+	mini_game_rack.set_faults(mini_game.faults)
+	for event: String in events:
+		match event:
+			"move":
+				sound.emit("menu_move")
+			"enter", "exit":
+				sound.emit("menu_select")
+			"repair":
+				sound.emit("repair_tick")
+			"fixed":
+				sound.emit("repair_done")
+			"bad":
+				sound.emit("hit")
+	if mini_game.done:
+		var rack := mini_game_rack
+		_close_mini_game(true)
+		rack.set_done(true)
+		_sparks(rack.position)
+		_complete_if_all_racks_done(rack.task_id)
+		return
+	_refresh_panel_buttons()
+
+
+# Opening and closing never let A or B through: what is still held waits for a release.
+func _close_mini_game(animate: bool) -> void:
+	if mini_game == null:
+		return
+	mini_game = null
+	mini_game_rack = null
+	hud.set_panel_buttons({}, false)
+	if animate:
+		mini_panel.close()
+	else:
+		mini_panel.dismiss()
+	player.locked = false
+	player.mask_jump()
+	_repair_armed = false
+	freeze_world(false)
+	health.protect(MINI_GAME_PROTECT_SECONDS)
+	hud.set_prompt(ControlPrompt.make())
 
 
 func _level_prompt(feet: Vector2) -> Dictionary:
@@ -955,6 +1049,7 @@ func _respawn() -> void:
 	#   player.respawn()       -> health refill, transient input cleared
 	var fatal := player.dead
 	_respawn_pending = false
+	_close_mini_game(false)
 	sound.emit("fail")
 	respawns += 1
 	var spawn := checkpoints.spawn_position
@@ -1014,6 +1109,8 @@ func _apply_reduced_motion() -> void:
 	player.carried.reduced_motion = hud.reduced_motion
 	player.reduced_motion = hud.reduced_motion
 	wipe.reduced_motion = hud.reduced_motion
+	if mini_panel != null:
+		mini_panel.reduced_motion = hud.reduced_motion
 
 
 func _hero_screen_position() -> Vector2:

@@ -3,6 +3,7 @@ extends Node2D
 const REPAIR_SECONDS := 2.0
 const RANGE_X := 40.0
 const SIZE := Vector2(40, 96)
+const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
 
 var task_id: String = ""
 var kind: String = "repair"
@@ -12,10 +13,26 @@ var part_kind: String = ""
 var done: bool = false
 var progress: float = 0.0
 var art: RefCounted
+# A diagnose and repair rack is a job in the panel: the red lights still to fix, out of how many.
+var faults: Array[Vector2i] = []
+var fault_total: int = 0
 
 
 func in_range(feet: Vector2) -> bool:
 	return absf(feet.x - position.x) <= RANGE_X and absf(feet.y - position.y) <= 16.0
+
+
+func set_job(seed_value: int) -> void:
+	faults = FindRedLights.layout(seed_value)
+	fault_total = faults.size()
+
+
+# The bar follows the lights fixed so far; a job in the panel keeps its progress when the hero walks away.
+func set_faults(remaining: Array) -> void:
+	faults.assign(remaining)
+	if fault_total > 0:
+		progress = float(fault_total - faults.size()) / float(fault_total)
+	queue_redraw()
 
 
 func work(delta: float) -> bool:
@@ -29,18 +46,33 @@ func work(delta: float) -> bool:
 
 
 func cancel() -> void:
+	if kind == "diagnose_repair":
+		return
 	if not done and progress > 0.0:
 		progress = 0.0
 		queue_redraw()
 
 
 func capture_state() -> Dictionary:
-	return {"done": done, "diagnosed": diagnosed}
+	var state := {"done": done, "diagnosed": diagnosed}
+	if kind == "diagnose_repair":
+		var remaining: Array = []
+		for fault: Vector2i in faults:
+			remaining.append([fault.x, fault.y])
+		state["faults"] = remaining
+	return state
 
 
 func restore_state(state: Dictionary) -> void:
 	diagnosed = bool(state["diagnosed"])
 	set_done(bool(state["done"]))
+	if kind == "diagnose_repair":
+		var remaining: Array[Vector2i] = []
+		for fault: Array in state["faults"]:
+			remaining.append(Vector2i(int(fault[0]), int(fault[1])))
+		set_faults(remaining)
+		if done:
+			progress = 1.0
 
 
 func set_done(value: bool) -> void:

@@ -53,6 +53,12 @@ func run() -> void:
 	hud.reduced_motion = true
 	hud.update_timer()
 	check(hud.timer_label.modulate.a == 1.0, "Reduced motion stops the timer pulse.")
+	hud.set_panel_buttons({
+		"a": {"icon": "next", "enabled": true, "ring": "extra", "fill": 0.0, "label": "Next"},
+		"b": {"icon": "magnifier", "enabled": true, "ring": "", "fill": 0.0, "label": "Open"},
+	}, true)
+	hud.control_buttons.show_model(hud.prompt_model(), "keyboard")
+	check(is_equal_approx(hud.control_buttons._glow_amount(), 0.5), "Desktop button glow is steady in reduced-motion mode.")
 	timer.restore(31.0)
 	hud.update_timer()
 	check(not hud.warning_label.visible and hud.timer_label.modulate == Color.WHITE, "No warning at 31 s.")

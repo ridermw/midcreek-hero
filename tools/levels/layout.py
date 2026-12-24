@@ -103,14 +103,25 @@ class Layout:
             self.put(x, self.stand - 2, "T")
         self.run_to((last + 1) * TILE + 30)
 
-    def rack(self, col, row, letter, mode="repair"):
+    def rack(self, col, row, letter, mode="repair", solve=None, settle=0.35):
         self.put(col, row, letter)
         self.run_to(self.cx(col) - 16)
-        self.stop()
         if mode == "diagnose":
-            self.route.append({"tap": "interact"})
-            self.route.append({"wait": 0.9})
+            self.route.append({"wait": settle})
+            self.panel(solve)
+            return
+        self.stop()
         self.route.append({"hold": ["interact"], "seconds": 0.6 if mode == "deliver" else 2.15})
+
+    def panel(self, solve):
+        # "i" taps B and "j" taps A, each then waiting 0.016 s; "i/0.1" waits 0.1 s instead; a number waits that long.
+        for token in solve.split():
+            if token[0] in "ij":
+                key, _, gap = token.partition("/")
+                self.route.append({"tap": "interact" if key == "i" else "jump"})
+                self.route.append({"wait": float(gap or 0.016)})
+            else:
+                self.route.append({"wait": float(token)})
 
     def part(self, col, row, letter, pickup=True):
         self.put(col, row, letter)
@@ -268,7 +279,7 @@ def ladder_tower(L, x, top_row, rack=None, length=6):
     return x + length + 6
 
 
-def lift_deck(L, x, length=14, rack=None, hazard=None, mode="repair"):
+def lift_deck(L, x, length=14, rack=None, hazard=None, mode="repair", solve=None):
     L.lift_up(x, x + 2, x + 2 + length)
     deck_row = L.lift_top_row()
     if hazard == "arc":
@@ -276,7 +287,7 @@ def lift_deck(L, x, length=14, rack=None, hazard=None, mode="repair"):
     elif hazard == "vent":
         L.vent(x + 2 + length // 2, deck_row)
     if rack:
-        L.rack(x + length - 1, deck_row, rack, mode)
+        L.rack(x + length - 1, deck_row, rack, mode, solve)
     L.run_to((x + 3 + length) * TILE + 20)
     return x + length + 8
 

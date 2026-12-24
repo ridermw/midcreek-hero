@@ -44,18 +44,17 @@ func run() -> void:
 				check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "magnifier" and level.hud.prompt_model()["intent"] == "press", "Diagnosis comes before repair, both on B.")
 				level.action_override = {"interact": true}
 				level.step(0.01)
-				check(level.hud.prompt_model()["action"] == "" and level.hud.prompt_model()["status"] == "Diagnosing...", "Diagnosis in flight shows status only.")
+				check(level.mini_game != null and level.hud.prompt_model()["action"] == "" and level.hud.prompt_model()["b"]["icon"] == "magnifier", "B opens the mini-game and its pictures replace the rack cue.")
 				level.action_override = {}
 				level.hud.set_prompt({})
 				level.step(0.01)
-				check(level.hud.prompt_model()["status"] == "Diagnosing...", "Active diagnosis restores its status after pause or help clears guidance.")
-				level.step(0.9)
+				check(level.mini_game != null and level.hud.prompt_model()["paused"], "The panel stays open after pause or help clears guidance.")
+				rack.set_faults([])
+				level.mini_game.start([])
+				level.step(0.3)
 				level.step(0.01)
-				check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "wrench" and level.hud.prompt_model()["b"]["hold"], "Finished diagnosis offers just hold B to repair.")
-				level.player.position.x += 64
-				level.step(0.01)
-				check(level.hud.prompt_model()["action"] != "diagnose", "Leaving a diagnosed rack cannot resurrect its authored diagnose cue.")
-				level.player.position = rack.position
+				check(level.mini_game == null and rack.done and level.hud.prompt_model()["action"] == "", "A finished job removes the rack cue.")
+				continue
 			level.carried_part = rack.task_id
 			level.action_override = {"interact": true}
 			level.step(0.01)
