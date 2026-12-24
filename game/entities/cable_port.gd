@@ -1,6 +1,6 @@
 extends Node2D
 
-const BUTTONS: Array[StringName] = [&"repair", &"diagnose", &"jump"]
+const PLUGS := 3
 const WINDOW_SECONDS := 1.0
 const RANGE_X := 40.0
 
@@ -12,34 +12,23 @@ var window_remaining: float = 0.0
 var art: RefCounted
 
 
-static func sequence_for(id: String) -> Array[StringName]:
-	var n := absi(hash(id)) % 27
-	return [BUTTONS[n / 9], BUTTONS[(n / 3) % 3], BUTTONS[n % 3]]
-
-
 func in_range(feet: Vector2) -> bool:
 	return absf(feet.x - position.x) <= RANGE_X and absf(feet.y - position.y) <= 16.0
 
 
+# The press that starts the job seats the first plug.
 func begin() -> void:
 	state = "active"
-	step = 0
+	step = 1
 	window_remaining = WINDOW_SECONDS
 	queue_redraw()
 
 
-func current_button() -> StringName:
-	return sequence_for(task_id)[step]
-
-
-func press(button: StringName) -> String:
+func press() -> String:
 	if state != "active":
 		return "ignored"
-	if button != current_button():
-		_reset()
-		return "wrong"
 	step += 1
-	if step >= 3:
+	if step >= PLUGS:
 		done = true
 		_reset()
 		return "done"
@@ -82,6 +71,6 @@ func _draw() -> void:
 	var light := Color(0.16, 0.68, 0.39) if done else Color(0.98, 0.7, 0.15)
 	draw_rect(Rect2(-3, -80, 6, 6), light)
 	if state == "active":
-		for i: int in range(3):
+		for i: int in range(PLUGS):
 			var lit := Color(0.6, 0.95, 0.3) if i < step else Color(0.25, 0.28, 0.3)
 			draw_rect(Rect2(-13 + i * 10, -38, 6, 4), lit)

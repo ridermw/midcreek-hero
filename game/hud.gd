@@ -6,6 +6,7 @@ const TaskSystem = preload("res://game/task_system.gd")
 const Feel = preload("res://game/feel.gd")
 const ControlPrompt = preload("res://game/control_prompt.gd")
 const ControlGraphic = preload("res://game/control_graphic.gd")
+const ControlButtons = preload("res://game/control_buttons.gd")
 const WARNING_COLOR := Color(1.0, 0.35, 0.3)
 const VIEW_WIDTH := 960.0
 const STRIP_SIZE := Vector2(340, 68)
@@ -24,6 +25,8 @@ var prompt_label := Label.new()
 var prompt_graphic := ControlGraphic.new()
 var hold_label := Label.new()
 var prompt_row := HBoxContainer.new()
+var control_buttons := ControlButtons.new()
+var jump_enabled := true
 var prompt: Dictionary = ControlPrompt.make()
 var control_display := "keyboard":
 	set(value):
@@ -92,6 +95,7 @@ func _ready() -> void:
 	prompt_row.add_child(prompt_label)
 	prompt_label.custom_minimum_size.x = 790
 	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(control_buttons)
 	star_row.position = Vector2(400, 380)
 	add_child(star_row)
 	_refresh_prompt()
@@ -244,13 +248,23 @@ func set_prompt(value: Dictionary) -> void:
 	_refresh_prompt()
 
 
+func set_jump_enabled(value: bool) -> void:
+	if value == jump_enabled:
+		return
+	jump_enabled = value
+	_refresh_prompt()
+
+
 func prompt_model() -> Dictionary:
-	return ControlPrompt.render(prompt, control_display)
+	var model := ControlPrompt.render(prompt, control_display)
+	model["a"] = {"icon": "jump", "enabled": jump_enabled, "label": "Jump"}
+	return model
 
 
 func _refresh_prompt() -> void:
 	var model := prompt_model()
 	prompt_graphic.show_model(model)
+	control_buttons.show_model(model, control_display)
 	hold_label.visible = not model["action"].is_empty() and model["intent"] == "hold" and model["graphic"].get("shape") != "stick"
 	if model["description"] != _prompt_description:
 		_prompt_description = model["description"]

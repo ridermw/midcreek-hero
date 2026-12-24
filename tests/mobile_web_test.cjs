@@ -199,21 +199,33 @@ test("dragging a finger between pad directions releases the previous action", ()
   assert.deepEqual(events, [["move_left", true], ["move_left", false], ["move_up", true], ["move_up", false]]);
 });
 
-test("Jump stays available while only the work action follows the prompt", () => {
-  const {actionVisible} = require(file);
-  assert.equal(actionVisible("slide", null), false, "There is no Slide button.");
-  assert.equal(actionVisible("jump", {action: "repair"}), true);
-  assert.equal(actionVisible("repair", {action: "repair"}), true);
-  assert.equal(actionVisible("repair", {action: "diagnose"}), false);
-  assert.equal(actionVisible("repair", {action: "repair", approach: true}), false);
+test("A and B always stay put and B follows what is nearby", () => {
+  const {actionVisible, bModel} = require(file);
+  assert.equal(actionVisible("slide"), false, "There is no Slide button.");
+  for (const action of ["repair", "diagnose", "move"]) assert.equal(actionVisible(action), false, `No ${action} button.`);
+  assert.equal(actionVisible("jump"), true);
+  assert.equal(actionVisible("interact"), true);
+  assert.deepEqual(bModel({b: {icon: "wrench", enabled: true, hold: true, label: "Repair, hold"}}),
+    {icon: "wrench", enabled: true, hold: true, label: "Repair, hold"});
+  assert.deepEqual(bModel(null), {icon: "dot", enabled: false, hold: false, label: "Nothing to do"});
+  assert.equal(bModel({b: {icon: "unknown", enabled: true}}).icon, "dot");
+});
+
+test("the phone controls draw only A and B and no Move button", () => {
+  const script = fs.readFileSync(file, "utf8");
+  assert.doesNotMatch(script, /"Move"/);
+  assert.doesNotMatch(script, /\["(repair|diagnose)"/);
+  assert.match(script, /\["jump", "Jump"\], \["interact"/);
 });
 
 test("action buttons keep a small hit margin around the drawn button", () => {
   assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad button::before\s*{[^}]*inset:\s*-2px/);
 });
 
-test("the action pad reserves both action rows", () => {
-  assert.match(fs.readFileSync(stylesheet, "utf8"), /\.action-pad\s*{[^}]*grid-template-rows:\s*repeat\(2,\s*var\(--key\)\)/);
+test("A is green and higher at the right, B is orange and lower to its left", () => {
+  const css = fs.readFileSync(stylesheet, "utf8");
+  assert.match(css, /\.action-pad \.button-a\s*{[^}]*right:\s*0;[^}]*top:\s*0;/);
+  assert.match(css, /\.action-pad \.button-b\s*{[^}]*left:\s*0;[^}]*bottom:\s*0;/);
 });
 
 test("a rebuilt phone menu starts on the control the game focused, such as the saved hero", () => {

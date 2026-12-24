@@ -49,10 +49,10 @@ func run() -> void:
 func trail_in_level(level: Node) -> void:
 	var station = level.entities["work"][0]
 	var before: Dictionary = level.capture_state()
-	act(level, 4, "repair")
+	act(level, 4, "interact")
 	act(level, 8, "")
 	check(station.trail() == null or not station.trail().active(), "No cable trails the hero before the first point is connected.")
-	act(level, 8, "repair")
+	act(level, 8, "interact")
 	check(station.order.unit.next_point == 1, "The first point is connected.")
 	walk(level, 8 * 32 + 16, 8 * 32 + 16 + 160, 4)
 	var trail = station.trail()
@@ -76,7 +76,7 @@ func trail_in_level(level: Node) -> void:
 	check(trail.points.size() == 1, "Cable is fully wound in at the point it started from.")
 	walk(level, 8 * 32 + 16, 14 * 32 + 16, 4)
 	var settled_before: int = level.entities["work"][0].get_child_count()
-	act(level, 14, "repair")
+	act(level, 14, "interact")
 	check(station.order.unit.next_point == 2, "The second point is connected.")
 	level.step(DT)
 	level.step(DT)
@@ -92,7 +92,7 @@ func trail_in_level(level: Node) -> void:
 	level.step(DT)
 	check(not trail.active() and not trail.spool_visible, "No cable follows the hero when the first point was not connected at that checkpoint.")
 	level.restore_state(partial)
-	act(level, 18, "repair")
+	act(level, 18, "interact")
 	level.step(DT)
 	check(station.order.done and not trail.active() and not trail.spool_visible, "The spool is gone once the last point is connected.")
 

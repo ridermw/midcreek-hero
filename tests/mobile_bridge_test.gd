@@ -77,10 +77,11 @@ func run() -> void:
 	check(not bridge.menu_model().has("slide_nearby"), "The bridge no longer offers Slide.")
 	main.screen.hud.set_prompt({"action": "repair", "intent": "hold", "text": "repair", "status": ""})
 	var guidance: Dictionary = bridge.menu_model().get("prompt", {})
-	check(guidance.get("action") == "repair" and guidance.get("description") == "Hold Repair to repair", "Bridge publishes one structured action and description.")
-	bridge.command({"type": "action", "action": "repair", "down": true})
+	check(guidance.get("action") == "interact" and guidance.get("description") == "Hold B to repair", "Bridge publishes one structured action and description.")
+	check(guidance["b"] == {"icon": "wrench", "enabled": true, "hold": true, "label": "Repair, hold"} and guidance["a"]["icon"] == "jump", "Bridge publishes the A and B pictures.")
+	bridge.command({"type": "action", "action": "interact", "down": true})
 	main.screen.hud.set_prompt({"action": "jump", "intent": "press", "text": "reseat cable", "status": ""})
-	check(bridge.input.held(&"repair"), "Changing guidance never clears touch input.")
+	check(bridge.input.held(&"interact"), "Changing guidance never clears touch input.")
 	check(bridge.menu_model().get("prompt", {}).get("action") == "jump", "The next cable action reaches the browser without prose parsing.")
 	var level = main.screen
 	level.wipe.open(0.6)
@@ -93,13 +94,13 @@ func run() -> void:
 	check(level.exit_active and level.wipe.active(), "The exit wipe is running.")
 	check(bridge.command({"type": "skip"}) and not level.exit_active, "A tap skips the exit wipe.")
 	level.wipe.skip()
-	for action: String in ["move_left", "move_right", "move_up", "move_down", "jump", "repair", "diagnose"]:
+	for action: String in ["move_left", "move_right", "move_up", "move_down", "jump", "interact"]:
 		bridge.command({"type": "action", "action": action, "down": true})
 	check(not bridge.command({"type": "action", "action": "slide", "down": true}), "A Slide press from an old page is ignored.")
 	bridge.input.advance()
 	check(main.screen.player.read_input()["jump_pressed"], "Touch jump reaches the player.")
 	check(main.screen._action_pressed(&"jump"), "The same touch jump reaches cable sequences.")
-	check(main.screen._action_held(&"repair") and main.screen._action_pressed(&"diagnose"), "Repair and diagnose reach tasks.")
+	check(main.screen._action_held(&"interact") and main.screen._action_pressed(&"interact"), "B reaches tasks.")
 	bridge.input.clear()
 	bridge.command({"type": "action", "action": "move_up", "down": true})
 	bridge.input.advance()
@@ -187,11 +188,12 @@ func exercise_tasks(main: Node, bridge: Node) -> void:
 	level.player.set_physics_process(false)
 	var port: Node = level.entities["ports"][0]
 	level.player.position = port.position
-	touch_step(bridge, level, &"repair")
-	check(port.state == "active", "Touch Repair starts a cable sequence.")
-	for action: StringName in port.sequence_for(port.task_id):
-		touch_step(bridge, level, action)
-	check(port.done, "Touch completes every cable sequence button.")
+	touch_step(bridge, level, &"interact")
+	check(port.state == "active", "Touch B starts a cable sequence.")
+	touch_step(bridge, level, &"interact")
+	check(not port.done, "Two presses do not finish a cable.")
+	touch_step(bridge, level, &"interact")
+	check(port.done, "Touch finishes a cable with three B presses.")
 	main._level_files["01"] = "res://tests/fixtures/hot_aisle.level"
 	main.start_level("01")
 	await process_frame
@@ -201,18 +203,20 @@ func exercise_tasks(main: Node, bridge: Node) -> void:
 	var part: Node = level.entities["parts"][0]
 	level.player.position = part.position
 	level.step(1.0 / 60.0)
-	check(level.carried_part == part.task_id, "Movement pickup remains automatic.")
+	check(level.carried_part == "", "Walking over a part does not pick it up.")
+	touch_step(bridge, level, &"interact")
+	check(level.carried_part == part.task_id, "B picks the part up.")
 	for rack: Node in level.entities["racks"]:
 		level.player.position = rack.position
 		if rack.kind == "diagnose_repair":
 			level.step(1.0 / 60.0)
-			check(bridge.menu_model()["prompt"]["action"] == "diagnose", "A marked rack requests Diagnose, not Repair.")
-			touch_step(bridge, level, &"diagnose")
+			check(bridge.menu_model()["prompt"]["b"]["icon"] == "magnifier", "A marked rack shows the magnifier on B.")
+			touch_step(bridge, level, &"interact")
 			level.step(0.9)
 			level.step(1.0 / 60.0)
-			check(rack.diagnosed, "Touch Diagnose prepares the rack.")
-			check(bridge.menu_model()["prompt"]["action"] == "repair", "Finishing diagnosis switches the work control to Repair.")
-		bridge.command({"type": "action", "action": "repair", "down": true})
+			check(rack.diagnosed, "Touch B diagnoses the rack.")
+			check(bridge.menu_model()["prompt"]["b"]["icon"] == "wrench" and bridge.menu_model()["prompt"]["b"]["hold"], "Finishing diagnosis turns B into the wrench ring.")
+		bridge.command({"type": "action", "action": "interact", "down": true})
 		for i: int in range(150):
 			bridge.input.advance()
 			level.step(1.0 / 60.0)
@@ -226,8 +230,8 @@ func exercise_tasks(main: Node, bridge: Node) -> void:
 	level.player.set_physics_process(false)
 	for panel: Node in level.entities["switches"]:
 		level.player.position = panel.position
-		touch_step(bridge, level, &"repair")
-		check(panel.on, "Touch Repair activates the ordered switch.")
+		touch_step(bridge, level, &"interact")
+		check(panel.on, "Touch B activates the ordered switch.")
 
 
 func touch_step(bridge: Node, level: Node, action: StringName) -> void:

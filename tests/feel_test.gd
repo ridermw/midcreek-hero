@@ -39,10 +39,10 @@ func run() -> void:
 	level.step(DT)
 	check(level.health.hits_taken == 1 and level.hit_stop_remaining > 0.0, "A hit starts a hit stop.")
 	check(level.player.sprite.speed_scale == 0.0, "Hit stop freezes the player animation.")
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	level.step(DT)
 	level.action_override = {}
-	check(level.pending_presses.has(&"repair"), "A press during hit stop is kept for later.")
+	check(level.pending_presses.has(&"interact"), "A press during hit stop is kept for later.")
 	level.player.use_override = true
 	level.player.input_override = {"jump_pressed": true, "jump_held": true}
 	level.player._physics_process(DT)
@@ -71,7 +71,7 @@ func run() -> void:
 		level.step(DT)
 	check(level.camera.offset == Vector2.ZERO, "The camera settles after the shake.")
 	level.player.position = LevelBuilder.cell_to_world(Vector2i(3, 2))
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	for i: int in range(130):
 		level.step(DT)
 	check(level.get_node("World").find_children("*", "CPUParticles2D", true, false).size() >= 1, "A finished repair throws sparks.")

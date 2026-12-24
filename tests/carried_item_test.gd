@@ -31,7 +31,9 @@ func fetch_part() -> void:
 	level.step(DT)
 	var checkpoint_state: Dictionary = level.capture_state()
 	level.player.position = LevelBuilder.cell_to_world(Vector2i(12, 2))
+	level.action_override = {&"interact": true}
 	level.step(DT)
+	level.action_override = {}
 	check(hands.kind == "psu" and hands.icon.visible and hands.icon.texture != null, "Picking up a part puts it in the hands.")
 	check(not level.hud.carry_label.visible, "The carried part is no longer written on screen.")
 	check(level.hud.carry_label.text == "Carrying PSU", "Screen readers can still find out what is held.")
@@ -51,7 +53,7 @@ func fetch_part() -> void:
 		var spot: Vector2 = hands.icon.position
 		check(spot.y < -8.0 and absf(spot.x) < 20.0, "The object stays against the body while %s." % clip)
 	level.player.position = LevelBuilder.cell_to_world(Vector2i(6, 2))
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	for i: int in range(40):
 		level.step(DT)
 	check(level.carried_part.is_empty() and hands.kind.is_empty() and not hands.icon.visible, "Fitting the part empties the hands.")
@@ -60,6 +62,9 @@ func fetch_part() -> void:
 	level.player.position = LevelBuilder.cell_to_world(Vector2i(12, 2))
 	level.action_override = {}
 	level.step(DT)
+	level.action_override = {&"interact": true}
+	level.step(DT)
+	level.action_override = {}
 	var held_state: Dictionary = level.capture_state()
 	level.restore_state(checkpoint_state)
 	check(hands.kind.is_empty() and level.hud.carry_label.text.is_empty(), "A respawn drops a part picked up after the checkpoint.")
@@ -94,7 +99,7 @@ func work_order_items() -> void:
 	check(level.error_message.is_empty(), "The work order level loads: " + level.error_message)
 	var hands = level.player.carried
 	var start: Dictionary = level.capture_state()
-	act(level, 4, "repair")
+	act(level, 4, "interact")
 	hands._process(1.0)
 	var chassis_x: float = hands.icon.position.x
 	check(hands.kind == "chassis" and hands.icon.visible, "The tall chassis is shown when taken.")
@@ -102,7 +107,7 @@ func work_order_items() -> void:
 	check(chassis_x - hands.bounds(hands.icon.texture).size.x * hands.icon.scale.x / 2.0 >= 8.0, "The chassis is carried beside the hero, not over the body.")
 	check(level.hud.carry_label.text.contains("chassis") and not level.hud.carry_label.visible, "The held work item is announced but not written on screen.")
 	var ghosts: int = hands.get_child_count()
-	act(level, 12, "repair")
+	act(level, 12, "interact")
 	check(hands.kind == "psu", "Taking a second item swaps the hands to it.")
 	check(hands.get_child_count() > ghosts, "The first item is shown going back to where it came from.")
 	check(level.work_inventory.available("rack:0"), "The first item is available at its source again.")

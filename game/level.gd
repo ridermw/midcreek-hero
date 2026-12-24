@@ -42,6 +42,8 @@ const Dust = preload("res://game/dust.gd")
 const ScreenWipe = preload("res://game/screen_wipe.gd")
 const EXIT_HOLD_SECONDS := 0.25
 const STAR_SECONDS := 0.12
+# B keeps its target until another one is this much closer, so two things at the same distance do not flicker.
+const FOCUS_STICKY := 8.0
 
 @export_file("*.level") var level_path: String = "res://levels/00-graybox.level"
 @export_enum("man", "woman") var character: String = "man"
@@ -70,6 +72,7 @@ var _held_from := Vector2.ZERO
 var _held_to := Vector2.ZERO
 var _diagnose_remaining: float = 0.0
 var _switch_error_remaining: float = 0.0
+var _focus: Node2D = null
 var _previous_actions: Dictionary = {}
 var _pressed_actions: Dictionary = {}
 var darkness: CanvasModulate
@@ -363,8 +366,8 @@ func step(delta: float) -> void:
 		_update_traversal(player.position)
 		_follow_camera(delta)
 		var at_exit: bool = entities["exit"].in_range(player.position)
-		hud.set_prompt(ControlPrompt.make("move_up", "press", "exit", "Exit") if at_exit else ControlPrompt.make())
-		if at_exit and _action_pressed(&"move_up"):
+		hud.set_prompt(ControlPrompt.make("interact", "press", "exit", "Exit", false, "door") if at_exit else ControlPrompt.make())
+		if at_exit and (_action_pressed(&"interact") or _action_pressed(&"move_up")):
 			completed = true
 			sound.emit("win")
 			_begin_exit(0, false)
@@ -388,7 +391,7 @@ func step(delta: float) -> void:
 	_update_shake(delta)
 	if hit_stop_remaining > 0.0:
 		hit_stop_remaining -= delta
-		for action: StringName in [&"repair", &"diagnose", &"jump"]:
+		for action: StringName in [&"interact", &"jump"]:
 			if _action_pressed(action):
 				pending_presses[action] = true
 		if hit_stop_remaining <= 0.0:
@@ -423,19 +426,15 @@ func step(delta: float) -> void:
 			sound.emit("heal")
 	var feet := player.position
 	_update_traversal(feet)
-	for part in entities["parts"]:
-		if not part.taken and carried_part.is_empty() and work_inventory.carried.is_empty() and part.hit_rect().intersects(body):
-			part.take()
-			carried_part = part.task_id
-			_held_from = part.position + Vector2(0, -14)
-			_sync_held()
-			sound.emit("pickup")
+	hud.set_jump_enabled(not player.locked)
+	var focus := _pick_focus(feet, body)
 	if entities["work"].is_empty():
-		if not _update_switches(feet) and not _update_ports(delta, feet):
-			_update_repair(delta, feet)
-		_show_switch_prompt(feet)
+		if not _update_switches(feet, focus) and not _update_ports(delta, feet, focus):
+			_update_repair(delta, feet, focus)
+		_show_switch_prompt(feet, focus)
+		_update_part(focus)
 	else:
-		_update_work_interaction(delta, feet)
+		_update_work_interaction(delta, feet, focus)
 	var door = entities["exit"]
 	if tasks.required_done() and not door.open:
 		sound.emit("door_open")
@@ -445,6 +444,59 @@ func step(delta: float) -> void:
 		return
 	hud.update_timer()
 	_follow_camera(delta)
+
+
+# The one thing B would act on: the nearest switch, cable port, rack or part in reach, or an active cable.
+func _pick_focus(feet: Vector2, body: Rect2) -> Node2D:
+	var best: Node2D = null
+	var best_distance := INF
+	var kept_distance := INF
+	for port in entities["ports"]:
+		if not port.done and port.state == "active":
+			_focus = port
+			return port
+	var candidates: Array = []
+	for panel in entities["switches"]:
+		if not tasks.is_done(panel.task_id) and not panel.on and panel.in_range(feet):
+			candidates.append(panel)
+	for port in entities["ports"]:
+		if not port.done and port.in_range(feet):
+			candidates.append(port)
+	for rack in entities["racks"]:
+		if not rack.done and rack.in_range(feet):
+			candidates.append(rack)
+	if carried_part.is_empty() and work_inventory.carried.is_empty():
+		for part in entities["parts"]:
+			if not part.taken and part.hit_rect().grow(8.0).intersects(body):
+				candidates.append(part)
+	for candidate: Node2D in candidates:
+		var distance := feet.distance_to(candidate.position)
+		if candidate == _focus:
+			kept_distance = distance
+		if distance < best_distance:
+			best = candidate
+			best_distance = distance
+	if kept_distance < INF and kept_distance <= best_distance + FOCUS_STICKY:
+		best = _focus
+	_focus = best
+	return best
+
+
+func _focus_is(focus: Node2D, group: String) -> bool:
+	return focus != null and entities[group].has(focus)
+
+
+func _update_part(focus: Node2D) -> void:
+	if not _focus_is(focus, "parts"):
+		return
+	hud.set_prompt(ControlPrompt.make("interact", "press", "pick up the %s" % PART_LABELS.get(focus.kind, "part"), "", false, "hand"))
+	if _action_pressed(&"interact"):
+		focus.take()
+		carried_part = focus.task_id
+		_held_from = focus.position + Vector2(0, -14)
+		_sync_held()
+		sound.emit("pickup")
+		hud.set_prompt(ControlPrompt.make())
 
 
 func _update_traversal(feet: Vector2) -> void:
@@ -543,27 +595,28 @@ func _source_position(item_id: String, fallback: Vector2) -> Vector2:
 	return fallback
 
 
-func _update_work_interaction(delta: float, feet: Vector2) -> void:
+func _update_work_interaction(delta: float, feet: Vector2, focus: Node2D) -> void:
 	for station in entities["work"]:
 		station.queue_redraw()
 		station.follow(feet, player.motor.facing, delta)
 	# Legacy targets keep their priority, but a selected target never falls through.
-	for panel in entities["switches"]:
-		if not tasks.is_done(panel.task_id) and not panel.on and panel.in_range(feet):
-			_cancel_work()
-			_update_switches(feet)
-			_show_switch_prompt(feet)
-			return
-	for port in entities["ports"]:
-		if not port.done and (port.state == "active" or port.in_range(feet)):
-			_cancel_work()
-			_update_ports(delta, feet)
-			return
-	for rack in entities["racks"]:
-		if not rack.done and rack.in_range(feet):
-			_cancel_work()
-			_update_repair(delta, feet)
-			return
+	if _focus_is(focus, "switches"):
+		_cancel_work()
+		_update_switches(feet, focus)
+		_show_switch_prompt(feet, focus)
+		return
+	if _focus_is(focus, "ports"):
+		_cancel_work()
+		_update_ports(delta, feet, focus)
+		return
+	if _focus_is(focus, "racks"):
+		_cancel_work()
+		_update_repair(delta, feet, focus)
+		return
+	if _focus_is(focus, "parts"):
+		_cancel_work()
+		_update_part(focus)
+		return
 	var target = null
 	var site := -1
 	var source_target = null
@@ -595,8 +648,8 @@ func _update_work_interaction(delta: float, feet: Vector2) -> void:
 		var verb := "Refill extinguisher" if source_target.is_refill() else "Collect " + kind
 		if not work_inventory.carried.is_empty() and not source_target.is_refill():
 			verb = "Return carried item and collect " + kind
-		hud.set_prompt(ControlPrompt.make("repair", "press", verb))
-		if _action_pressed(&"repair"):
+		hud.set_prompt(ControlPrompt.make("repair", "press", verb, "", false, "hand"))
+		if _action_pressed(&"interact"):
 			source_target.order.collect(source_target.index)
 			_held_from = source_target.position + Vector2(0, -16)
 			_refresh_work_sources()
@@ -606,7 +659,7 @@ func _update_work_interaction(delta: float, feet: Vector2) -> void:
 		hud.set_prompt(_level_prompt(feet))
 		return
 	_held_to = target.sites[site] + Vector2(0, -24)
-	var result: Dictionary = target.order.step(site, _action_held(&"repair"), _action_pressed(&"repair"), _action_held(&"diagnose"), _action_pressed(&"diagnose"), delta)
+	var result: Dictionary = target.order.step(site, _action_held(&"interact"), _action_pressed(&"interact"), _action_held(&"interact"), _action_pressed(&"interact"), delta)
 	player.locked = result["locked"]
 	player.action = result["action"]
 	hud.set_prompt(result["prompt"])
@@ -628,7 +681,7 @@ func _action_held(action: StringName) -> bool:
 
 
 func _sample_actions() -> void:
-	for action: StringName in [&"repair", &"diagnose", &"jump"]:
+	for action: StringName in [&"interact", &"jump"]:
 		var held := _action_held(action)
 		_pressed_actions[action] = held and not _previous_actions.get(action, false)
 		_previous_actions[action] = held
@@ -649,12 +702,8 @@ func _action_pressed(action: StringName) -> bool:
 	return Input.is_action_just_pressed(action) or (mobile_input != null and mobile_input.pressed(action))
 
 
-func _update_switches(feet: Vector2) -> bool:
-	var panel = null
-	for candidate in entities["switches"]:
-		if not tasks.is_done(candidate.task_id) and candidate.in_range(feet):
-			panel = candidate
-			break
+func _update_switches(feet: Vector2, focus: Node2D) -> bool:
+	var panel = focus if _focus_is(focus, "switches") else null
 	if panel == null:
 		return false
 	player.locked = false
@@ -664,7 +713,7 @@ func _update_switches(feet: Vector2) -> bool:
 	for other in group:
 		if other.on:
 			next = maxi(next, other.order + 1)
-	if not _action_pressed(&"repair") or panel.on:
+	if not _action_pressed(&"interact") or panel.on:
 		return false
 	if panel.order != next:
 		for other in group:
@@ -682,65 +731,52 @@ func _update_switches(feet: Vector2) -> bool:
 	return true
 
 
-func _show_switch_prompt(feet: Vector2) -> void:
+func _show_switch_prompt(_feet: Vector2, focus: Node2D) -> void:
 	if player.locked:
 		return
 	if _switch_error_remaining > 0.0:
 		hud.set_prompt(ControlPrompt.make("", "", "", "Wrong order. Start again at switch 1"))
 		return
-	for panel in entities["switches"]:
-		if not tasks.is_done(panel.task_id) and panel.in_range(feet) and not panel.on:
-			hud.set_prompt(ControlPrompt.make("repair", "press", "Throw switch %d" % panel.order))
-			return
+	if _focus_is(focus, "switches"):
+		hud.set_prompt(ControlPrompt.make("interact", "press", "Throw switch %d" % focus.order, "", false, "switch"))
 
 
-func _update_ports(delta: float, feet: Vector2) -> bool:
-	var port = null
-	for candidate in entities["ports"]:
-		if not candidate.done and (candidate.state == "active" or candidate.in_range(feet)):
-			port = candidate
-			break
+func _update_ports(delta: float, _feet: Vector2, focus: Node2D) -> bool:
+	var port = focus if _focus_is(focus, "ports") else null
 	if port == null:
 		return false
 	if port.state == "idle":
-		if not port.in_range(feet):
-			return false
 		player.locked = false
 		player.action = &""
-		hud.set_prompt(ControlPrompt.make("repair", "press", "reseat the cable"))
-		if _action_pressed(&"repair"):
+		hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (1 of 3)", "", false, "plug"))
+		if _action_pressed(&"interact"):
 			port.begin()
 			player.locked = true
 			player.action = &"primary"
-			hud.set_prompt(ControlPrompt.make(String(port.current_button()), "press", "reseat cable (1 of 3)"))
-			sound.emit("menu_move")
+			hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (2 of 3)", "", false, "plug"))
+			sound.emit("repair_tick")
 		return true
 	player.locked = true
 	player.action = &"primary"
-	var consumed_button := false
-	for button: StringName in CablePort.BUTTONS:
-		if _action_pressed(button):
-			consumed_button = true
-			var result: String = port.press(button)
-			if result == "done":
-				tasks.complete(port.task_id)
-				sound.emit("repair_done")
-			elif result == "ok":
-				sound.emit("repair_tick")
-			else:
-				sound.emit("timer_warning")
-				player.locked = false
-				player.action = &""
-			break
-	if not consumed_button and port.state == "active" and port.advance(delta):
+	var consumed_press := false
+	if _action_pressed(&"interact"):
+		consumed_press = true
+		if port.press() == "done":
+			tasks.complete(port.task_id)
+			sound.emit("repair_done")
+		else:
+			sound.emit("repair_tick")
+	if not consumed_press and port.state == "active" and port.advance(delta):
 		sound.emit("timer_warning")
 		player.locked = false
 		player.action = &""
 	if port.state == "active":
-		hud.set_prompt(ControlPrompt.make(String(port.current_button()), "press", "reseat cable (%d of 3)" % (port.step + 1)))
+		hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (%d of 3)" % (port.step + 1), "", false, "plug"))
 	elif not port.done:
-		hud.set_prompt(ControlPrompt.make("repair", "press", "reseat the cable"))
+		hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (1 of 3)", "", false, "plug"))
 	else:
+		player.locked = false
+		player.action = &""
 		hud.set_prompt(ControlPrompt.make())
 	return true
 
@@ -749,12 +785,8 @@ func _part_label(rack) -> String:
 	return PART_LABELS.get(rack.part_kind, "part")
 
 
-func _update_repair(delta: float, feet: Vector2) -> void:
-	var target = null
-	for rack in entities["racks"]:
-		if not rack.done and rack.in_range(feet):
-			target = rack
-			break
+func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
+	var target = focus if _focus_is(focus, "racks") else null
 	for rack in entities["racks"]:
 		if rack != target:
 			rack.cancel()
@@ -764,7 +796,7 @@ func _update_repair(delta: float, feet: Vector2) -> void:
 		player.action = &"secondary"
 		hud.set_prompt(ControlPrompt.make("", "", "", "Diagnosing..."))
 		return
-	if target != null and target.kind == "diagnose_repair" and not target.diagnosed and _action_pressed(&"diagnose"):
+	if target != null and target.kind == "diagnose_repair" and not target.diagnosed and _action_pressed(&"interact"):
 		target.diagnosed = true
 		target.queue_redraw()
 		_diagnose_remaining = DIAGNOSE_SECONDS
@@ -778,21 +810,21 @@ func _update_repair(delta: float, feet: Vector2) -> void:
 		blocked = "Diagnose first"
 	elif target != null and target.kind == "fetch" and carried_part != target.task_id:
 		blocked = "Bring the %s to this rack" % _part_label(target)
-	var holding: bool = target != null and blocked.is_empty() and _action_held(&"repair")
+	var holding: bool = target != null and blocked.is_empty() and _action_held(&"interact")
 	player.locked = holding
 	player.action = &"primary" if holding else &""
 	if target == null:
 		hud.set_prompt(_level_prompt(feet))
 	elif not blocked.is_empty():
 		target.cancel()
-		hud.set_prompt(ControlPrompt.make("diagnose", "press", "diagnose", blocked) if target.kind == "diagnose_repair" else ControlPrompt.make("", "", "", blocked))
+		hud.set_prompt(ControlPrompt.make("diagnose", "press", "diagnose", blocked, false) if target.kind == "diagnose_repair" else ControlPrompt.make("", "", "", blocked))
 	elif not holding:
 		target.cancel()
 		var verb := "install the %s" % _part_label(target) if target.kind == "fetch" else "repair"
-		hud.set_prompt(ControlPrompt.make("repair", "hold", verb))
+		hud.set_prompt(ControlPrompt.make("repair", "hold", verb, "", false, "hand" if target.kind == "fetch" else ""))
 	else:
 		var verb := "install the %s" % _part_label(target) if target.kind == "fetch" else "repair"
-		hud.set_prompt(ControlPrompt.make("repair", "hold", verb, "Working...", true))
+		hud.set_prompt(ControlPrompt.make("repair", "hold", verb, "Working...", true, "hand" if target.kind == "fetch" else ""))
 		_repair_tick -= delta
 		if _repair_tick <= 0.0:
 			_repair_tick = REPAIR_TICK_SECONDS
@@ -831,7 +863,7 @@ func _level_prompt(feet: Vector2) -> Dictionary:
 						switched = true
 				if switched:
 					continue
-			var hint := ControlPrompt.make(prompt["action"], prompt["intent"], prompt["text"], prompt["status"], _action_held(StringName(prompt["action"])) if not prompt["action"].is_empty() else false)
+			var hint := ControlPrompt.make(prompt["action"], prompt["intent"], prompt["text"], prompt["status"], _action_held(&"interact" if ControlPrompt.LEGACY.has(prompt["action"]) else StringName(prompt["action"])) if not prompt["action"].is_empty() else false)
 			# Tutorial columns extend beyond interaction range.
 			if prompt["action"] in ["repair", "diagnose"]:
 				hint["approach"] = true

@@ -104,7 +104,7 @@ func run() -> void:
 	at(Vector2i(12, 6))
 	level.step(DT)
 	check(level.hud.prompt_model()["description"].contains("switch 2"), "The accessible hint names the panel number.")
-	tap(&"repair")
+	tap(&"interact")
 	check(not panels()[1].on and "timer_warning" in sounds, "A switch out of order resets the panels.")
 	check(level.hud.prompt_label.text.contains("Wrong order"), "The switch error survives the input frame.")
 	for i: int in range(30):
@@ -113,7 +113,7 @@ func run() -> void:
 	for i: int in range(90):
 		level.step(DT)
 	check(level.hud.prompt_model()["description"].contains("Throw switch 2"), "The normal switch prompt returns after the error.")
-	tap(&"repair")
+	tap(&"interact")
 	at(Vector2i(2, 6))
 	for i: int in range(90):
 		level.step(DT)
@@ -121,24 +121,24 @@ func run() -> void:
 	for cell: Vector2i in [Vector2i(10, 6), Vector2i(12, 6)]:
 		at(cell)
 		level.step(DT)
-		tap(&"repair")
+		tap(&"interact")
 	check(panels()[0].on and panels()[1].on and "switch" in sounds, "Switches turn on in order.")
 	at(Vector2i(10, 6))
 	level.step(DT)
-	tap(&"repair")
+	tap(&"interact")
 	check(panels()[0].on and panels()[1].on, "Pressing a lit switch again changes nothing.")
 	at(Vector2i(14, 6))
 	level.step(DT)
-	tap(&"repair")
+	tap(&"interact")
 	check(level.tasks.is_done("b1"), "The third switch in order reboots the switch.")
 	load_fixture()
 	at(Vector2i(12, 6))
-	tap(&"repair")
+	tap(&"interact")
 	at(Vector2i(10, 6))
-	tap(&"repair")
+	tap(&"interact")
 	check(panels()[0].on and not level.hud.prompt_label.text.contains("Wrong order"), "A successful switch clears stale error feedback.")
 	at(Vector2i(14, 6))
-	tap(&"repair")
+	tap(&"interact")
 	for i: int in range(5):
 		level.health.damage()
 		level.health.tick(1.0)
@@ -147,12 +147,12 @@ func run() -> void:
 	load_fixture()
 	at(Vector2i(10, 6))
 	level.step(DT)
-	tap(&"repair")
+	tap(&"interact")
 	at(Vector2i(7, 6))
 	level.step(DT)
 	at(Vector2i(12, 6))
 	level.step(DT)
-	tap(&"repair")
+	tap(&"interact")
 	for i: int in range(5):
 		level.health.damage()
 		level.health.tick(1.0)
@@ -167,7 +167,7 @@ func run() -> void:
 	rack_near.position = panels()[2].position + Vector2(30, 0)
 	at(Vector2i(14, 6))
 	level.player.position.x += 20.0
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	for i: int in range(130):
 		level.step(DT)
 	level.action_override = {}

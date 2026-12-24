@@ -23,7 +23,7 @@ func run_for(seconds: float) -> void:
 
 
 func hold_repair(seconds: float) -> void:
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	run_for(seconds)
 	level.action_override = {}
 	level.step(DT)
@@ -65,7 +65,7 @@ func run() -> void:
 	level.step(DT)
 	check(level.health.segments == 5 and level.entities["coolant"][0].taken, "Coolant restores 1 segment.")
 	at(Vector2i(3, 2))
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	level.step(DT)
 	check(level.player.locked and level.player.action == &"primary", "Holding repair locks the player.")
 	run_for(2.1)

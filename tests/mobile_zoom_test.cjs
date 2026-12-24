@@ -289,7 +289,7 @@ test("touch lifts do not release mouse or pen controls", () => {
     page.show(false);
     const zone = page.byClass("stick-zone");
     const jump = page.byAction("jump");
-    const repair = page.byAction("repair");
+    const repair = page.byAction("interact");
     const hand = fingers();
     hand.touch(page, 1, zone, 100, pointerType);
     hand.move(zone, 1, 20, pointerType);
@@ -298,7 +298,7 @@ test("touch lifts do not release mouse or pen controls", () => {
     hand.lose(page, 3);
     assert.equal(held(page, "move_left"), true, `${pointerType} joystick remains held.`);
     assert.equal(held(page, "jump"), true, "Pen-held buttons remain held.");
-    assert.equal(held(page, "repair"), false, "The lifted touch button is released.");
+    assert.equal(held(page, "interact"), false, "The lifted touch button is released.");
     hand.lift(zone, 1);
     hand.lift(jump, 2);
     assert.equal(held(page, "move_left"), false);

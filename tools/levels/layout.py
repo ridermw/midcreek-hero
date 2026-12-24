@@ -108,21 +108,27 @@ class Layout:
         self.run_to(self.cx(col) - 16)
         self.stop()
         if mode == "diagnose":
-            self.route.append({"tap": "diagnose"})
+            self.route.append({"tap": "interact"})
             self.route.append({"wait": 0.9})
-        self.route.append({"hold": ["repair"], "seconds": 0.6 if mode == "deliver" else 2.15})
+        self.route.append({"hold": ["interact"], "seconds": 0.6 if mode == "deliver" else 2.15})
 
-    def part(self, col, row, letter):
+    def part(self, col, row, letter, pickup=True):
         self.put(col, row, letter)
+        if pickup:
+            self.pickup(col)
 
-    def port(self, col, letter, sequence, row=None):
+    def pickup(self, col):
+        self.run_to(self.cx(col) - 6)
+        self.route.append({"wait": 0.2})
+        self.route.append({"tap": "interact"})
+        self.route.append({"wait": 0.2})
+
+    def port(self, col, letter, row=None):
         self.put(col, self.stand if row is None else row, letter)
         self.run_to(self.cx(col) - 16)
         self.stop()
-        self.route.append({"tap": "repair"})
-        self.route.append({"wait": 0.15})
-        for button in sequence:
-            self.route.append({"tap": button})
+        for _ in range(3):
+            self.route.append({"tap": "interact"})
             self.route.append({"wait": 0.15})
         self.route.append({"wait": 0.2})
 
@@ -133,7 +139,7 @@ class Layout:
         else:
             self.run_to(self.cx(col) - 8)
         self.stop()
-        self.route.append({"tap": "repair"})
+        self.route.append({"tap": "interact"})
         self.route.append({"wait": 0.2})
 
     def lift_up(self, col, first, last):
