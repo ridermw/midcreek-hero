@@ -189,7 +189,7 @@ func shake() -> float:
 func buttons() -> Dictionary:
 	return {
 		"a": {"icon": "turn", "enabled": not done, "hold": false, "ring": "", "fill": 0.0, "label": "Turn the nozzle around"},
-		"b": {"icon": "spray", "enabled": not done and not dry, "hold": true, "ring": "" if dry or done else "hold", "fill": 0.0, "label": "Hold to spray"},
+		"b": {"icon": "spray", "enabled": not done and not dry, "hold": true, "ring": "" if dry or done else "inside", "fill": 0.0, "label": "Hold to spray"},
 	}
 
 

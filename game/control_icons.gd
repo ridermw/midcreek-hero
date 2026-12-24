@@ -23,6 +23,8 @@ static func draw_button(canvas: CanvasItem, icon: String, center: Vector2, radiu
 		canvas.draw_arc(center, radius + 5.0, 0.0, TAU, 40, Color(INK, 0.35), 2.5, true)
 		if fill > 0.0:
 			canvas.draw_arc(center, radius + 5.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(fill, 0.0, 1.0), 40, INK, 2.5, true)
+	elif ring_kind == "inside":
+		canvas.draw_arc(center, radius - 2.0, 0.0, TAU, 40, Color(INK, 0.95 if enabled else 0.4), 1.5, true)
 	draw_icon(canvas, icon, center, radius * 0.62, Color(INK, 1.0 if enabled else 0.55))
 
 

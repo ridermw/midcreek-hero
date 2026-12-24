@@ -211,7 +211,7 @@ func run() -> void:
 		game.step(DT, {})
 		steady = steady and game.summary() == spoken
 	check(steady, "The spoken summary does not change while the nozzle only sweeps.")
-	check(game.buttons()["b"]["ring"] == "hold", "The spray button shows a hold ring while it can spray.")
+	check(game.buttons()["b"]["ring"] == "inside", "The spray button shows a hold ring inside its outline.")
 	for i: int in range(60 * 6):
 		game.step(DT, {"b_down": true})
 	check(game.dry and game.edge() == "" and game.shake() == 0.0, "The shake settles on its own.")
