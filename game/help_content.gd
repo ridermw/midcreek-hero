@@ -45,10 +45,11 @@ static func pages() -> Array:
 	var fixed := [prop("rack-ok", 340)]
 	var work := Prompt.make("repair", "hold", "repair the rack")
 	var done := Prompt.make("", "", "", "Task complete")
-	var cable_steps := []
-	for i: int in range(3):
-		cable_steps.append(step(0.8, "primary", 280, 280, [prop("cable-port", 340, "tiles", "%d / 3" % (i + 1))], Prompt.make("interact", "press", "reseat cable (%d of 3)" % (i + 1), "", false, "plug")))
-	cable_steps.append(step(1.2, "idle", 280, 280, [prop("cable-port", 340, "tiles", "Connected")], done))
+	var cable_steps := [
+		step(1.0, "secondary", 280, 280, [prop("cable-port", 340, "tiles", "Loose")], Prompt.make("interact", "press", "reel in the cable", "", false, "plug")),
+		step(2.0, "primary", 280, 280, [prop("cable-port", 340, "tiles", "Reeling")], Prompt.make("interact", "hold", "reel in, ease off before it snaps", "", true, "plug")),
+		step(1.2, "idle", 280, 280, [prop("cable-port", 340, "tiles", "Connected")], done),
+	]
 	var switches: Array = []
 	for i: int in range(3):
 		var props: Array = []
@@ -76,7 +77,7 @@ static func pages() -> Array:
 			step(2.0, "primary", 280, 280, rack, work),
 			step(1.2, "idle", 280, 280, fixed, done),
 		]},
-		{"id": "reseat", "title": "Reseat a cable", "instructions": "1. Stand at a cable port. B shows a plug.\n2. Press B three times, once for each plug, with less than a second between presses.\n3. A late press resets the cable; press B again to start over.", "steps": cable_steps},
+		{"id": "reseat", "title": "Reseat a cable", "instructions": "1. Stand at a loose cable port and press B.\n2. Hold B to reel the plug in. Let go to ease off, or press A to give slack.\n3. If the cable gets too tight it snaps and you can try again at once.", "steps": cable_steps},
 		{"id": "switch", "title": "Reboot ordered switches", "instructions": "1. Find the numbered switch panels.\n2. Press B at switch 1, then 2, then 3.\n3. Wrong order resets the group. Start again at switch 1.", "steps": switches},
 	] + expansion_pages()
 

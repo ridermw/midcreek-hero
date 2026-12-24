@@ -71,9 +71,10 @@ func run() -> void:
 		level.step(0.01)
 		check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "plug", "Idle cable offers B with a plug.")
 		tap("interact")
-		for plug: int in range(2):
-			check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "plug" and level.hud.prompt_model()["intent"] == "press", "Cable asks for B until the third plug.")
-			tap("interact", false)
+		check(level.mini_game != null and level.hud.prompt_model()["action"] == "" and level.hud.prompt_model()["b"]["icon"] == "reel", "B opens the reel-in panel and its pictures replace the cable cue.")
+		level.mini_game.plug = 0.999
+		level.action_override = {"interact": true}
+		level.step(0.01)
 		check(level.hud.prompt_model()["action"] == "", "Cable completion immediately clears the last button.")
 		level.action_override = {}
 		level.step(0.01)
