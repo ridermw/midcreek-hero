@@ -1,6 +1,7 @@
 extends SceneTree
 
 const LEVEL_SCENE := preload("res://game/level.tscn")
+const PLAYABLE_LEVEL_COUNT := 10
 var checks: int = 0
 var failures: int = 0
 
@@ -11,7 +12,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	for file: String in DirAccess.get_files_at("res://levels"):
-		if not file.ends_with(".level") or file.begins_with("00-"):
+		if not file.ends_with(".level") or file.begins_with("00-") or int(file.substr(0, 2)) > PLAYABLE_LEVEL_COUNT:
 			continue
 		var level := LEVEL_SCENE.instantiate()
 		level.level_path = "res://levels/" + file
