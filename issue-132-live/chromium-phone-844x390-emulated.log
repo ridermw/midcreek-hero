@@ -1,0 +1,12 @@
+PASS level 01 plays exactly one track [{"seconds":74,"gain":0.8,"running":true}]
+PASS hiding the page silences level 01 
+PASS a key press while hidden does not bring sound back 
+PASS showing the page brings back exactly one track at the slider volume [{"seconds":74,"gain":0.8,"running":true}]
+PASS leaving the page silences it 
+PASS a page restored from the back and forward cache sounds again, once 
+PASS hiding during a track change keeps everything silent 
+PASS showing it again leaves at most one track [{"seconds":74,"gain":0.8,"running":true}]
+PASS the older copy goes silent when a newer one opens 
+PASS the newest copy has the sound 
+PASS with Music at 0 two copies are totally silent [[{"seconds":74,"gain":0.8,"running":false}],[{"seconds":21,"gain":0,"running":true}]]
+PASS tapping the older copy swaps them 
