@@ -122,7 +122,7 @@ func run() -> void:
 					if absi(run[k].x - run[k - 1].x) + absi(run[k].y - run[k - 1].y) != 1:
 						disconnected = true
 				check(not disconnected, "%s %s stretch %d remains connected." % [path, task["id"], i])
-	check(jobs == 7, "All seven cable jobs are covered.")
+	check(jobs == 8, "All eight cable jobs are covered.")
 	print("DRAPED_CABLE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 

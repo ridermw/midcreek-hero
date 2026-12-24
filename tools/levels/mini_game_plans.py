@@ -17,7 +17,9 @@ LOCK = {'06/cooling': [('wait', 73), ('tap',), ('wait', 63), ('tap',), ('wait', 
  '12/air': [('wait', 102), ('tap',), ('wait', 83), ('tap',), ('wait', 72), ('tap',)],
  '14/road': [('wait', 106), ('tap',), ('wait', 72), ('tap',), ('wait', 16), ('tap',)],
  '15/cool': [('wait', 30), ('tap',), ('wait', 83), ('tap',), ('wait', 44), ('tap',)],
- '15/seal': [('wait', 52), ('tap',), ('wait', 45), ('tap',), ('wait', 64), ('tap',)]}
+ '15/seal': [('wait', 52), ('tap',), ('wait', 45), ('tap',), ('wait', 64), ('tap',)],
+ 'TB/cool': [('wait', 57), ('tap',), ('wait', 76), ('tap',), ('wait', 44), ('tap',)],
+ 'TB/leak': [('wait', 66), ('tap',), ('wait', 46), ('tap',), ('wait', 35), ('tap',)]}
 
 PRESSURE = {'06/cooling': [('wait', 1), ('hold', 71), ('wait', 17), ('hold', 21), ('wait', 79)],
  '06/leak': [('wait', 1), ('hold', 57), ('wait', 58), ('hold', 22), ('wait', 18), ('hold', 19),
@@ -35,7 +37,9 @@ PRESSURE = {'06/cooling': [('wait', 1), ('hold', 71), ('wait', 17), ('hold', 21)
              ('wait', 14)],
  '15/cool': [('wait', 1), ('hold', 97), ('wait', 101), ('hold', 23)],
  '15/seal': [('wait', 1), ('hold', 53), ('wait', 37), ('hold', 22), ('wait', 18), ('hold', 19),
-             ('wait', 33)]}
+             ('wait', 33)],
+ 'TB/cool': [('wait', 1), ('hold', 88), ('wait', 96), ('hold', 32)],
+ 'TB/leak': [('wait', 1), ('hold', 51), ('wait', 38), ('hold', 35), ('wait', 87)]}
 
 SWEEP = {'10/bay-a': [('wait', 1), ('hold', 69), ('wait', 19), ('hold', 6), ('wait', 20), ('hold', 25),
                       ('wait', 1), ('hold', 52), ('wait', 22), ('hold', 10), ('wait', 30)],
@@ -46,4 +50,6 @@ SWEEP = {'10/bay-a': [('wait', 1), ('hold', 69), ('wait', 19), ('hold', 6), ('wa
  '14/gate': [('wait', 1), ('hold', 54), ('wait', 26), ('hold', 3), ('wait', 23), ('hold', 83),
              ('wait', 17), ('hold', 11), ('wait', 15), ('hold', 12), ('wait', 30)],
  '15/safe': [('wait', 1), ('hold', 55), ('wait', 27), ('hold', 4), ('wait', 22), ('hold', 81),
-             ('wait', 19), ('hold', 11), ('wait', 15), ('hold', 10), ('wait', 30)]}
+             ('wait', 19), ('hold', 11), ('wait', 15), ('hold', 10), ('wait', 30)],
+ 'TB/fire': [('wait', 1), ('hold', 102), ('wait', 23), ('hold', 9), ('wait', 17), ('hold', 12),
+             ('wait', 14), ('hold', 9), ('wait', 17), ('hold', 29), ('wait', 10)]}

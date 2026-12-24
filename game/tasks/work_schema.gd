@@ -16,6 +16,11 @@ static func validate(task: Dictionary, level: Dictionary) -> String:
 	var kind: Variant = task.get("type")
 	if kind not in TYPES:
 		return "Unknown expansion task type."
+	var require_swap: Variant = task.get("require_swap", false)
+	if not require_swap is bool:
+		return "Task require_swap must be a boolean."
+	if require_swap and kind != "assemble_rack":
+		return "Only a rack task can require a carried-item swap."
 	var sites: Variant = task.get("sites")
 	if not sites is Array:
 		return "Task sites must be an ordered array."

@@ -132,7 +132,7 @@ func run() -> void:
 		for device: String in ["keyboard", "gamepad"]:
 			main.level_button("01").grab_focus()
 			await process_frame
-			for step: int in range(main.level_ids().size() - 1):
+			for step: int in range(main.list_ids().size() - 1 - main.list_ids().find("01")):
 				var navigation: InputEvent
 				if device == "keyboard":
 					var key := InputEventKey.new()
