@@ -67,6 +67,8 @@
     dot: '<circle cx="12" cy="12" r="3"/>',
     next: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
     down: '<path d="M6 5l6 6 6-6M6 12l6 6 6-6"/>',
+    left: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
+    right: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   };
 
   function bModel(prompt) {

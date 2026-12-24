@@ -44,8 +44,10 @@ func run() -> void:
 	power.step(0, true, true, false, false, 0.1)
 	power.step(0, true, true, false, false, 0.1)
 	check(bag.carried.is_empty(), "Isolated power installation consumes its fuse.")
-	check(power.step(0, false, false, true, false, 1.5)["prompt"]["action"] == "repair", "Continuity completion requests energize.")
-	check(power.step(0, true, true, false, false, 0.1)["completed"], "Energize completes the branch.")
+	check(power.prompt(0)["text"] == "Balance the load" and power.needs_balance(), "An installed fuse asks for the load to be balanced.")
+	check(not power.step(0, true, true, false, false, 0.1)["completed"] and not power.done, "B alone never balances the load.")
+	power.finish_balance()
+	check(power.done and not power.needs_balance(), "Balancing the load energizes the branch.")
 	power.restore_state(snapshot)
 	check(not power.done and power.prompt(0)["text"].contains("Isolate"), "Restoring task progress restores its instruction.")
 	for kind: String in ["extinguish_fire", "restore_cooling", "contain_leak"]:

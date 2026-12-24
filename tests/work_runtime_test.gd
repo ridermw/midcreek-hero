@@ -120,10 +120,18 @@ func run() -> void:
 		act(level, 36, "interact")
 		act(level, 40, "interact")
 		act(level, 40, "interact")
-		hold(level, 40, "interact", 100)
-		check(level.hud.prompt["action"] == "repair" and not level.tasks.is_done("power"), "Completed continuity requests energize without applying it.")
 		act(level, 40, "interact")
-		check(level.tasks.is_done("power"), "Explicit energize completes the power branch.")
+		check(level.mini_game != null and not level.tasks.is_done("power"), "The last power step opens the balance panel and does not finish by itself.")
+		level.mini_game.start(1)
+		level.action_override = {}
+		level.step(1.0 / 60.0)
+		for i: int in range(8):
+			level.action_override = {"interact": true} if level.mini_game.left <= level.mini_game.right else {"jump": true}
+			level.step(1.0 / 60.0)
+			level.action_override = {}
+			level.step(1.0 / 60.0)
+		check(level.mini_game == null and level.tasks.is_done("power"), "Balancing the load completes the power branch at once.")
+		check(level.entities["work"][2].order.unit.energized, "The branch is live the moment the last block lands.")
 		var station = level.entities["work"][0]
 		station.order.done = false
 		station.sites[0] = Vector2(24 * 32 + 16, 128)
