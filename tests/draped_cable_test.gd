@@ -49,14 +49,24 @@ func run() -> void:
 	check(Cable.drape(flat_a, flat_b, floor_row, 0.0)[100].y * 2 == roundi(flat_a.y), "A taut cable is straight before it drops.")
 	check(Cable.sag_factor(0.0) == 0.0 and Cable.sag_factor(Cable.SETTLE_SECONDS) == 1.0, "The cable starts taut and ends settled.")
 	var node := Cable.new()
+	var taut := Cable.drape(a, b, ledge, 0.0)
 	var before_searches := Cable.searches
 	node.connect_points(a, b, ledge, false)
+	check(node.cells == taut, "The cable starts on a collision-free taut route.")
 	var frames := 0
+	var moved_while_settling := false
 	while not node.is_settled():
 		node._process(1.0 / 60.0)
 		frames += 1
+		moved_while_settling = moved_while_settling or node.cells != taut
 		check(not node.cells.any(func(block: Vector2i) -> bool: return Cable.blocked(ledge, block)), "The swinging cable stays out of solid tiles.")
+		var disconnected := false
+		for i: int in range(1, node.cells.size()):
+			if absi(node.cells[i].x - node.cells[i - 1].x) + absi(node.cells[i].y - node.cells[i - 1].y) != 1:
+				disconnected = true
+		check(not disconnected, "The swinging cable stays connected.")
 	check(frames > 60, "The settle runs over many frames.")
+	check(moved_while_settling, "The cable moves while settling.")
 	check(Cable.searches - before_searches <= 2, "A connection searches for its path at most twice, not once per frame.")
 	check(node.cells == drop, "The cable settles in the same place as a direct search.")
 	node.free()

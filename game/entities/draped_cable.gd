@@ -18,7 +18,9 @@ var from_point := Vector2.ZERO
 var to_point := Vector2.ZERO
 var solids: Dictionary = {}
 var age := 0.0
+var taut_cells: Array[Vector2i] = []
 var final_cells: Array[Vector2i] = []
+var swing_offsets: Dictionary = {}
 static var searches := 0
 
 
@@ -28,7 +30,9 @@ func connect_points(a: Vector2, b: Vector2, solid_cells: Dictionary, settled: bo
 	solids = solid_cells
 	age = SETTLE_SECONDS if settled else 0.0
 	set_process(not settled)
+	taut_cells = drape(a, b, solid_cells, 0.0)
 	final_cells = drape(a, b, solid_cells)
+	swing_offsets = offsets_between(taut_cells, final_cells)
 	_rebuild()
 
 
@@ -45,7 +49,7 @@ func _process(delta: float) -> void:
 
 
 func _rebuild() -> void:
-	cells = final_cells if is_settled() else swing(final_cells, from_point, to_point, solids, sag_factor(age))
+	cells = final_cells if is_settled() else swing(taut_cells, swing_offsets, solids, sag_factor(age))
 	queue_redraw()
 
 
@@ -60,30 +64,110 @@ static func sag_factor(seconds: float) -> float:
 	return 1.0 - exp(-seconds * 5.0) * cos(seconds * 14.0)
 
 
-# Moves the settled path towards or past its resting shape using the sag factor. Cells that would
-# enter a solid tile stay where they settle, so no new search is needed.
-static func swing(final: Array[Vector2i], a: Vector2, b: Vector2, solid_cells: Dictionary, sag: float) -> Array[Vector2i]:
-	var first := Vector2i(roundi(a.x / PIXEL), roundi(a.y / PIXEL))
-	var last := Vector2i(roundi(b.x / PIXEL), roundi(b.y / PIXEL))
-	var span := last.x - first.x
-	var hang := minf(absf(b.x - a.x) * SAG_RATIO, MAX_SAG) / PIXEL
+static func offsets_between(start: Array[Vector2i], finish: Array[Vector2i]) -> Dictionary:
+	var sums := {}
+	var counts := {}
+	var finish_sums := {}
+	var finish_counts := {}
+	for cell: Vector2i in start:
+		sums[cell.x] = float(sums.get(cell.x, 0.0)) + cell.y
+		counts[cell.x] = int(counts.get(cell.x, 0)) + 1
+	for cell: Vector2i in finish:
+		finish_sums[cell.x] = float(finish_sums.get(cell.x, 0.0)) + cell.y
+		finish_counts[cell.x] = int(finish_counts.get(cell.x, 0)) + 1
+	var offsets := {}
+	for x: int in sums:
+		if not finish_counts.has(x):
+			offsets[x] = 0.0
+			continue
+		var start_y := float(sums[x]) / int(counts[x])
+		var finish_y := float(finish_sums[x]) / int(finish_counts[x])
+		offsets[x] = finish_y - start_y
+	return offsets
+
+
+static func swing(start: Array[Vector2i], offsets: Dictionary, solid_cells: Dictionary, sag: float) -> Array[Vector2i]:
+	if sag <= 0.0:
+		return start
+	var candidate := swing_at(start, offsets, solid_cells, sag)
+	if not candidate.is_empty():
+		return candidate
+	var safe_sag := 0.0
+	var blocked_sag := sag
+	var safest := start
+	for attempt: int in range(8):
+		var middle := (safe_sag + blocked_sag) * 0.5
+		candidate = swing_at(start, offsets, solid_cells, middle)
+		if candidate.is_empty():
+			blocked_sag = middle
+		else:
+			safe_sag = middle
+			safest = candidate
+	return safest
+
+
+static func swing_at(start: Array[Vector2i], offsets: Dictionary, solid_cells: Dictionary, sag: float) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for cell: Vector2i in final:
-		var t := 0.0 if span == 0 else clampf(float(cell.x - first.x) / span, 0.0, 1.0)
-		var line := lerpf(first.y, last.y, t)
-		var rest := line + 4.0 * hang * t * (1.0 - t)
-		var moved := Vector2i(cell.x, roundi(lerpf(line, rest, sag) + (cell.y - rest)))
-		if cell != first and cell != last and blocked(solid_cells, moved):
-			moved = cell
-		if not result.is_empty():
-			var step := result[result.size() - 1]
-			var dir := signi(moved.y - step.y)
-			while absi(moved.y - step.y) > 1:
-				step.y += dir
-				if not blocked(solid_cells, step):
-					result.append(step)
-		result.append(moved)
+	for i: int in range(start.size()):
+		var cell := start[i]
+		var moved := cell
+		if i > 0 and i < start.size() - 1:
+			moved.y = roundi(cell.y + float(offsets.get(cell.x, 0.0)) * sag)
+			if blocked(solid_cells, moved):
+				return []
+		if result.is_empty():
+			result.append(moved)
+			continue
+		var previous := result[result.size() - 1]
+		if previous == moved:
+			continue
+		var bridge := bridge_cells(previous, moved, solid_cells, i == start.size() - 1)
+		if bridge.is_empty():
+			return []
+		result.append_array(bridge)
 	return result
+
+
+static func bridge_cells(from: Vector2i, to: Vector2i, solid_cells: Dictionary, allow_blocked_end: bool) -> Array[Vector2i]:
+	var candidates: Array[Array] = []
+	var horizontal_first: Array[Vector2i] = []
+	var corner := Vector2i(to.x, from.y)
+	if corner != from and corner != to:
+		horizontal_first.append(corner)
+	var y_step := signi(to.y - from.y)
+	if y_step != 0:
+		for y: int in range(from.y + y_step, to.y + y_step, y_step):
+			var point := Vector2i(to.x, y)
+			if point != from and point != corner:
+				horizontal_first.append(point)
+	if horizontal_first.is_empty() or horizontal_first[horizontal_first.size() - 1] != to:
+		horizontal_first.append(to)
+	candidates.append(horizontal_first)
+	var vertical_first: Array[Vector2i] = []
+	if y_step != 0:
+		for y: int in range(from.y + y_step, to.y + y_step, y_step):
+			var point := Vector2i(from.x, y)
+			if point != from:
+				vertical_first.append(point)
+	corner = Vector2i(to.x, from.y)
+	if corner != from and corner != to:
+		vertical_first.append(corner)
+	if vertical_first.is_empty() or vertical_first[vertical_first.size() - 1] != to:
+		vertical_first.append(to)
+	if vertical_first != horizontal_first:
+		candidates.append(vertical_first)
+	for path: Array in candidates:
+		var clear := true
+		for i: int in range(path.size()):
+			var point: Vector2i = path[i]
+			if allow_blocked_end and i == path.size() - 1:
+				continue
+			if blocked(solid_cells, point):
+				clear = false
+				break
+		if clear:
+			return path
+	return []
 
 
 static func blocked(solids: Dictionary, block: Vector2i) -> bool:
