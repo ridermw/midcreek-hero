@@ -6,10 +6,10 @@ const vm = require("node:vm");
 
 const shell = fs.readFileSync(path.join(__dirname, "../web/shell.html"), "utf8");
 const startup = shell.match(/<script>([\s\S]*?)<\/script>/)[1]
-  .replaceAll("$GODOT_CONFIG", "{}")
+  .replaceAll("$GODOT_CONFIG", '{"executable": "index", "fileSizes": {"index.pck": 5}}')
   .replaceAll("$GODOT_THREADS_ENABLED", "false");
 
-function boot({missing = [], error = null} = {}) {
+function boot({missing = [], error = null, build = "abc123def456"} = {}) {
   const nodes = new Map();
   for (const id of ["status", "status-progress", "status-notice", "canvas"]) {
     nodes.set(id, {
@@ -20,22 +20,24 @@ function boot({missing = [], error = null} = {}) {
   }
   const messages = [];
   let progress;
+  let config;
   let resolve;
   const ready = new Promise(r => { resolve = r; });
   class Engine {
+    constructor(value) { config = value; }
     static getMissingFeatures() { return missing; }
     startGame(options) {
       progress = options.onProgress;
       return ready.then(() => { if (error) throw error; });
     }
   }
-  vm.runInNewContext(startup, {
+  vm.runInNewContext(startup.replaceAll("__BUILD__", build), {
     Engine, Error,
     window: {MidcreekTouch: {enabled: false}},
     console: {error: message => messages.push(message)},
     document: {getElementById: id => nodes.get(id)},
   });
-  return {nodes, messages, progress, finish: async () => {
+  return {nodes, messages, progress, config, finish: async () => {
     resolve();
     await new Promise(r => setImmediate(r));
   }};
@@ -81,4 +83,12 @@ test("unsupported browsers show a visible explanation before starting", () => {
   assert.match(app.nodes.get("status-notice").textContent, /WebGL 2/);
   assert.equal(app.nodes.get("status").style.visibility, "visible");
   assert.equal(app.progress, undefined);
+});
+
+test("script, stylesheet and game file all carry the same build", () => {
+  assert.match(shell, /<link rel="stylesheet" href="mobile\.css\?v=__BUILD__">/);
+  assert.match(shell, /<script src="mobile\.js\?v=__BUILD__"><\/script>/);
+  const app = boot({build: "abc123def456"});
+  assert.equal(app.config.mainPack, "index.pck?v=abc123def456");
+  assert.equal(app.config.fileSizes["index.pck?v=abc123def456"], 5, "Loading progress still knows the game size.");
 });

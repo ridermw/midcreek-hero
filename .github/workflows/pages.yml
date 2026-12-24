@@ -153,6 +153,8 @@ jobs:
           cp web/mobile.js web/mobile.css build/web/
           test -s build/web/mobile.js
           test -s build/web/mobile.css
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" build/web/index.html
+          ! grep -q __BUILD__ build/web/index.html
           touch build/web/.nojekyll
 
       - name: Validate published files and report size

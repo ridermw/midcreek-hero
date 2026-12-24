@@ -20,6 +20,7 @@ godot --path .                       # run in the editor window
 mkdir -p build/web
 godot --headless --path . --export-release Web build/web/index.html
 cp web/mobile.js web/mobile.css build/web/
+sed -i "s/__BUILD__/$(git rev-parse --short=12 HEAD)/g" build/web/index.html
 python3 -m http.server 18765 --bind 127.0.0.1 --directory build/web
 ```
 

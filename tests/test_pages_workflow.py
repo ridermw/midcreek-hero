@@ -19,6 +19,28 @@ def smoke_assertion() -> str:
     return lines[0]
 
 
+def stamp_lines() -> list[str]:
+    return [line.strip() for line in WORKFLOW.read_text().splitlines() if "__BUILD__" in line]
+
+
+class PagesBuildStampTest(unittest.TestCase):
+    def test_commit_replaces_every_build_placeholder_and_a_leftover_fails(self):
+        replace, check = stamp_lines()
+        with tempfile.TemporaryDirectory() as temp:
+            page = pathlib.Path(temp, "build/web/index.html")
+            page.parent.mkdir(parents=True)
+            shell = (WORKFLOW.parents[2] / "web" / "shell.html").read_text()
+            page.write_text(shell)
+            env = dict(os.environ, GITHUB_SHA="0123456789abcdef0123")
+            run = lambda command: subprocess.run(["bash", "-c", command], env=env, cwd=temp, capture_output=True)
+            self.assertEqual(run(check).returncode, 1, "The unstamped page is rejected.")
+            self.assertEqual(run(replace).returncode, 0)
+            self.assertEqual(run(check).returncode, 0)
+            text = page.read_text()
+            self.assertEqual(text.count("0123456789ab"), shell.count("__BUILD__"))
+            self.assertIn("mobile.js?v=0123456789ab", text)
+
+
 class PagesSmokeAssertionTest(unittest.TestCase):
     def accepts(self, result_line: str) -> bool:
         with tempfile.TemporaryDirectory() as temp:
