@@ -24,6 +24,7 @@ func run() -> void:
 	check_inventory()
 	await check_route()
 	await check_knock_back()
+	await check_airborne_checkpoint()
 	await check_gates()
 	print("TRAINING_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
@@ -133,6 +134,33 @@ func check_knock_back() -> void:
 	check(level.tasks.is_done("r1"), "A finished job is kept after a knock-back.")
 	check(level.health.segments == 4, "The hit still shows on the hearts.")
 	check(not level.timer.running, "The countdown stays off after a knock-back.")
+	level.queue_free()
+	await process_frame
+
+
+func check_airborne_checkpoint() -> void:
+	var level := make_level("man")
+	var pile: Node2D = level.entities["hazards"].filter(func(h: Node2D) -> bool: return h.get_script().resource_path.ends_with("cable_snag.gd"))[0]
+	var station: Node2D = null
+	for checkpoint: Node2D in level.entities["checkpoints"]:
+		if checkpoint.position.x < pile.position.x and (station == null or checkpoint.position.x > station.position.x):
+			station = checkpoint
+	await step_frames(level, 2)
+	level.player.position = Vector2(station.position.x - 80.0, level.player.position.y)
+	level.player.use_override = true
+	level.player.input_override = {"direction": 1.0, "jump_pressed": true, "jump_held": true}
+	for i: int in range(60):
+		await physics_frame
+		if level.player.position.x > station.position.x + 16.0:
+			break
+	check(level.player.position.x > station.position.x + 16.0, "A held running jump crosses the station checkpoint.")
+	check(station.reached and level.checkpoints.spawn_position.is_equal_approx(station.position), "Crossing the station activates its checkpoint while airborne.")
+	level.player.input_override = {}
+	level.player.position = pile.position + Vector2(0, -1)
+	level.player.velocity = Vector2.ZERO
+	await step_frames(level, 6)
+	check(level.respawns == 1, "The cable pile hits after the station jump.")
+	check(level.player.position.distance_to(station.position) < 4.0, "A hit after the jump returns to the hazard station.")
 	level.queue_free()
 	await process_frame
 

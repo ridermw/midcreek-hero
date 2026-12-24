@@ -594,7 +594,8 @@ func _update_part(focus: Node2D) -> void:
 func _update_traversal(feet: Vector2) -> void:
 	for i: int in range(entities["checkpoints"].size()):
 		var node = entities["checkpoints"][i]
-		if node.in_range(feet) and checkpoints.activate(i, node.position, timer, tasks, capture_state()):
+		var entered_training_station: bool = training and absf(feet.x - node.position.x) <= 16.0
+		if (node.in_range(feet) or entered_training_station) and checkpoints.activate(i, node.position, timer, tasks, capture_state()):
 			node.set_reached()
 			sound.emit("checkpoint")
 	var cell := Vector2i(floori(feet.x / LevelBuilder.TILE), floori((feet.y - 1.0) / LevelBuilder.TILE))
