@@ -2,6 +2,7 @@ extends Node2D
 
 var mobile_input: RefCounted
 var explore := false
+var training := false
 
 signal finished(result: Dictionary)
 signal sound(sound_name: String)
@@ -217,9 +218,10 @@ func load_level(path: String) -> bool:
 	player.sound.connect(sound.emit)
 	player.x_limits = Vector2(0.0, float(level["width"] * LevelBuilder.TILE))
 	player.respawn(LevelBuilder.cell_to_world(level["player_start"]))
+	training = bool(level["header"].get("training", false)) and not explore
 	if explore:
 		entities["exit"].set_open(true)
-	else:
+	elif not training:
 		timer.start(float(level["header"]["sla_seconds"]))
 	checkpoints.begin(player.position, timer, tasks, capture_state())
 	hud.art = art
@@ -228,6 +230,10 @@ func load_level(path: String) -> bool:
 		segment.custom_minimum_size = segment.texture.get_size() * 3
 	if explore:
 		hud.show_explore()
+	elif training:
+		hud.bind(health, timer, tasks)
+		hud.show_training()
+		hud.skip_requested.connect(leave_training)
 	else:
 		hud.bind(health, timer, tasks)
 	camera.limit_left = 0
@@ -452,6 +458,9 @@ func step(delta: float) -> void:
 		if hazard.active and hazard.hit_rect().intersects(body) and health.damage():
 			player.hurt()
 			sound.emit("hit")
+			if training:
+				_request_respawn()
+				continue
 			hit_stop_remaining = Feel.HIT_STOP_SECONDS
 			shake_remaining = Feel.SHAKE_SECONDS
 			freeze_world(true)
@@ -463,7 +472,7 @@ func step(delta: float) -> void:
 		_snap_camera()
 		return
 	for pickup in entities["coolant"]:
-		var can_heal := health.segments > 0 and health.segments < Health.MAX_SEGMENTS
+		var can_heal := health.segments > 0 and (training or health.segments < Health.MAX_SEGMENTS)
 		if not pickup.taken and can_heal and pickup.hit_rect().intersects(body):
 			pickup.take()
 			health.heal()
@@ -479,11 +488,16 @@ func step(delta: float) -> void:
 		_update_part(focus)
 	else:
 		_update_work_interaction(delta, feet, focus)
+	for gate in entities["gates"]:
+		gate.set_open(tasks.is_done(gate.task_id))
 	var door = entities["exit"]
 	if tasks.required_done() and not door.open:
 		sound.emit("door_open")
 	door.set_open(tasks.required_done())
 	if door.open and door.in_range(feet):
+		if training:
+			leave_training()
+			return
 		_finish()
 		return
 	hud.update_timer()
@@ -580,7 +594,8 @@ func _update_part(focus: Node2D) -> void:
 func _update_traversal(feet: Vector2) -> void:
 	for i: int in range(entities["checkpoints"].size()):
 		var node = entities["checkpoints"][i]
-		if node.in_range(feet) and checkpoints.activate(i, node.position, timer, tasks, capture_state()):
+		var entered_training_station: bool = training and absf(feet.x - node.position.x) <= 16.0
+		if (node.in_range(feet) or entered_training_station) and checkpoints.activate(i, node.position, timer, tasks, capture_state()):
 			node.set_reached()
 			sound.emit("checkpoint")
 	var cell := Vector2i(floori(feet.x / LevelBuilder.TILE), floori((feet.y - 1.0) / LevelBuilder.TILE))
@@ -1169,12 +1184,16 @@ func _respawn() -> void:
 	respawns += 1
 	var spawn := checkpoints.spawn_position
 	if not explore:
-		spawn = checkpoints.restore(timer, tasks)
-		restore_state(checkpoints.level_state)
+		if training:
+			timer.stop()
+		else:
+			spawn = checkpoints.restore(timer, tasks)
+			restore_state(checkpoints.level_state)
 	for node in entities["hazards"] + entities["lifts"]:
 		node.reset_motion()
 	player.respawn(spawn)
-	health.refill()
+	if not training or health.segments == 0:
+		health.refill()
 	wipe.open(ScreenWipe.RESPAWN_SECONDS)
 	if fatal:
 		pending_presses.clear()
@@ -1218,6 +1237,19 @@ func _finish() -> void:
 	hud.show_stars(result["stars"], true)
 	_begin_exit(int(result["stars"]), true)
 	finished.emit(result)
+
+
+# Training gives no stars and saves nothing: finishing or skipping only leaves the level.
+func leave_training() -> void:
+	if completed or not training:
+		return
+	completed = true
+	_close_mini_game(false)
+	hud.set_prompt(ControlPrompt.make())
+	player.locked = true
+	sound.emit("win")
+	_begin_exit(0, false)
+	finished.emit({"training": true})
 
 
 func _apply_reduced_motion() -> void:

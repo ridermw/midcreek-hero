@@ -11,6 +11,7 @@ const MobileBridge = preload("res://game/mobile_bridge.gd")
 const FinalScore = preload("res://game/final_score.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
 const LEVEL_DIR := "res://levels/"
+const TRAINING_ID := "TA"
 # Landscape phones are short, so menus are drawn larger there; gameplay keeps its full view.
 const PHONE_MENU_SCALE := 1.25
 const SCREENS := {
@@ -33,6 +34,7 @@ var current_level_id: String = ""
 var pause_menu: CanvasLayer
 var _pause_first: Button
 var _restart: Button
+var _quit: Button
 var error_message: String = ""
 var audio: AudioDirector
 var last_sfx: String = ""
@@ -238,9 +240,15 @@ func play_sfx(sound_name: String) -> void:
 func level_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for level_id: String in _level_files:
-		ids.append(level_id)
+		if level_id != TRAINING_ID:
+			ids.append(level_id)
 	ids.sort()
 	return ids
+
+
+# Training sits before level 01 on the list and is not a campaign level.
+func has_training() -> bool:
+	return _level_files.has(TRAINING_ID)
 
 
 func level_name(level_id: String) -> String:
@@ -285,7 +293,6 @@ func go_to(target: String, data: Dictionary = {}) -> void:
 		level.level_path = _level_files[current_level_id]
 		level.character = save.character
 		level.explore = data.get("explore", false)
-		_restart.text = "Restart level" if level.explore else "Restart work order"
 		level.process_mode = Node.PROCESS_MODE_PAUSABLE
 		level.mobile_input = mobile.input
 		level.avoid_rects_provider = Callable(mobile, "avoid_rects_in_viewport")
@@ -300,6 +307,10 @@ func go_to(target: String, data: Dictionary = {}) -> void:
 			screen.explore = data.get("explore", false)
 	add_child(screen)
 	move_child(screen, 0)
+	if target == "level":
+		var training: bool = screen.training
+		_restart.text = "Restart level" if screen.explore else ("Restart training" if training else "Restart work order")
+		_quit.text = "Skip training" if training else "Quit to level select"
 	if target == "results":
 		screen.build(self, data)
 		audio.play_music("results")
@@ -414,6 +425,14 @@ func _discard_help() -> void:
 
 func _on_level_finished(result: Dictionary) -> void:
 	var level := screen
+	if level.training:
+		# Training gives no stars and saves nothing.
+		if not smoke and level.get("exit_active") == true:
+			await level.exit_done
+			if screen != level:
+				return
+		go_to.call_deferred("level_select")
+		return
 	if screen.explore:
 		if not smoke and level.get("exit_active") == true:
 			await level.exit_done
@@ -451,7 +470,7 @@ func _show_results(result: Dictionary) -> void:
 func _scan_levels() -> void:
 	var parser := preload("res://game/level_parser.gd").new()
 	for file_name: String in DirAccess.get_files_at(LEVEL_DIR):
-		if not file_name.ends_with(".level") or file_name.substr(0, 2) not in SaveStore.SHIPPED_IDS:
+		if not file_name.ends_with(".level") or (file_name.substr(0, 2) not in SaveStore.SHIPPED_IDS and file_name.substr(0, 2) != TRAINING_ID):
 			continue
 		var level_id := file_name.substr(0, 2)
 		var path := LEVEL_DIR + file_name
@@ -494,6 +513,7 @@ func _build_pause_menu() -> void:
 		buttons.append(item)
 	_pause_first = buttons[0]
 	_restart = buttons[2]
+	_quit = buttons[3]
 	for i: int in range(buttons.size()):
 		var current: Button = buttons[i]
 		current.focus_neighbor_top = current.get_path_to(buttons[(i - 1 + buttons.size()) % buttons.size()])

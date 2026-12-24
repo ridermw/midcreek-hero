@@ -18,6 +18,7 @@ const RESERVED_UPPER: Array[String] = ["C", "E", "P", "T"]
 const HEADER_STRINGS: Array[String] = ["name", "music", "background"]
 const SINGLE_ANCHOR_TYPES: Array[String] = ["diagnose_repair", "fetch", "reseat"]
 const MAX_CHECKPOINTS := 3
+const MAX_TRAINING_CHECKPOINTS := 12
 const NO_CELL := Vector2i(-1, -1)
 
 var error_message: String = ""
@@ -105,10 +106,28 @@ func _check_header(header: Dictionary) -> String:
 			return "Header key '%s' must be a number." % key
 	if float(header["par_seconds"]) <= 0.0 or float(header["par_seconds"]) >= float(header["sla_seconds"]):
 		return "par_seconds must be above 0 and below sla_seconds."
+	if header.has("training") and not header["training"] is bool:
+		return "Header key 'training' must be true or false."
+	var gate_error := _check_gates(header)
+	if not gate_error.is_empty():
+		return gate_error
 	if header.has("validate_background_size") and not header["validate_background_size"] is bool:
 		return "Header key 'validate_background_size' must be true or false."
 	if not header.get("tasks") is Array or header["tasks"].is_empty():
 		return "Header key 'tasks' must be a non-empty array."
+	return ""
+
+
+func _check_gates(header: Dictionary) -> String:
+	if not header.has("gates"):
+		return ""
+	if not header["gates"] is Array or not header.get("training", false):
+		return "Header key 'gates' must be an array and needs training: true."
+	for gate: Variant in header["gates"]:
+		if not gate is Dictionary or not _whole(gate.get("x")) or not gate.get("task") is String:
+			return "Each gate needs a whole column x and a task id."
+		if not header.get("tasks") is Array or not header["tasks"].any(func(task: Variant) -> bool: return task is Dictionary and task.get("id") == gate["task"]):
+			return "Gate task must name an existing task."
 	return ""
 
 
@@ -190,8 +209,9 @@ func _check_grid(level: Dictionary) -> String:
 		return "Missing player start 'P'."
 	if level["exit"] == NO_CELL:
 		return "Missing exit 'E'."
-	if level["checkpoints"].size() > MAX_CHECKPOINTS:
-		return "More than %d checkpoints." % MAX_CHECKPOINTS
+	var limit := MAX_TRAINING_CHECKPOINTS if level["header"].get("training", false) else MAX_CHECKPOINTS
+	if level["checkpoints"].size() > limit:
+		return "More than %d checkpoints." % limit
 	for hazard: Dictionary in level["hazards"]:
 		if hazard["kind"] == "electrified_liquid" and level["solids"].get(hazard["cell"] + Vector2i.DOWN) != "floor":
 			return "Electrified liquid requires solid floor directly below it."

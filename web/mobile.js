@@ -286,6 +286,7 @@
   let zoomNotice, zoomText;
   let zoomTimer, zoomRecoveryTimer;
   let pause;
+  let skipTraining;
   const twins = new Map();
   let revision = -1;
   let lastPortrait;
@@ -655,6 +656,13 @@
         fullscreen.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
       });
     }
+    skipTraining = element("button", "Skip", toolbar);
+    skipTraining.id = "mobile-skip-training";
+    skipTraining.hidden = true;
+    onTap(skipTraining, () => {
+      releaseAll();
+      send({type: "leave_training"});
+    });
     pause = element("button", "Pause", toolbar);
     pause.id = "mobile-pause";
     onTap(pause, () => {
@@ -773,6 +781,9 @@
     const explanation = model.explanation || "";
     if (statusExplanation.textContent !== explanation) statusExplanation.textContent = explanation;
     statusExplanation.hidden = !model.explore;
+    const training = playing && !!model.training;
+    skipTraining.hidden = !training;
+    taskList.parentElement.hidden = training;
     const tasks = model.tasks || "";
     if (taskList.textContent !== tasks) taskList.textContent = tasks;
     if (playing) updateActions(model.prompt);

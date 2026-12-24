@@ -11,6 +11,7 @@ const MovingSnag = preload("res://game/hazards/moving_snag.gd")
 const CablePort = preload("res://game/entities/cable_port.gd")
 const SparkArc = preload("res://game/hazards/spark_arc.gd")
 const Lift = preload("res://game/entities/lift.gd")
+const Gate = preload("res://game/entities/gate.gd")
 const SwitchPanel = preload("res://game/entities/switch_panel.gd")
 const Drone = preload("res://game/hazards/drone.gd")
 const Part = preload("res://game/entities/part.gd")
@@ -80,7 +81,7 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 			if hazard["kind"] == "electrified_liquid" and art.frame_count("hazards", "electrified-liquid") != ElectrifiedLiquid.FRAME_COUNT:
 				error_message = "Pending artwork: hazards/electrified-liquid requires four frames."
 				return {}
-	var built := {"racks": [], "parts": [], "ports": [], "switches": [], "lifts": [], "hazards": [], "liquids": [], "work": [], "work_resources": [], "coolant": [], "checkpoints": [], "exit": null}
+	var built := {"racks": [], "parts": [], "ports": [], "switches": [], "lifts": [], "hazards": [], "liquids": [], "work": [], "work_resources": [], "coolant": [], "gates": [], "checkpoints": [], "exit": null}
 	var anchors: Dictionary = level["anchors"]
 	for task: Dictionary in level["header"]["tasks"]:
 		if task["type"] in WorkOrder.UNITS:
@@ -156,6 +157,10 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 		built["lifts"].append(_add(parent, Lift.new(), cell))
 	for cell: Vector2i in level["coolant"]:
 		built["coolant"].append(_add(parent, Coolant.new(), cell))
+	for gate: Dictionary in level["header"].get("gates", []):
+		var node := Gate.new()
+		node.task_id = gate["task"]
+		built["gates"].append(_add(parent, node, Vector2i(int(gate["x"]), level["height"] - 2)))
 	var checkpoint_cells: Array = level["checkpoints"].duplicate()
 	checkpoint_cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x)
 	for cell: Vector2i in checkpoint_cells:
