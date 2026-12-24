@@ -147,6 +147,7 @@ func check_later_levels() -> void:
 			check(node.visual_cues, "%s: %s draws pictures, not labels." % [slug, node.name])
 		check(level.hud.task_list.get_child_count() > 0 and level.hud.task_list.get_children().all(func(row: Node) -> bool: return not (row.get_child(1) as Label).visible and row.get_child(0).visible), "%s: the task list keeps its done and open icons but draws no words." % slug)
 		check(level.hud.task_lines().size() == level.tasks.entries().size(), "%s: task instructions stay available to screen readers." % slug)
+		check(level.hud.prompt_row.accessibility_description.contains(level.hud.task_lines()[0]), "%s: the task words are in the native screen reader description." % slug)
 		for panel in level.entities["switches"]:
 			check(panel.order >= 1 and panel.order <= 3, "%s: a switch counts its place with 1 to 3 pips." % slug)
 		var tints := {}

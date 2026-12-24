@@ -41,9 +41,13 @@ static func order_mark(canvas: CanvasItem, center: Vector2, index: int, color: C
 			canvas.draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), color)
 
 
+static func pips_width(count: int) -> float:
+	return count * PIP + (count + 1) * GAP
+
+
 # A plate with `count` pips. `origin` is the plate's top left corner.
 static func pips(canvas: CanvasItem, origin: Vector2, count: int, color: Color) -> void:
-	var width := count * PIP + (count + 1) * GAP
+	var width := pips_width(count)
 	canvas.draw_rect(Rect2(origin - Vector2(1, 1), Vector2(width + 2, PIP + 2 * GAP + 2)), color)
 	canvas.draw_rect(Rect2(origin, Vector2(width, PIP + 2 * GAP)), PLATE)
 	for i: int in range(count):
