@@ -161,6 +161,17 @@ func run() -> void:
 	play(game)
 	check(game.done, "An eased game can be won.")
 
+	var last_drop := job()
+	last_drop.step(DT, {})
+	for i: int in range(Game.FLAMES):
+		last_drop.heights[i] = 0.0
+	last_drop.heights[2] = 0.01
+	last_drop.nozzle = 2.0
+	last_drop.direction = 0.0
+	last_drop.tank = 0.001
+	last_drop.step(DT, {"b_down": true})
+	check(last_drop.done and last_drop.mistakes == 0 and last_drop.edge() == "good", "Using the last drop to put out the last flame is a win, not a mistake.")
+
 	var held_open := Game.new()
 	held_open.start(7)
 	for i: int in range(120):
@@ -182,7 +193,14 @@ func run() -> void:
 
 	game = job()
 	check(game.buttons()["a"]["icon"] == "turn" and game.buttons()["b"]["icon"] == "spray" and game.buttons()["b"]["hold"] and not game.buttons()["a"]["hold"], "A turns and B is a hold button for the spray.")
-	check(game.summary().contains("Nozzle") and game.summary().contains("Tank") and game.summary().contains("flames"), "The panel has a spoken summary.")
+	check(game.summary().contains("Tank") and game.summary().contains("flames"), "The panel has a spoken summary.")
+	var spoken := game.summary()
+	var steady := true
+	for i: int in range(120):
+		game.step(DT, {})
+		steady = steady and game.summary() == spoken
+	check(steady, "The spoken summary does not change while the nozzle only sweeps.")
+	check(game.buttons()["b"]["ring"] == "hold", "The spray button shows a hold ring while it can spray.")
 	for i: int in range(60 * 6):
 		game.step(DT, {"b_down": true})
 	check(game.dry and game.edge() == "" and game.shake() == 0.0, "The shake settles on its own.")
@@ -193,7 +211,7 @@ func run() -> void:
 		relight(game)
 		if game.dry:
 			break
-	check(game.edge() == "bad" and game.shake() > 0.0, "An empty tank is marked as a mistake.")
+	check(game.edge() == "bad" and game.shake() > 0.0 and game.buttons()["b"]["ring"] == "", "An empty tank is marked as a mistake and the spray button loses its ring.")
 	for i: int in range(60):
 		game.step(DT, {})
 	check(game.edge() == "" and game.shake() == 0.0, "The shake settles on its own.")

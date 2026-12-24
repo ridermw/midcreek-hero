@@ -118,10 +118,14 @@ func run() -> void:
 		var flame = level.entities["hazards"][0]
 		act(level, 24, "interact")
 		check(level.mini_game is SweepFlames and level.entities["hazards"][0].active and not level.tasks.is_done("fire"), "The fire site opens the sweep panel and does not put the fire out by itself.")
+		level.action_override = {}
+		level.step(1.0 / 60.0)
 		level.action_override = {"interact": true}
 		for tick: int in range(60 * 30):
 			level.step(1.0 / 60.0)
-		check(level.mini_game is SweepFlames and level.entities["hazards"][0].active and level.entities["work"][1].order.unit.intensity > 2.9, "Holding B for ever leaves the fire burning and the panel open.")
+		check(level.mini_game is SweepFlames and level.mini_game.dry and level.mini_game.pressed_any and level.entities["hazards"][0].active and level.entities["work"][1].order.unit.intensity > 2.9, "Holding B for ever drains the tank and leaves the fire burning and the panel open.")
+		level.action_override = {}
+		level.step(1.0 / 60.0)
 		play(level)
 		check(level.mini_game == null and level.tasks.is_done("fire") and not level.entities["hazards"][0].active, "Winning the sweep puts out the bound fire.")
 		check(is_equal_approx(flame.intensity, 0.0) and level.work_inventory.carried.is_empty(), "The room's fire is out and the extinguisher is used up.")

@@ -150,7 +150,7 @@ func _spray(delta: float, events: Array[String]) -> void:
 		_burst_damage += before - heights[i]
 		if heights[i] <= 0.0:
 			events.append("bolt")
-	if tank <= 0.0:
+	if tank <= 0.0 and burning() > 0:
 		dry = true
 		_burst_on = false
 		_burst_damage = 0.0
@@ -189,18 +189,16 @@ func shake() -> float:
 func buttons() -> Dictionary:
 	return {
 		"a": {"icon": "turn", "enabled": not done, "hold": false, "ring": "", "fill": 0.0, "label": "Turn the nozzle around"},
-		"b": {"icon": "spray", "enabled": not done and not dry, "hold": true, "ring": "", "fill": 0.0, "label": "Hold to spray"},
+		"b": {"icon": "spray", "enabled": not done and not dry, "hold": true, "ring": "" if dry or done else "hold", "fill": 0.0, "label": "Hold to spray"},
 	}
 
 
+# Only changes when a flame goes out, the tank runs dry or is ready again, so the web status is not repeated while the nozzle sweeps.
 func summary() -> String:
 	if done:
 		return "All flames out"
-	var where := "between flames"
-	if flame_under() >= 0:
-		where = "over flame %d" % (flame_under() + 1)
-	var tank_text := "Tank empty. Let go of B to refill" if dry else "Tank %d percent" % (roundi(tank * 10.0) * 10)
-	return "Nozzle %s. %s. %d of %d flames burning" % [where, tank_text, burning(), FLAMES]
+	var tank_text := "Tank empty. Let go of B to refill" if dry else "Tank ready"
+	return "%s. %d of %d flames burning" % [tank_text, burning(), FLAMES]
 
 
 func _flame_x(i: int) -> float:
