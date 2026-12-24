@@ -113,8 +113,106 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, relativeRect, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
+  // Only the copy the player is using makes sound, and none while the page is hidden.
+  function installAudioGuard(win, doc) {
+    const contexts = [];
+    const silenced = new Set();
+    const id = Math.random().toString(36).slice(2);
+    let channel = null;
+    let claimed = 0;
+    let superseded = false;
+    let leaving = false;
+    const hidden = () => leaving || doc.hidden === true || doc.visibilityState === "hidden";
+    const blocked = () => hidden() || superseded;
+    const quiet = promise => promise?.catch?.(() => {});
+    function silence(context) {
+      if (context.state !== "running" && context.state !== "interrupted") return;
+      silenced.add(context);
+      quiet(context.suspend());
+    }
+    function apply() {
+      for (const context of contexts) {
+        if (blocked()) silence(context);
+        else if (silenced.delete(context) || context.state === "interrupted") quiet(context.resume());
+      }
+    }
+    function post() {
+      try { channel?.postMessage({id, at: claimed}); } catch (error) { channel = null; }
+    }
+    function listen() {
+      if (channel || typeof win.BroadcastChannel !== "function") return;
+      try {
+        channel = new win.BroadcastChannel("midcreek-hero-audio");
+        channel.onmessage = event => {
+          const other = event.data;
+          if (!other || other.id === id || typeof other.at !== "number") return;
+          if (other.at > claimed || (other.at === claimed && other.id > id)) {
+            superseded = true;
+            apply();
+          }
+        };
+      } catch (error) {
+        channel = null;
+      }
+    }
+    function claim() {
+      listen();
+      claimed = Math.max(Date.now(), claimed + 1);
+      superseded = false;
+      post();
+      apply();
+    }
+    function gesture() {
+      if (superseded) claim();
+      if (blocked()) return;
+      for (const context of contexts) {
+        if (context.state !== "running" && context.state !== "closed") quiet(context.resume());
+      }
+    }
+    function register(context) {
+      const resume = context.resume.bind(context);
+      context.resume = () => (blocked() ? Promise.resolve() : resume());
+      context.addEventListener?.("statechange", () => {
+        if (blocked() && context.state === "running") silence(context);
+      });
+      contexts.push(context);
+      if (blocked()) silence(context);
+    }
+    for (const name of ["AudioContext", "webkitAudioContext"]) {
+      const Base = win[name];
+      if (typeof Base === "function") {
+        win[name] = class extends Base {
+          constructor(...args) {
+            super(...args);
+            register(this);
+          }
+        };
+      }
+    }
+    doc.addEventListener("visibilitychange", () => {
+      if (!hidden()) leaving = false;
+      apply();
+    });
+    for (const name of ["pagehide", "freeze"]) {
+      win.addEventListener(name, () => {
+        leaving = true;
+        apply();
+      });
+    }
+    win.addEventListener("pageshow", event => {
+      leaving = false;
+      if (event.persisted) claim();
+      else apply();
+    });
+    for (const name of ["pointerdown", "keydown", "touchend"]) doc.addEventListener(name, gesture, true);
+    listen();
+    if (!hidden()) claim();
+    return {contexts, blocked};
+  }
+
+  if (typeof module !== "undefined") module.exports = {installAudioGuard, isPhone, TouchState, stickVector, relativeRect, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
+  installAudioGuard(root, root.document);
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
     coarse: matchMedia("(pointer: coarse)").matches,
