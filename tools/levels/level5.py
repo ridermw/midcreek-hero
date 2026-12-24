@@ -49,7 +49,7 @@ def build():
     L.mover(50)
     L.part(55, S, "K")
     L.lift_up(59, 61, 75)
-    L.rack(66, L.lift_top_row(), "D", "diagnose")
+    L.rack(66, L.lift_top_row(), "D", "diagnose", "i j j j j j i j j i", settle=0.1)
     L.arc(71, L.lift_top_row())
     L.run_to(L.cx(78))
     L.pit(81, 83)

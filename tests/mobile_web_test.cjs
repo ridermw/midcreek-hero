@@ -206,8 +206,9 @@ test("A and B always stay put and B follows what is nearby", () => {
   assert.equal(actionVisible("jump"), true);
   assert.equal(actionVisible("interact"), true);
   assert.deepEqual(bModel({b: {icon: "wrench", enabled: true, hold: true, label: "Repair, hold"}}),
-    {icon: "wrench", enabled: true, hold: true, label: "Repair, hold"});
-  assert.deepEqual(bModel(null), {icon: "dot", enabled: false, hold: false, label: "Nothing to do"});
+    {icon: "wrench", enabled: true, hold: true, ring: "", label: "Repair, hold"});
+  assert.equal(bModel({b: {icon: "next", enabled: true, ring: "extra"}}).ring, "extra", "The mini-game ring shows on B.");
+  assert.deepEqual(bModel(null), {icon: "dot", enabled: false, hold: false, ring: "", label: "Nothing to do"});
   assert.equal(bModel({b: {icon: "unknown", enabled: true}}).icon, "dot");
 });
 

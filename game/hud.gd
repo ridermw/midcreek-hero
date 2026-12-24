@@ -27,6 +27,10 @@ var hold_label := Label.new()
 var prompt_row := HBoxContainer.new()
 var control_buttons := ControlButtons.new()
 var jump_enabled := true
+# While the mini-game panel is open the big A and B buttons mirror it; empty when closed.
+var panel_buttons: Dictionary = {}
+var panel_glow := false
+var pause_sign := Control.new()
 var prompt: Dictionary = ControlPrompt.make()
 var control_display := "keyboard":
 	set(value):
@@ -73,6 +77,12 @@ func _ready() -> void:
 	warning_label.add_theme_color_override("font_color", WARNING_COLOR)
 	warning_label.hide()
 	add_child(warning_label)
+	pause_sign.position = strip.position + Vector2(STRIP_SIZE.x - 38, 14)
+	pause_sign.size = Vector2(20, 24)
+	pause_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_sign.draw.connect(_draw_pause_sign)
+	pause_sign.hide()
+	add_child(pause_sign)
 	if OS.has_feature("web"):
 		reduced_motion = bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
 	var task_column := VBoxContainer.new()
@@ -255,9 +265,31 @@ func set_jump_enabled(value: bool) -> void:
 	_refresh_prompt()
 
 
+func _draw_pause_sign() -> void:
+	pause_sign.draw_rect(Rect2(2, 1, 6, 22), Color.WHITE)
+	pause_sign.draw_rect(Rect2(12, 1, 6, 22), Color.WHITE)
+
+
+func set_panel_buttons(buttons: Dictionary, glow: bool) -> void:
+	if buttons == panel_buttons and glow == panel_glow:
+		return
+	panel_buttons = buttons.duplicate(true)
+	panel_glow = glow
+	pause_sign.visible = not buttons.is_empty()
+	_refresh_prompt()
+
+
 func prompt_model() -> Dictionary:
 	var model := ControlPrompt.render(prompt, control_display)
-	model["a"] = {"icon": "jump", "enabled": jump_enabled, "label": "Jump"}
+	model["a"] = {"icon": "jump", "enabled": jump_enabled, "label": "Jump", "ring": "", "fill": 0.0}
+	model["paused"] = not panel_buttons.is_empty()
+	model["glow"] = panel_glow
+	if not panel_buttons.is_empty():
+		model["a"] = panel_buttons["a"]
+		var b: Dictionary = panel_buttons["b"]
+		model["b"] = {"icon": b["icon"], "enabled": b["enabled"], "hold": false, "ring": b["ring"], "fill": b["fill"], "label": b["label"]}
+		model["status"] = ""
+		model["description"] = "Mini-game. " + String(panel_buttons.get("summary", ""))
 	return model
 
 

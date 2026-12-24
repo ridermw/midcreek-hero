@@ -35,6 +35,7 @@ var on_ladder: bool = false
 var frozen: bool = false
 var dead: bool = false
 var _pending_jump: bool = false
+var _jump_masked := false
 var _suppress_landing: bool = true
 var mobile_input: RefCounted
 var reduced_motion: bool = false
@@ -85,7 +86,24 @@ func configure(library: HeroAnimations) -> void:
 	sprite.play(&"idle")
 
 
+# After the mini-game panel closes, a jump button still held from the panel does nothing until it is let go.
+func mask_jump() -> void:
+	_jump_masked = true
+	_pending_jump = false
+
+
 func read_input() -> Dictionary:
+	var input := _read_raw_input()
+	if _jump_masked:
+		if input.get("jump_held", false):
+			input["jump_pressed"] = false
+			input["jump_held"] = false
+		else:
+			_jump_masked = false
+	return input
+
+
+func _read_raw_input() -> Dictionary:
 	if use_override:
 		var current := input_override.duplicate()
 		input_override.erase("jump_pressed")
@@ -235,6 +253,7 @@ func hit_rect() -> Rect2:
 func respawn(at: Vector2) -> void:
 	dead = false
 	_pending_jump = false
+	_jump_masked = false
 	input_override.erase("jump_pressed")
 	position = at
 	velocity = Vector2.ZERO

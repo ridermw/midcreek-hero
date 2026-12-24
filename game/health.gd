@@ -45,6 +45,11 @@ func tick(delta: float) -> void:
 	_invulnerable_remaining = maxf(_invulnerable_remaining - delta, 0.0)
 
 
+# Used when the mini-game panel opens and closes: no hit can land at that moment.
+func protect(seconds: float) -> void:
+	_invulnerable_remaining = maxf(_invulnerable_remaining, seconds)
+
+
 func is_invulnerable() -> bool:
 	return _invulnerable_remaining > 0.0
 

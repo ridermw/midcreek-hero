@@ -59,12 +59,20 @@
     plug: '<path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
     door: '<path d="M6 21V4h10v17M4 21h16"/><circle cx="13.5" cy="12.5" r=".8"/>',
     dot: '<circle cx="12" cy="12" r="3"/>',
+    next: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+    down: '<path d="M6 5l6 6 6-6M6 12l6 6 6-6"/>',
   };
 
   function bModel(prompt) {
     const b = prompt?.b;
-    return b ? {icon: ICONS[b.icon] ? b.icon : "dot", enabled: b.enabled !== false, hold: !!b.hold, label: b.label || "Nothing to do"}
-      : {icon: "dot", enabled: false, hold: false, label: "Nothing to do"};
+    return b ? {icon: ICONS[b.icon] ? b.icon : "dot", enabled: b.enabled !== false, hold: !!b.hold, ring: b.ring === "extra" ? "extra" : "", label: b.label || "Nothing to do"}
+      : {icon: "dot", enabled: false, hold: false, ring: "", label: "Nothing to do"};
+  }
+
+  function aModel(prompt) {
+    const a = prompt?.a;
+    return a ? {icon: ICONS[a.icon] ? a.icon : "jump", enabled: a.enabled !== false, ring: a.ring === "extra" ? "extra" : "", label: a.label || "Jump"}
+      : {icon: "jump", enabled: true, ring: "", label: "Jump"};
   }
 
   function iconMarkup(icon) {
@@ -119,6 +127,7 @@
   let statusHealth;
   let statusWarning;
   let statusExplanation;
+  let statusPause;
   let taskList;
   let rotate;
   let notice, noticeText;
@@ -431,10 +440,22 @@
   function updateActions(prompt) {
     const b = bModel(prompt);
     const jump = controls.querySelector('.action-pad [data-action="jump"]');
-    if (jump) jump.classList.toggle("is-idle", prompt?.a?.enabled === false);
+    if (jump) {
+      const a = aModel(prompt);
+      const aShape = `${a.icon}|${a.enabled}|${a.ring}|${a.label}`;
+      if (jump.dataset.shape !== aShape) {
+        jump.dataset.shape = aShape;
+        jump.innerHTML = iconMarkup(a.icon);
+        jump.classList.toggle("is-idle", !a.enabled);
+        jump.classList.toggle("ring-extra", a.ring === "extra");
+        jump.setAttribute("aria-label", a.label);
+      }
+      jump.classList.toggle("is-glow", !!prompt?.glow && a.enabled);
+    }
     const button = controls.querySelector('.action-pad [data-action="interact"]');
     if (!button) return;
-    const shape = `${b.icon}|${b.hold}|${b.enabled}|${b.label}`;
+    button.classList.toggle("is-glow", !!prompt?.glow && b.enabled);
+    const shape = `${b.icon}|${b.hold}|${b.enabled}|${b.ring}|${b.label}`;
     if (button.dataset.shape === shape) return;
     if (button.dataset.icon !== b.icon) {
       // A new target never inherits the finger that was on the old one.
@@ -449,6 +470,7 @@
     button.dataset.icon = b.icon;
     button.innerHTML = iconMarkup(b.icon);
     button.classList.toggle("is-hold", b.hold);
+    button.classList.toggle("ring-extra", b.ring === "extra");
     button.classList.toggle("is-idle", !b.enabled);
     button.setAttribute("aria-label", b.label);
   }
@@ -511,6 +533,12 @@
     }
     statusWarning = element("span", "", status);
     statusWarning.className = "mobile-status-warning";
+    statusPause = element("span", "", status);
+    statusPause.className = "mobile-status-pause";
+    statusPause.setAttribute("aria-hidden", "true");
+    statusPause.hidden = true;
+    element("i", "", statusPause);
+    element("i", "", statusPause);
     statusExplanation = element("span", "", status);
     statusExplanation.className = "mobile-status-explanation";
     const tasks = element("details", "", controls);
@@ -583,8 +611,10 @@
       suspend();
       return;
     }
-    const statusText = model.status || "";
+    const paused = !!model.prompt?.paused;
+    const statusText = (paused ? "Paused. " : "") + (model.status || "");
     status.setAttribute("aria-label", statusText);
+    statusPause.hidden = !paused;
     const timeText = model.time || "";
     if (statusTime.textContent !== timeText) statusTime.textContent = timeText;
     const health = Math.max(0, Math.min(5, Number(model.health || 0)));

@@ -47,7 +47,14 @@ func rack_for(task_id: String) -> Node2D:
 	return null
 
 
+func finish_job() -> void:
+	rack_for("d1").set_faults([])
+	level.mini_game.start([])
+	run_for(0.5)
+
+
 func die() -> void:
+	level.health.tick(1.0)
 	for i: int in range(5):
 		level.health.damage()
 		level.health.tick(1.0)
@@ -91,11 +98,10 @@ func run() -> void:
 	check(level.tasks.is_done("f1") and level.carried_part == "" and "deliver" in sounds, "Holding repair at the rack delivers the part.")
 	at(Vector2i(15, 2))
 	run_for(DT, {&"interact": true})
-	check(rack_for("d1").progress == 0.0, "The first B at an undiagnosed rack diagnoses and does not repair.")
-	check(rack_for("d1").diagnosed and "diagnose" in sounds and level.player.action == &"secondary", "Diagnose marks the rack and plays the meter clip.")
-	run_for(0.9)
-	run_for(2.1, {&"interact": true})
-	check(level.tasks.is_done("d1"), "After the 0.8 s diagnosis, repair completes the task.")
+	check(rack_for("d1").progress == 0.0 and level.mini_game != null, "The first B at a diagnose rack opens the panel and does not repair.")
+	check(rack_for("d1").diagnosed and "diagnose" in sounds, "Opening the panel marks the rack.")
+	finish_job()
+	check(level.tasks.is_done("d1"), "Fixing every red light completes the task.")
 
 	load_fixture()
 	at(Vector2i(9, 2))
@@ -105,18 +111,21 @@ func run() -> void:
 	check(level.carried_part == "f1", "The part is carried after checkpoint 1.")
 	at(Vector2i(15, 2))
 	run_for(DT, {&"interact": true})
+	check(level.mini_game != null, "B opens the panel after the checkpoint.")
+	finish_job()
 	die()
 	check(level.carried_part == "" and not level.entities["parts"][0].taken, "A respawn puts back a part picked up after the checkpoint.")
-	check(not rack_for("d1").diagnosed, "A respawn clears a diagnosis made after the checkpoint.")
+	check(not rack_for("d1").diagnosed and not rack_for("d1").done, "A respawn clears a job done after the checkpoint.")
 	at(Vector2i(12, 2))
 	run_for(DT, {&"interact": true})
 	at(Vector2i(15, 2))
 	run_for(DT, {&"interact": true})
+	finish_job()
 	at(Vector2i(18, 2))
 	level.step(DT)
 	die()
 	check(level.carried_part == "f1" and level.entities["parts"][0].taken, "A part picked up before the checkpoint stays carried.")
-	check(rack_for("d1").diagnosed, "A diagnosis made before the checkpoint stays.")
+	check(rack_for("d1").done, "A job finished before the checkpoint stays done.")
 	load_fixture()
 	at(Vector2i(15, 2))
 	level.action_override = {&"interact": true}
