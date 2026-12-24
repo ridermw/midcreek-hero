@@ -88,7 +88,7 @@ func run() -> void:
 	check(hud.prompt_label.accessibility_description.contains("Carrying PSU"), "Native screen readers can find the held-item description.")
 	hud.visual_cues = true
 	hud.refresh_tasks()
-	check(not hud.task_list.visible, "Cue mode hides task labels from the screen.")
+	check(hud.task_list.visible and not (hud.task_list.get_child(0).get_child(1) as Label).visible, "Cue mode keeps task icons while hiding task labels.")
 	check(hud.prompt_label.accessibility_description.contains("Tasks: [x] Repair rack R1"), "Cue mode keeps task instructions in the native screen-reader description.")
 	tasks.complete("f1")
 	check(hud.prompt_label.accessibility_description.contains("[x] Fix (optional)"), "Task completion refreshes the accessible task description.")

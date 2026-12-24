@@ -37,7 +37,7 @@ func _draw() -> void:
 		draw_rect(Rect2(-16, -48, 32, 48), Color(0.3, 0.6, 0.3) if on else Color(0.5, 0.2, 0.2))
 	var color := Color(0.6, 0.95, 0.3) if on else Color.WHITE
 	if visual_cues:
-		CueMarks.pips(self, Vector2(-(order * CueMarks.PIP + (order + 1) * CueMarks.GAP) / 2.0, -76), order, color)
+		CueMarks.pips(self, Vector2(-CueMarks.pips_width(order) / 2.0, -76), order, color)
 		return
 	draw_rect(Rect2(-9, -70, 18, 18), Color(0.04, 0.07, 0.1, 0.85))
 	draw_string(ThemeDB.fallback_font, Vector2(-5, -55), str(order), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
