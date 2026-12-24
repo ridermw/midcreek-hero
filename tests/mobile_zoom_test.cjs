@@ -75,8 +75,8 @@ function boot({resettable = true, fullscreen = false} = {}) {
     byClass: name => nodes.find(node => node.className === name),
     byAction: action => nodes.find(node => node.dataset.action === action),
     node: id => nodes.find(node => node.id === id),
-    show(paused) {
-      window.MidcreekTouch.render(JSON.stringify({screen: "level", paused, revision: ++revision, controls: [], prompt: {}}));
+    show(paused, extra = {}) {
+      window.MidcreekTouch.render(JSON.stringify({screen: "level", paused, revision: ++revision, controls: [], prompt: {}, ...extra}));
     },
     settle() { while (timers.size) this.tick(); },
     tick() {
@@ -347,6 +347,28 @@ test("Pause opens from a tap while another finger holds the stick, and its click
   assert.equal(pauses(), 4);
   assert.equal(pause.click({pointerType: "touch", pointerId: 3}), true, "The originating touch click is suppressed.");
   assert.equal(pauses(), 4);
+});
+
+test("Skip appears only in training, acts once per touch, and keeps keyboard clicks", () => {
+  const page = boot();
+  page.show(false);
+  const node = page.node("mobile-skip-training");
+  assert.equal(node.hidden, true, "A real level has no Skip.");
+  page.show(false, {training: true});
+  assert.equal(node.hidden, false, "Training shows Skip.");
+  const skip = tapper(page, node);
+  const leaves = () => page.commands.filter(c => c.type === "leave_training").length;
+  skip.tap(1);
+  assert.equal(leaves(), 1, "A touch leaves training at once.");
+  // Safari follows a touch with a click labelled "mouse", or with no type at all.
+  assert.equal(skip.click({pointerType: "mouse", detail: 1}), true, "The mouse-labelled click is ignored.");
+  skip.tap(2);
+  assert.equal(skip.click({detail: 1}), true, "A click with no type is ignored.");
+  assert.equal(leaves(), 2, "Each touch leaves once.");
+  assert.equal(skip.click({detail: 0}), false, "A keyboard click still works.");
+  page.show(false, {training: true, paused: false});
+  page.show(false);
+  assert.equal(node.hidden, true, "Skip goes away when training ends.");
 });
 
 test("Tasks and Full screen respond to a tap while the stick is held, once per tap", async () => {

@@ -58,17 +58,21 @@ func _build_list(box: VBoxContainer, ordered: Array) -> void:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation", 14)
 	scroll.add_child(rows)
-	for level_id: String in main.level_ids():
+	var ids: Array[String] = main.level_ids()
+	if not explore and main.has_training():
+		ids.push_front(main.TRAINING_ID)
+	for level_id: String in ids:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		var unlocked: bool = explore or main.save.is_unlocked(level_id)
-		var title := "%s  %s" % [level_id, main.level_name(level_id)] if unlocked else "%s  Locked" % level_id
+		var training: bool = level_id == main.TRAINING_ID
+		var unlocked: bool = explore or training or main.save.is_unlocked(level_id)
+		var title: String = main.level_name(level_id) if training else ("%s  %s" % [level_id, main.level_name(level_id)] if unlocked else "%s  Locked" % level_id)
 		var play := UiKit.button(title, main.art)
 		play.custom_minimum_size = Vector2(420, 56)
 		play.disabled = not unlocked
 		play.pressed.connect(main.start_level.bind(level_id, explore))
 		row.add_child(play)
-		for star: int in range(0 if explore else 3):
+		for star: int in range(0 if explore or training else 3):
 			var icon_name := "star-on" if star < main.save.stars(level_id) else "star-off"
 			row.add_child(UiKit.icon(main.art.texture("ui", icon_name), 1))
 		rows.add_child(row)

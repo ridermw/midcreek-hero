@@ -13,7 +13,7 @@ Each grid cell is 32x32 pixels. All rows have the same width.
 | `l` | Lift |
 | `P` | Player start (exactly 1) |
 | `E` | Exit door (exactly 1) |
-| `C` | Checkpoint (the validator requires exactly 3; they activate from left to right) |
+| `C` | Checkpoint (the validator requires exactly 3, or 1 to 12 in a training level; they activate from left to right) |
 | `h` | Coolant pickup |
 | `s` | Cable snag, static |
 | `m` | Cable snag, moving |
@@ -48,3 +48,12 @@ Optional header key `prompts`: an array of objects with an integer column `x`
 inside the grid and the strings `action`, `intent` (`press` or `hold`), `text`
 and `status`, plus an optional `task` id. The HUD shows the prompt while the
 player is within 3 columns of `x`, until the linked task is done.
+
+Optional header key `training`: a boolean, default `false`. A training level
+has no clock, no stars and no score. A hit sends the player back to the last
+checkpoint, coolant works at full health, and reaching the exit or pressing
+Skip returns to the level list without saving anything.
+
+Optional header key `gates`: an array of `{"x": column, "task": id}`. A gate is
+a closed barrier on the floor at that column that opens once the task is done.
+Gates need `training: true`.

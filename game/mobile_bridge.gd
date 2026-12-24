@@ -64,6 +64,11 @@ func command(data: Dictionary) -> bool:
 			if main.screen_name == "level" and not get_tree().paused and is_instance_valid(main.screen):
 				main.screen.skip_screen_change()
 			return true
+		"leave_training":
+			if main.screen_name == "level" and not get_tree().paused and is_instance_valid(main.screen) and main.screen.training:
+				main.screen.leave_training()
+				return true
+			return false
 		"action":
 			if main.screen_name != "level" or get_tree().paused:
 				# A finger that lifts after the level pauses or ends has nothing left to release.
@@ -129,6 +134,14 @@ func menu_model() -> Dictionary:
 			model["health"] = 0
 			model["warning"] = false
 			model["explanation"] = "No timer or damage"
+		elif main.screen.training:
+			model["status"] = "Training | Health %d/5" % health.segments
+			model["explore"] = false
+			model["training"] = true
+			model["time"] = ""
+			model["health"] = health.segments
+			model["warning"] = false
+			model["explanation"] = ""
 		else:
 			var warning := " | TIME LOW" if hud.warning_label.visible else ""
 			model["status"] = "%s | Health %d/5%s" % [hud.timer_label.text, health.segments, warning]

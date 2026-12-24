@@ -115,6 +115,14 @@ class LevelLayoutTest(unittest.TestCase):
                 self.assertEqual(level, (layout.ROOT / "levels" / f"{slug}.level").read_text())
                 self.assertEqual(route, (layout.ROOT / "levels" / "routes" / f"{slug}.route.json").read_text())
 
+    def test_training_script_reproduces_the_training_level_and_route(self):
+        from tools.levels import training
+
+        grid, header = training.build()
+        level, route = grid.render(header)
+        self.assertEqual(level, (layout.ROOT / "levels" / "TA-training-a.level").read_text())
+        self.assertEqual(route, (layout.ROOT / "levels" / "routes" / "TA-training-a.route.json").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

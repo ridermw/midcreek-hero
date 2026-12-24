@@ -15,7 +15,10 @@ func validate(level: Dictionary) -> Array[String]:
 	var task_count: int = level["header"]["tasks"].size()
 	if task_count < MIN_TASKS or task_count > MAX_TASKS:
 		errors.append("Level needs %d to %d tasks, found %d." % [MIN_TASKS, MAX_TASKS, task_count])
-	if level["checkpoints"].size() != CHECKPOINTS:
+	if level["header"].get("training", false):
+		if level["checkpoints"].is_empty():
+			errors.append("A training level needs at least one checkpoint.")
+	elif level["checkpoints"].size() != CHECKPOINTS:
 		errors.append(
 			"Level needs exactly %d checkpoints, found %d." % [CHECKPOINTS, level["checkpoints"].size()]
 		)

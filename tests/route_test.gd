@@ -99,6 +99,12 @@ func play(file_name: String) -> void:
 	])
 	if results.size() == 1:
 		var result := results[0]
+		if result.get("training", false):
+			check(level.respawns == 0 and level.health.hits_taken == 0, "%s finishes without a hit or respawn." % file_name)
+			print("ROUTE %s training frames=%d" % [file_name, frames])
+			level.queue_free()
+			await process_frame
+			return
 		check(result["respawns"] == 0, "%s finishes without a respawn." % file_name)
 		check(result["elapsed"] < sla, "%s finishes inside the SLA." % file_name)
 		check(result["elapsed"] <= float(budget), "%s finishes inside its independent route budget." % file_name)

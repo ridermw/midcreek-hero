@@ -7,6 +7,8 @@ const Feel = preload("res://game/feel.gd")
 const ControlPrompt = preload("res://game/control_prompt.gd")
 const ControlGraphic = preload("res://game/control_graphic.gd")
 const ControlButtons = preload("res://game/control_buttons.gd")
+signal skip_requested
+
 const WARNING_COLOR := Color(1.0, 0.35, 0.3)
 const VIEW_WIDTH := 960.0
 const STRIP_SIZE := Vector2(340, 68)
@@ -40,6 +42,8 @@ var _prompt_description := ""
 var message_label := Label.new()
 var carry_label := Label.new()
 var _accessibility_description := ""
+var training := false
+var skip_button: Button
 var _timer: SlaTimer
 var _tasks: TaskSystem
 
@@ -131,6 +135,23 @@ func show_explore() -> void:
 	warning_label.show()
 
 
+# Training has no clock and no task list; the only control added is Skip, which stays on screen.
+func show_training() -> void:
+	training = true
+	$Panel.hide()
+	task_list.hide()
+	timer_label.hide()
+	warning_label.hide()
+	skip_button = Button.new()
+	skip_button.name = "SkipTraining"
+	skip_button.text = "Skip"
+	skip_button.focus_mode = Control.FOCUS_NONE
+	skip_button.position = Vector2(VIEW_WIDTH - 148, 8)
+	skip_button.size = Vector2(140, 48)
+	skip_button.pressed.connect(skip_requested.emit)
+	add_child(skip_button)
+
+
 func bind(health: Health, timer: SlaTimer, tasks: TaskSystem) -> void:
 	_timer = timer
 	_tasks = tasks
@@ -170,7 +191,7 @@ func health_shown() -> int:
 
 
 func update_timer() -> void:
-	if _timer == null:
+	if _timer == null or training:
 		return
 	timer_label.text = format_time(_timer.remaining)
 	var low := _timer.remaining <= SlaTimer.WARNING_SECONDS
