@@ -110,6 +110,18 @@ func run() -> void:
 		level.step(DT)
 	check(level.mini_game != null and rack.progress == 0.0 and not rack.done, "Holding B through opening the panel does not repair anything.")
 	level.action_override = {}
+
+	things = fixture()
+	part = things["part"]
+	rack = things["rack"]
+	stand(part, 30.0)
+	level.hit_stop_remaining = DT
+	level.pending_presses[&"interact"] = true
+	level.step(DT)
+	level.step(DT)
+	check(level.mini_game != null and level._replayed_presses.is_empty(), "Opening the panel consumes a buffered hit-stop press.")
+	level.step(DT)
+	check(not level.mini_game.inside and level.mini_game.mistakes == 0, "A buffered press is not replayed into the mini-game.")
 	level.queue_free()
 	print("INTERACT_FOCUS_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

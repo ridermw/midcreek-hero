@@ -116,6 +116,13 @@ func run() -> void:
 		settle(easy, 0.4)
 	check(easy.blade == 3, "After three mistakes in a row the choice moves to the blinking blade.")
 
+	var assist := job([Vector2i(2, 1)])
+	press_b(assist)
+	for i: int in range(Game.EASE_AFTER):
+		press_b(assist)
+		settle(assist, 0.4)
+	check(assist.inside and assist.rack == 2 and assist.blade == 1, "Mistake assistance finds a fault outside the selected rack.")
+
 	var layouts_equal := true
 	for seed_value: int in range(40):
 		var one := Game.layout(seed_value)

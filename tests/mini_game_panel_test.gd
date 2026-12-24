@@ -2,6 +2,7 @@ extends SceneTree
 
 const LevelBuilder = preload("res://game/level_builder.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
+const MiniGamePanel = preload("res://game/mini_game_panel.gd")
 const DT := 1.0 / 60.0
 
 var checks: int = 0
@@ -176,6 +177,27 @@ func run() -> void:
 	level.player.input_override = {"jump_pressed": true, "jump_held": true}
 	level.player._physics_process(DT)
 	check(level.player.velocity.y < 0.0, "After a release, A jumps again.")
+	level.player.mask_jump()
+	level.player.input_override = {"jump_pressed": true, "jump_held": false}
+	check(not level.player.read_input()["jump_pressed"], "A tap released between physics ticks stays masked on the closing read.")
+	level.player.input_override = {"jump_pressed": true, "jump_held": true}
+	check(level.player.read_input()["jump_pressed"], "A fresh press works after the closing read observes release.")
+	level.player.input_override = {}
+
+	var avoided := MiniGamePanel.new()
+	avoided.anchor = Vector2(780, 90)
+	var status_rect := Rect2(Vector2(400, 18), Vector2(760, 82))
+	avoided.set_avoid([status_rect])
+	var plate := avoided.plate_rect(Vector2(1560, 720))
+	check(plate.position.y >= status_rect.end.y + MiniGamePanel.EDGE + MiniGamePanel.BORDER_EXTENT * avoided.scale_for(Vector2(1560, 720)),
+		"The panel and its border clear the phone status strip.")
+	avoided.free()
+
+	var panel_source := FileAccess.get_file_as_string("res://game/mini_game_panel.gd")
+	check(panel_source.contains("draw_rect(Rect2(-2.5, -1.5, PLATE.x + 5.0, PLATE.y + 3.0), INK, false, BORDER_EXTENT)")
+		and panel_source.contains("draw_rect(Rect2(-1.5, -2.5, PLATE.x + 3.0, PLATE.y + 5.0), INK, false, BORDER_EXTENT)")
+		and panel_source.contains("draw_rect(Rect2(-0.5, -0.5, PLATE.x + 1.0, PLATE.y + 1.0), PLATE_COLOR)"),
+		"The plate uses outlined ink borders and leaves its fill translucent.")
 
 	# A respawn restores the job from the checkpoint.
 	load_fixture()

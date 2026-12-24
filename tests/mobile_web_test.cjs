@@ -136,6 +136,15 @@ test("phone controls require touch, coarse input and phone screen dimensions", (
   assert.equal(isPhone({touch: 10, coarse: true, width: 1366, height: 768}), false);
 });
 
+test("phone status bounds are normalized to the game canvas", () => {
+  const {relativeRect} = require(file);
+  assert.deepEqual(relativeRect(
+    {left: 10, top: 10, width: 824, height: 44},
+    {left: 0, top: 0, width: 844, height: 390},
+  ), [10 / 844, 10 / 390, 824 / 844, 44 / 390]);
+  assert.deepEqual(relativeRect({left: 0, top: 0, width: 10, height: 10}, {left: 0, top: 0, width: 0, height: 390}), []);
+});
+
 test("phone gameplay status is visible in its own centered strip", () => {
   const script = fs.readFileSync(file, "utf8");
   const css = fs.readFileSync(stylesheet, "utf8");

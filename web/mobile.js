@@ -45,6 +45,12 @@
       vertical: Math.abs(dy) < threshold ? "" : dy < 0 ? "move_up" : "move_down"};
   }
 
+  function relativeRect(rect, frame) {
+    if (!rect || !frame || frame.width <= 0 || frame.height <= 0) return [];
+    return [(rect.left - frame.left) / frame.width, (rect.top - frame.top) / frame.height,
+      rect.width / frame.width, rect.height / frame.height];
+  }
+
   // A and B never move or vanish. Only B's picture and state follow the prompt.
   function actionVisible(action) {
     return action === "jump" || action === "interact";
@@ -105,7 +111,7 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
+  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, relativeRect, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
@@ -689,6 +695,13 @@
       if (enabled) build();
     },
     render,
+    statusBounds() {
+      if (!status || status.hidden) return "";
+      const canvas = document.getElementById("canvas")?.getBoundingClientRect();
+      const bounds = status.getBoundingClientRect();
+      const normalized = relativeRect(bounds, canvas);
+      return normalized.length ? JSON.stringify(normalized) : "";
+    },
     releaseAll,
     reportError,
   };

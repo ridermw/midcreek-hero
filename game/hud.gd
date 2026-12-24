@@ -284,6 +284,7 @@ func prompt_model() -> Dictionary:
 	model["a"] = {"icon": "jump", "enabled": jump_enabled, "label": "Jump", "ring": "", "fill": 0.0}
 	model["paused"] = not panel_buttons.is_empty()
 	model["glow"] = panel_glow
+	model["reduced_motion"] = reduced_motion
 	if not panel_buttons.is_empty():
 		model["a"] = panel_buttons["a"]
 		var b: Dictionary = panel_buttons["b"]

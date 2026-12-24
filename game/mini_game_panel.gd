@@ -6,6 +6,7 @@ const PLATE := Vector2(160, 46)
 const POINTER := 7.0
 const SCALE := 3.0
 const EDGE := 8.0
+const BORDER_EXTENT := 2.5
 const TOP_SAFE := 84.0
 const BOTTOM_SAFE_FRACTION := 0.62
 const POP_SECONDS := 0.18
@@ -89,9 +90,16 @@ func plate_rect(view: Vector2) -> Rect2:
 	var left := clampf(anchor.x - size.x / 2.0, EDGE, view.x - EDGE - size.x)
 	var rect := Rect2(Vector2(left, top), size)
 	for other: Rect2 in _avoid:
-		if rect.intersects(other):
+		if rect.grow(BORDER_EXTENT * scale_factor).intersects(other):
 			var right := other.end.x + EDGE
-			rect.position.x = right if right + size.x <= view.x - EDGE else maxf(EDGE, other.position.x - EDGE - size.x)
+			var left_of_other := other.position.x - EDGE - size.x
+			if right + size.x <= view.x - EDGE:
+				rect.position.x = right
+			elif left_of_other >= EDGE:
+				rect.position.x = left_of_other
+			else:
+				var below := other.end.y + EDGE + BORDER_EXTENT * scale_factor
+				rect.position.y = clampf(below, EDGE, view.y - EDGE - size.y)
 	return rect
 
 
@@ -109,7 +117,9 @@ func _draw() -> void:
 	if reduced_motion and _closing:
 		pop = 1.0
 	var pointer_x := clampf((anchor.x - rect.position.x) / s, 10.0, 128.0)
-	var tip := Vector2(pointer_x, PLATE.y + POINTER)
+	var pointer_down := anchor.y >= rect.end.y
+	var pointer_base_y := PLATE.y if pointer_down else 0.0
+	var tip := Vector2(pointer_x, pointer_base_y + (POINTER if pointer_down else -POINTER))
 	var origin := rect.position + tip * s * (1.0 - pop)
 	var shake := 0.0
 	if not reduced_motion:
@@ -117,11 +127,13 @@ func _draw() -> void:
 	draw_set_transform(origin + Vector2(shake * s * pop, 0.0), 0.0, Vector2(s * pop, s * pop))
 	var edge_name: String = game.edge()
 	var edge_color := GOOD if edge_name == "good" else (BAD if edge_name == "bad" else EDGE_COLOR)
-	draw_rect(Rect2(-2.5, -1.5, PLATE.x + 5.0, PLATE.y + 3.0), INK)
-	draw_rect(Rect2(-1.5, -2.5, PLATE.x + 3.0, PLATE.y + 5.0), INK)
+	draw_rect(Rect2(-2.5, -1.5, PLATE.x + 5.0, PLATE.y + 3.0), INK, false, BORDER_EXTENT)
+	draw_rect(Rect2(-1.5, -2.5, PLATE.x + 3.0, PLATE.y + 5.0), INK, false, BORDER_EXTENT)
 	draw_rect(Rect2(-0.5, -0.5, PLATE.x + 1.0, PLATE.y + 1.0), PLATE_COLOR)
 	draw_rect(Rect2(-0.75, -0.75, PLATE.x + 1.5, PLATE.y + 1.5), edge_color, false, 1.5)
-	draw_colored_polygon(PackedVector2Array([Vector2(pointer_x - 7.0, PLATE.y), tip, Vector2(pointer_x + 7.0, PLATE.y)]), INK)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(pointer_x - 7.0, pointer_base_y), tip, Vector2(pointer_x + 7.0, pointer_base_y),
+	]), INK)
 	game.draw(self, _clock, reduced_motion)
 	var model: Dictionary = game.buttons()
 	var glow := glow_amount()

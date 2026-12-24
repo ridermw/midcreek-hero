@@ -159,11 +159,16 @@ func _mistake(events: Array[String]) -> void:
 	if mistakes >= EASE_AFTER:
 		# A little easier: the choice moves to a blade that really is blinking.
 		mistakes = 0
+		var found := false
 		for i: int in range(1, BLADES + 1):
 			var next := (blade + i) % BLADES
 			if Vector2i(rack, next) in faults:
 				blade = next
+				found = true
 				break
+		if not found and not faults.is_empty():
+			rack = faults[0].x
+			blade = faults[0].y
 
 
 func edge() -> String:

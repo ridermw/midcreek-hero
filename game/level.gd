@@ -85,6 +85,7 @@ var _released_actions: Dictionary = {}
 var mini_game: FindRedLights = null
 var mini_game_rack: Rack = null
 var mini_panel: Node2D
+var status_rect_provider: Callable
 var darkness: CanvasModulate
 var hit_stop_remaining: float = 0.0
 var pending_presses: Dictionary = {}
@@ -902,9 +903,17 @@ func _open_mini_game(rack: Rack) -> void:
 	player.locked = true
 	player.action = &""
 	freeze_world(true)
+	pending_presses.clear()
+	_replayed_presses.clear()
 	health.protect(MINI_GAME_PROTECT_SECONDS)
 	hud.set_prompt(ControlPrompt.make())
 	mini_panel.anchor = get_viewport().get_canvas_transform() * (rack.position + Vector2(0, -Rack.SIZE.y))
+	if status_rect_provider.is_valid():
+		var status_rect: Rect2 = status_rect_provider.call()
+		var avoid: Array[Rect2] = []
+		if status_rect.has_area():
+			avoid.append(status_rect)
+		mini_panel.set_avoid(avoid)
 	mini_panel.open(mini_game)
 	sound.emit("diagnose")
 	_refresh_panel_buttons()

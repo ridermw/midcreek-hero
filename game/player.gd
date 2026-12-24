@@ -95,8 +95,8 @@ func mask_jump() -> void:
 func read_input() -> Dictionary:
 	var input := _read_raw_input()
 	if _jump_masked:
+		input["jump_pressed"] = false
 		if input.get("jump_held", false):
-			input["jump_pressed"] = false
 			input["jump_held"] = false
 		else:
 			_jump_masked = false

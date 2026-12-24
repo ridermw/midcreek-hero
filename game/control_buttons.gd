@@ -39,11 +39,19 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var a: Dictionary = model["a"]
 	var b: Dictionary = model["b"]
-	var glow := 0.5 + 0.5 * sin(_clock * 6.0) if model.get("glow", false) else 0.0
+	var glow := _glow_amount()
 	ControlIcons.draw_button(self, a["icon"], A_CENTER, RADIUS, ControlIcons.GREEN, a["enabled"], false, a.get("ring", ""), a.get("fill", 0.0), glow, _clock)
 	ControlIcons.draw_button(self, b["icon"], B_CENTER, RADIUS, ControlIcons.ORANGE, b["enabled"], b["hold"], b.get("ring", ""), b.get("fill", 0.0), glow, _clock)
 	_label(font, ControlPrompt.graphic("jump", display).get("label", ""), A_CENTER)
 	_label(font, ControlPrompt.graphic("interact", display).get("label", ""), B_CENTER)
+
+
+func _glow_amount() -> float:
+	if not model.get("glow", false):
+		return 0.0
+	if model.get("reduced_motion", false):
+		return 0.5
+	return 0.5 + 0.5 * sin(_clock * 6.0)
 
 
 func _label(font: Font, text: String, center: Vector2) -> void:
