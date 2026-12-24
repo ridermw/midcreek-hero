@@ -18,9 +18,16 @@ function bus() {
   };
 }
 
-function page(Channel) {
-  const doc = Object.assign(new Target(), {hidden: false, visibilityState: "visible"});
-  const win = Object.assign(new Target(), {BroadcastChannel: Channel});
+function page(Channel, {hidden = false} = {}) {
+  const doc = Object.assign(new Target(), {hidden, visibilityState: hidden ? "hidden" : "visible"});
+  const timers = new Set();
+  const pads = [];
+  const win = Object.assign(new Target(), {
+    BroadcastChannel: Channel,
+    navigator: {getGamepads: () => pads},
+    setInterval: fn => { timers.add(fn); return fn; },
+    clearInterval: id => timers.delete(id),
+  });
   class AudioContext extends Target {
     constructor() { super(); this.state = "suspended"; }
     resume() { this.state = "running"; return Promise.resolve(); }
@@ -30,7 +37,8 @@ function page(Channel) {
   installAudioGuard(win, doc);
   const context = new win.AudioContext();
   return {
-    win, doc, context,
+    win, doc, context, pads,
+    tick() { for (const fn of [...timers]) fn(); },
     // The game unlocks audio on its first input; the engine resumes on its own too.
     tap() { doc.fire("pointerdown"); context.resume(); },
     setHidden(value) {
@@ -108,4 +116,51 @@ test("without BroadcastChannel hiding and showing still work", () => {
   assert.equal(a.context.state, "suspended");
   a.setHidden(false);
   assert.equal(a.context.state, "running");
+});
+
+test("two pages claiming in the same millisecond settle on one winner", t => {
+  t.mock.method(Date, "now", () => 5000);
+  const ids = [0.9, 0.1];
+  t.mock.method(Math, "random", () => ids.shift() ?? 0.5);
+  const Channel = bus();
+  const first = page(Channel);
+  first.tap();
+  const second = page(Channel);
+  second.tap();
+  const sounding = [first, second].filter(copy => copy.context.state === "running");
+  assert.equal(sounding.length, 1, "exactly one copy keeps the sound");
+});
+
+test("a page opened in the background takes the sound when it is first shown", t => {
+  let now = 1000;
+  t.mock.method(Date, "now", () => ++now);
+  const Channel = bus();
+  const older = page(Channel);
+  older.tap();
+  const background = page(Channel, {hidden: true});
+  assert.equal(older.context.state, "running", "a hidden newcomer does not silence the visible copy");
+  background.setHidden(false);
+  background.tap();
+  assert.equal(background.context.state, "running");
+  assert.equal(older.context.state, "suspended");
+});
+
+test("a click or a controller button brings the sound back to a silenced copy", t => {
+  let now = 1000;
+  t.mock.method(Date, "now", () => ++now);
+  const Channel = bus();
+  const older = page(Channel);
+  older.tap();
+  const newer = page(Channel);
+  newer.tap();
+  assert.equal(older.context.state, "suspended");
+  older.doc.fire("click");
+  assert.equal(older.context.state, "running");
+  assert.equal(newer.context.state, "suspended");
+  newer.tick();
+  assert.equal(newer.context.state, "suspended", "an idle controller does nothing");
+  newer.pads.push({buttons: [{pressed: false}, {pressed: true}]});
+  newer.tick();
+  assert.equal(newer.context.state, "running");
+  assert.equal(older.context.state, "suspended");
 });

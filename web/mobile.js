@@ -120,7 +120,9 @@
     const id = Math.random().toString(36).slice(2);
     let channel = null;
     let claimed = 0;
+    let observed = 0;
     let superseded = false;
+    let padWatch = null;
     let leaving = false;
     const hidden = () => leaving || doc.hidden === true || doc.visibilityState === "hidden";
     const blocked = () => hidden() || superseded;
@@ -146,9 +148,14 @@
         channel.onmessage = event => {
           const other = event.data;
           if (!other || other.id === id || typeof other.at !== "number") return;
+          observed = Math.max(observed, other.at);
           if (other.at > claimed || (other.at === claimed && other.id > id)) {
             superseded = true;
+            watchPads();
             apply();
+          } else if (!superseded && claimed > 0) {
+            // The newcomer missed this copy's claim, so repeat it.
+            post();
           }
         };
       } catch (error) {
@@ -157,10 +164,20 @@
     }
     function claim() {
       listen();
-      claimed = Math.max(Date.now(), claimed + 1);
+      claimed = Math.max(Date.now(), claimed + 1, observed + 1);
       superseded = false;
+      if (padWatch !== null) win.clearInterval(padWatch);
+      padWatch = null;
       post();
       apply();
+    }
+    // Controller buttons raise no page event, so look for them while this copy is silent.
+    function watchPads() {
+      if (padWatch !== null || typeof win.setInterval !== "function") return;
+      padWatch = win.setInterval(() => {
+        const pads = win.navigator?.getGamepads?.() ?? [];
+        if ([...pads].some(pad => pad && [...pad.buttons].some(button => button.pressed))) gesture();
+      }, 250);
     }
     function gesture() {
       if (superseded) claim();
@@ -191,7 +208,8 @@
     }
     doc.addEventListener("visibilitychange", () => {
       if (!hidden()) leaving = false;
-      apply();
+      if (!hidden() && claimed === 0) claim();
+      else apply();
     });
     for (const name of ["pagehide", "freeze"]) {
       win.addEventListener(name, () => {
@@ -201,10 +219,10 @@
     }
     win.addEventListener("pageshow", event => {
       leaving = false;
-      if (event.persisted) claim();
+      if (event.persisted || (claimed === 0 && !hidden())) claim();
       else apply();
     });
-    for (const name of ["pointerdown", "keydown", "touchend"]) doc.addEventListener(name, gesture, true);
+    for (const name of ["pointerdown", "keydown", "touchend", "click"]) doc.addEventListener(name, gesture, true);
     listen();
     if (!hidden()) claim();
     return {contexts, blocked};
