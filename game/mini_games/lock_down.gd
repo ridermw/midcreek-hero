@@ -14,7 +14,6 @@ const EASE_AFTER := 3
 const EASED_WINDOW := 0.5
 const EASED_SPEED := 0.8
 const NOTCH_RANGE := Vector2(1.0, 5.0)
-const NEAR_SECONDS := 0.4
 const BOLT_Y := 23.0
 const BOLT_X := 24.0
 const BOLT_GAP := 42.0
@@ -37,7 +36,6 @@ var done := false
 var pressed_any := false
 var bad_left := 0.0
 var hit_left := 0.0
-var _near_sounded := false
 
 
 # The same seed always puts the notches in the same places.
@@ -55,7 +53,6 @@ func start(seed_value: int) -> void:
 	done = false
 	bad_left = 0.0
 	hit_left = 0.0
-	_near_sounded = false
 
 
 func window() -> float:
@@ -75,7 +72,7 @@ func distance() -> float:
 
 
 # input: a_pressed flips the direction, b_pressed tightens. A hold or no press does nothing.
-# Returns what happened, for sounds: flip, near, bolt, miss, done.
+# Returns what happened, for sounds: flip, bolt, miss, done.
 func step(delta: float, input: Dictionary) -> Array[String]:
 	var events: Array[String] = []
 	bad_left = maxf(0.0, bad_left - delta)
@@ -88,16 +85,7 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 	if flip:
 		pressed_any = true
 		direction = -direction
-		_near_sounded = false
 		events.append("flip")
-	var to_notch := fposmod(direction * (notches[bolt] - angle), TAU)
-	var cue_distance := window() + NEAR_SECONDS * speed()
-	if to_notch <= cue_distance:
-		if not _near_sounded:
-			_near_sounded = true
-			events.append("near")
-	else:
-		_near_sounded = false
 	if not tighten:
 		return events
 	pressed_any = true
@@ -105,7 +93,6 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 		return events
 	if distance() <= window():
 		bolt += 1
-		_near_sounded = false
 		misses = 0
 		angle = 0.0
 		hit_left = HIT_SECONDS

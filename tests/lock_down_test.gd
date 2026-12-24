@@ -61,33 +61,6 @@ func run() -> void:
 		game.step(DT, {})
 	check(game.direction < 0.0 and game.angle > PI, "A flips the direction.")
 
-	for direction: float in [1.0, -1.0]:
-		game = job()
-		game.direction = direction
-		var cue_distance := Game.NEAR_SECONDS * game.speed() + game.window()
-		var half_step := game.speed() * DT * 0.5
-		game.angle = fposmod(game.notches[game.bolt] - direction * (cue_distance - half_step), TAU)
-		var cue_events := game.step(DT, {})
-		check("near" in cue_events and game.distance() > game.window(), "The marker gives a timing cue before the notch in either direction.")
-		var cue_count := 1
-		for i: int in range(60):
-			if "near" in game.step(DT, {}):
-				cue_count += 1
-		check(cue_count == 1, "The marker gives one timing cue per approach.")
-
-	game = job()
-	var cue_distance := Game.NEAR_SECONDS * game.speed() + game.window()
-	game.angle = fposmod(game.notches[game.bolt] - cue_distance + game.speed() * DT * 0.5, TAU)
-	check("near" in game.step(DT, {}), "The marker cues an approach before a direction change.")
-	var flip_events := game.step(DT, {"a_pressed": true})
-	check("flip" in flip_events and "near" not in flip_events, "Flipping away from a notch does not repeat its cue.")
-	var reverse_cues := 0
-	for i: int in range(60 * 4):
-		if "near" in game.step(DT, {}):
-			reverse_cues += 1
-			break
-	check(reverse_cues == 1, "Flipping direction cues the next approach from the other side.")
-
 	game = job()
 	game.angle = 0.0
 	var events := game.step(DT, {"b_pressed": true})
