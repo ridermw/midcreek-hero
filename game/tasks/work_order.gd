@@ -68,9 +68,7 @@ func prompt(site: int) -> Dictionary:
 		"extinguish_fire":
 			if not unit.equipped and not _carrying("extinguisher"):
 				return _need("extinguisher")
-			if unit.equipped and unit.charge <= 0.0:
-				return _blocked("Refill extinguisher at column %d" % (definition["resources"][0]["cell"][0] + 1))
-			return _action("repair", "hold", "Extinguish fire")
+			return _action("repair", "press", "Spray the fire", "switch")
 		"restore_cooling":
 			if not unit.diagnosed:
 				return _action("diagnose", "press", "Diagnose cooling") if site == 0 else _blocked("Diagnose controller at " + _where(0))
@@ -125,11 +123,13 @@ func step(site: int, repair_held: bool, repair_pressed: bool, diagnose_held: boo
 
 
 # Some steps are mini-games the level opens, and B alone never finishes them: "lock" fits a part,
-# "pressure" starts the flow and "balance" restores power. Empty when this site has no mini-game to open.
+# "pressure" starts the flow, "balance" restores power and "sweep" puts out a fire. Empty when this site has no mini-game to open.
 func game_kind(site: int) -> String:
 	if done or site < 0 or site >= definition["sites"].size():
 		return ""
 	match definition["type"]:
+		"extinguish_fire":
+			return "sweep" if unit.equipped or _carrying("extinguisher") else ""
 		"restore_cooling":
 			if not unit.valve_open or site != 0:
 				return ""
@@ -164,6 +164,10 @@ func finish_game(site: int) -> void:
 				unit.drain(unit.DRAIN_SECONDS)
 		"balance":
 			unit.balance()
+		"sweep":
+			if not unit.equipped:
+				_consume("extinguisher")
+			unit.put_out()
 	done = _is_complete()
 
 
@@ -215,10 +219,7 @@ func _execute(site: int, delta: float) -> String:
 					return outcome
 			return unit.test_work(delta)
 		"extinguish_fire":
-			if not unit.equipped:
-				_consume("extinguisher")
-				unit.refill()
-			return unit.suppress(delta)
+			return "sweep"
 		"restore_cooling":
 			if not unit.diagnosed:
 				return unit.diagnose()

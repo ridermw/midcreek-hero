@@ -55,10 +55,11 @@ func run() -> void:
 		var work = script.new({"id": kind, "type": kind, "sites": [[2, 2], [5, 2]], "resources": [{"kind": resource, "cell": [1, 2]}]}, bag)
 		bag.take(kind + ":0")
 		if kind == "extinguish_fire":
-			work.step(0, true, false, false, false, 2.0)
-			check(work.prompt(0)["status"].contains("Refill"), "Empty fire tool requests its refill station.")
-			check(work.collect(0) == "refilled", "Consumed extinguisher source becomes a refill station.")
-			check(work.step(0, true, false, false, false, 1.0)["completed"], "Refill enables remaining suppression.")
+			check(work.game_kind(0) == "sweep" and work.prompt(0)["text"] == "Spray the fire", "A carried extinguisher is used with the sweep mini-game.")
+			check(not work.step(0, true, true, false, false, 1.0)["completed"] and not work.step(0, true, false, false, false, 9.0)["completed"] and not work.done, "Neither pressing nor holding B puts out the fire.")
+			check(not bag.carried.is_empty(), "Opening the mini-game does not use up the extinguisher.")
+			work.finish_game(0)
+			check(work.done and bag.carried.is_empty() and work.unit.intensity == 0.0 and work.game_kind(0).is_empty(), "Winning the sweep puts out the fire and uses up the extinguisher.")
 		elif kind == "restore_cooling":
 			work.step(0, false, false, true, true, 0.1)
 			work.step(1, true, true, false, false, 0.1)

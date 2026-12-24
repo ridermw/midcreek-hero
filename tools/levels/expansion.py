@@ -1,7 +1,7 @@
 """Author expansion geometry and ordinary input routes together."""
 
 from tools.levels.layout import Layout
-from tools.levels.mini_game_plans import LOCK, PRESSURE
+from tools.levels.mini_game_plans import LOCK, PRESSURE, SWEEP
 
 # What BalanceLoad.blocks deals for each power job, which is the same every time.
 BALANCE_BLOCKS = {
@@ -45,7 +45,11 @@ class WorkLayout(Layout):
         """Open the hold-the-pressure panel and nudge the needle into the green."""
         self.play(PRESSURE[job])
 
-    def play(self, plan):
+    def sweep(self, job):
+        """Open the sweep-the-flames panel and spray in short bursts."""
+        self.play(SWEEP[job], "interact")
+
+    def play(self, plan, hold_key="jump"):
         self.route.append({"wait": 0.1})
         self.route.append({"tap": "interact"})
         for step in plan:
@@ -54,7 +58,7 @@ class WorkLayout(Layout):
             elif step[0] == "wait":
                 self.route.append({"wait": step[1] / 60})
             else:
-                self.route.append({"hold": ["jump"], "seconds": step[1] / 60})
+                self.route.append({"hold": [hold_key], "seconds": step[1] / 60})
         self.route.append({"wait": 0.1})
 
     def balance(self, task):
@@ -368,19 +372,13 @@ def fire_response_hall():
          "resources": [{"kind": "filter", "cell": [34, upper]}],
          "effect_cells": [[52, low]]},
     ]
-    for source, service, access in [(24, 14, 10), (30, 38, 26)]:
+    for source, service, access, job in [(24, 14, 10, "bay-a"), (30, 38, 26, "bay-b")]:
         layout.climb(access, upper, True)
         layout.go(source, across_ladder=True)
         layout.action()
         layout.climb(access, low, False)
         layout.go(service)
-        layout.action(seconds=2.1)
-        layout.climb(access, upper, True)
-        layout.go(source, across_ladder=True)
-        layout.action()
-        layout.climb(access, low, False)
-        layout.go(service)
-        layout.action(seconds=1.2)
+        layout.sweep("10/" + job)
     layout.climb(46, upper, True)
     layout.go(34, across_ladder=True)
     layout.action()
@@ -546,13 +544,12 @@ def generator_courtyard():
     layout.action()
     layout.action()
     layout.balance("west")
-    for seconds in [2.1, 1.2]:
-        layout.climb(34, center, True)
-        layout.go(36)
-        layout.action()
-        layout.climb(34, low, False)
-        layout.go(42)
-        layout.action(seconds=seconds)
+    layout.climb(34, center, True)
+    layout.go(36)
+    layout.action()
+    layout.climb(34, low, False)
+    layout.go(42)
+    layout.sweep("13/yard")
     layout.climb(58, side, True)
     layout.go(54, across_ladder=True)
     layout.action()
@@ -607,11 +604,10 @@ def facility_approach():
     layout.climb(30, low, False)
     layout.tray(34, 37)
     layout.route_column = 39
-    for seconds in [2.1, 1.2]:
-        layout.go(40)
-        layout.action()
-        layout.go(44)
-        layout.action(seconds=seconds)
+    layout.go(40)
+    layout.action()
+    layout.go(44)
+    layout.sweep("14/gate")
     layout.go(52)
     layout.action()
     layout.go(56)
@@ -709,11 +705,10 @@ def expansion_site():
     layout.climb(40, high, True)
     layout.go(46)
     layout.action()
-    for seconds in [2.1, 1.2]:
-        layout.go(52)
-        layout.action()
-        layout.go(56)
-        layout.action(seconds=seconds)
+    layout.go(52)
+    layout.action()
+    layout.go(56)
+    layout.sweep("15/safe")
     layout.go(64)
     layout.action()
     layout.go(66)

@@ -13,6 +13,12 @@ func refill() -> void:
 	charge = CAPACITY
 
 
+# The sweep mini-game was won: the tank in it stands in for the extinguisher's charge.
+func put_out() -> void:
+	equipped = true
+	intensity = 0.0
+
+
 func suppress(delta: float) -> String:
 	if not is_finite(delta) or delta < 0.0:
 		return "invalid_delta"
