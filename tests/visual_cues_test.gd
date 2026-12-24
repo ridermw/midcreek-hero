@@ -22,8 +22,9 @@ func _initialize() -> void:
 
 
 func load_level(path: String) -> void:
-	if level != null:
+	if is_instance_valid(level):
 		level.free()
+		level = null
 	level = LEVEL_SCENE.instantiate()
 	level.level_path = path
 	root.add_child(level)
@@ -127,6 +128,7 @@ func check_part_match() -> void:
 	level.step(DT)
 	check(not psu_rack.lit, "The light goes out when the part is let go.")
 	level.free()
+	level = null
 
 
 # Every prompt on levels 03 to 10 stays in the header for screen readers but draws no words.
@@ -143,6 +145,8 @@ func check_later_levels() -> void:
 			check(model["quiet"] and model["status"] == "" and level.hud.prompt_label.text == "" and not level.hud.hold_label.visible and not level.hud.prompt_graphic.visible, "%s: '%s' draws no words." % [slug, spoken])
 		for node: Node in level.entities["switches"] + level.entities["work"] + level.entities["work_resources"]:
 			check(node.visual_cues, "%s: %s draws pictures, not labels." % [slug, node.name])
+		check(not level.hud.task_list.visible, "%s: task-list instructions are hidden in cue mode." % slug)
+		check(level.hud.task_lines().size() == level.tasks.entries().size(), "%s: task instructions stay available to screen readers." % slug)
 		for panel in level.entities["switches"]:
 			check(panel.order >= 1 and panel.order <= 3, "%s: a switch counts its place with 1 to 3 pips." % slug)
 		var tints := {}
@@ -151,7 +155,19 @@ func check_later_levels() -> void:
 			for source in level.entities["work_resources"]:
 				if source.order == station.order:
 					check(source.tint == station.tint, "%s: a supply wears the colour of its work order." % slug)
+					check(source.order_index == station.order_index, "%s: a supply shares the station's order symbol." % slug)
 		check(tints.size() == level.entities["work"].size(), "%s: each work order has its own colour." % slug)
+		var station_indexes := {}
+		for station in level.entities["work"]:
+			station_indexes[station.order_index] = true
+		check(station_indexes.size() == level.entities["work"].size(), "%s: each work order has its own symbol." % slug)
+		if slug == "06-cooling-gallery":
+			var cooling: Node = level.entities["work"].filter(func(station: Node) -> bool: return station.order.definition["type"] == "restore_cooling")[0]
+			cooling.order.unit.diagnosed = true
+			cooling.order.unit.valve_open = true
+			cooling.order.unit.filter_installed = false
+			cooling.queue_redraw()
+			check(cooling.shows_missing_filter_cue(), "06-cooling-gallery: the controller shows the missing filter cue.")
 	level.free()
 
 

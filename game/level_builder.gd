@@ -93,6 +93,7 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 			var station := WorkStation.new()
 			station.visual_cues = visual_cues
 			station.tint = tint
+			station.order_index = order_index - 1
 			station.order = WorkOrder.new(task, inventory)
 			station.art = art
 			station.solids = level["solids"]
@@ -109,6 +110,7 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 				source.order = station.order
 				source.visual_cues = visual_cues
 				source.tint = tint
+				source.order_index = order_index - 1
 				source.index = i
 				var cell: Array = task["resources"][i]["cell"]
 				built["work_resources"].append(_add(parent, source, Vector2i(cell[0], cell[1])))

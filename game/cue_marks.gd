@@ -15,6 +15,33 @@ static func order_color(index: int) -> Color:
 	return ORDER_COLORS[index % ORDER_COLORS.size()]
 
 
+# A distinct shape for an order, shared by its stations and supplies.
+static func order_mark(canvas: CanvasItem, center: Vector2, index: int, color: Color) -> void:
+	canvas.draw_rect(Rect2(center - Vector2(9, 9), Vector2(18, 18)), color)
+	canvas.draw_rect(Rect2(center - Vector2(7, 7), Vector2(14, 14)), PLATE)
+	match index % 6:
+		0:
+			canvas.draw_arc(center, 4.0, 0.0, TAU, 12, color, 2.0)
+		1:
+			canvas.draw_colored_polygon(PackedVector2Array([
+				center + Vector2(0, -5), center + Vector2(5, 0),
+				center + Vector2(0, 5), center + Vector2(-5, 0),
+			]), color)
+		2:
+			canvas.draw_rect(Rect2(center - Vector2(5, 1), Vector2(10, 2)), color)
+			canvas.draw_rect(Rect2(center - Vector2(1, 5), Vector2(2, 10)), color)
+		3:
+			canvas.draw_colored_polygon(PackedVector2Array([
+				center + Vector2(0, -5), center + Vector2(5, 4), center + Vector2(-5, 4),
+			]), color)
+		4:
+			canvas.draw_rect(Rect2(center - Vector2(5, 1), Vector2(10, 2)), color)
+			canvas.draw_rect(Rect2(center - Vector2(1, 5), Vector2(2, 10)), color)
+			canvas.draw_circle(center, 1.0, PLATE)
+		5:
+			canvas.draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), color)
+
+
 # A plate with `count` pips. `origin` is the plate's top left corner.
 static func pips(canvas: CanvasItem, origin: Vector2, count: int, color: Color) -> void:
 	var width := count * PIP + (count + 1) * GAP

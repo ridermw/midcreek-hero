@@ -9,6 +9,7 @@ var art: RefCounted
 # Pictures stand in for the words: the plate colour is the work order, the arrow is a refill.
 var visual_cues := false
 var tint := Color.WHITE
+var order_index := 0
 
 
 func in_range(feet: Vector2) -> bool:
@@ -46,7 +47,8 @@ func _draw() -> void:
 	if visual_cues:
 		if is_refill():
 			CueMarks.refill(self, top, tint)
+			CueMarks.order_mark(self, top + Vector2(14, 0), order_index, tint)
 		else:
-			CueMarks.plate(self, top, tint)
+			CueMarks.order_mark(self, top, order_index, tint)
 		return
 	draw_string(ThemeDB.fallback_font, top + Vector2(-24, 0), "%s %s" % [order.definition["id"], "refill" if is_refill() else kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)

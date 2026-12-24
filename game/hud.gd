@@ -223,6 +223,7 @@ func refresh_tasks() -> void:
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
 		task_list.add_child(row)
+	task_list.visible = not visual_cues
 
 
 func task_lines() -> Array[String]:
