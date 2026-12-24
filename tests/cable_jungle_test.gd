@@ -1,6 +1,7 @@
 extends SceneTree
 
 const LevelBuilder = preload("res://game/level_builder.gd")
+const MobileInput = preload("res://game/mobile_input.gd")
 const ReelIn = preload("res://game/mini_games/reel_in.gd")
 const MovingSnag = preload("res://game/hazards/moving_snag.gd")
 const PlayerMotor = preload("res://game/player_motor.gd")
@@ -142,6 +143,27 @@ func run() -> void:
 	check(level.checkpoints.index == 1 and level.tasks.is_done("c1"), "The next checkpoint records the completed reseat.")
 	die()
 	check(level.tasks.is_done("c1") and level.entities["ports"][0].done, "A reseat completed before the next checkpoint survives a respawn.")
+	# A quick touch tap on A (down and up before the next step) still gives slack while B is held.
+	var tensions: Array[float] = []
+	for quick: bool in [false, true]:
+		load_fixture()
+		at(Vector2i(15, 4))
+		level.step(DT)
+		tap(&"interact")
+		var touch := MobileInput.new()
+		level.use_action_override = false
+		level.mobile_input = touch
+		level.mini_game.tension = 0.5
+		touch.set_action(&"interact", true)
+		touch.advance()
+		level.step(DT)
+		if quick:
+			touch.set_action(&"jump", true)
+			touch.set_action(&"jump", false)
+		touch.advance()
+		level.step(DT)
+		tensions.append(level.mini_game.tension)
+	check(tensions[1] < tensions[0], "A quick tap on A gives slack while B reels the cable.")
 	level.queue_free()
 	await process_frame
 	print("CABLE_JUNGLE_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
