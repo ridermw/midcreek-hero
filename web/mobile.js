@@ -115,8 +115,124 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, relativeRect, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
+  // Only the copy the player is using makes sound, and none while the page is hidden.
+  function installAudioGuard(win, doc) {
+    const contexts = [];
+    const silenced = new Set();
+    const id = Math.random().toString(36).slice(2);
+    let channel = null;
+    let claimed = 0;
+    let observed = 0;
+    let superseded = false;
+    let padWatch = null;
+    let leaving = false;
+    const hidden = () => leaving || doc.hidden === true || doc.visibilityState === "hidden";
+    const blocked = () => hidden() || superseded;
+    const quiet = promise => promise?.catch?.(() => {});
+    function silence(context) {
+      if (context.state !== "running" && context.state !== "interrupted") return;
+      silenced.add(context);
+      quiet(context.suspend());
+    }
+    function apply() {
+      for (const context of contexts) {
+        if (blocked()) silence(context);
+        else if (silenced.delete(context) || context.state === "interrupted") quiet(context.resume());
+      }
+    }
+    function post() {
+      try { channel?.postMessage({id, at: claimed}); } catch (error) { channel = null; }
+    }
+    function listen() {
+      if (channel || typeof win.BroadcastChannel !== "function") return;
+      try {
+        channel = new win.BroadcastChannel("midcreek-hero-audio");
+        channel.onmessage = event => {
+          const other = event.data;
+          if (!other || other.id === id || typeof other.at !== "number") return;
+          observed = Math.max(observed, other.at);
+          if (other.at > claimed || (other.at === claimed && other.id > id)) {
+            superseded = true;
+            watchPads();
+            apply();
+          } else if (!superseded && claimed > 0) {
+            // The newcomer missed this copy's claim, so repeat it.
+            post();
+          }
+        };
+      } catch (error) {
+        channel = null;
+      }
+    }
+    function claim() {
+      listen();
+      claimed = Math.max(Date.now(), claimed + 1, observed + 1);
+      superseded = false;
+      if (padWatch !== null) win.clearInterval(padWatch);
+      padWatch = null;
+      post();
+      apply();
+    }
+    // Controller buttons raise no page event, so look for them while this copy is silent.
+    function watchPads() {
+      if (padWatch !== null || typeof win.setInterval !== "function") return;
+      padWatch = win.setInterval(() => {
+        const pads = win.navigator?.getGamepads?.() ?? [];
+        if ([...pads].some(pad => pad && [...pad.buttons].some(button => button.pressed))) gesture();
+      }, 250);
+    }
+    function gesture() {
+      if (superseded) claim();
+      if (blocked()) return;
+      for (const context of contexts) {
+        if (context.state !== "running" && context.state !== "closed") quiet(context.resume());
+      }
+    }
+    function register(context) {
+      const resume = context.resume.bind(context);
+      context.resume = () => (blocked() ? Promise.resolve() : resume());
+      context.addEventListener?.("statechange", () => {
+        if (blocked() && context.state === "running") silence(context);
+      });
+      contexts.push(context);
+      if (blocked()) silence(context);
+    }
+    for (const name of ["AudioContext", "webkitAudioContext"]) {
+      const Base = win[name];
+      if (typeof Base === "function") {
+        win[name] = class extends Base {
+          constructor(...args) {
+            super(...args);
+            register(this);
+          }
+        };
+      }
+    }
+    doc.addEventListener("visibilitychange", () => {
+      if (!hidden()) leaving = false;
+      if (!hidden() && claimed === 0) claim();
+      else apply();
+    });
+    for (const name of ["pagehide", "freeze"]) {
+      win.addEventListener(name, () => {
+        leaving = true;
+        apply();
+      });
+    }
+    win.addEventListener("pageshow", event => {
+      leaving = false;
+      if (event.persisted || (claimed === 0 && !hidden())) claim();
+      else apply();
+    });
+    for (const name of ["pointerdown", "keydown", "touchend", "click"]) doc.addEventListener(name, gesture, true);
+    listen();
+    if (!hidden()) claim();
+    return {contexts, blocked};
+  }
+
+  if (typeof module !== "undefined") module.exports = {installAudioGuard, isPhone, TouchState, stickVector, relativeRect, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
+  installAudioGuard(root, root.document);
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
     coarse: matchMedia("(pointer: coarse)").matches,
