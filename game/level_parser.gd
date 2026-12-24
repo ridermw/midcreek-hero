@@ -77,6 +77,10 @@ func parse(text: String, source: String) -> Dictionary:
 	var prompt_error := _check_prompts(header, level["width"])
 	if not prompt_error.is_empty():
 		return _fail(source, 1, prompt_error)
+	if header.has("lighting"):
+		var lighting: Dictionary = header["lighting"]
+		if int(lighting["lamp_row"]) >= rows.size() or lighting["lamps"].any(func(column: Variant) -> bool: return int(column) >= level["width"]):
+			return _fail(source, 1, "Lighting lamps must be inside the grid.")
 	var grid_error := _check_grid(level)
 	if grid_error.is_empty():
 		grid_error = _check_tasks(level)
@@ -88,6 +92,10 @@ func parse(text: String, source: String) -> Dictionary:
 func _check_header(header: Dictionary) -> String:
 	if header.has("darkness") and not header["darkness"] is bool:
 		return "Header key 'darkness' must be true or false."
+	if header.has("lighting"):
+		var lighting_error := _check_lighting(header["lighting"])
+		if not lighting_error.is_empty():
+			return lighting_error
 	for key: String in HEADER_STRINGS:
 		if not header.get(key) is String or String(header[key]).is_empty():
 			return "Header key '%s' must be a non-empty string." % key
@@ -102,6 +110,23 @@ func _check_header(header: Dictionary) -> String:
 	if not header.get("tasks") is Array or header["tasks"].is_empty():
 		return "Header key 'tasks' must be a non-empty array."
 	return ""
+
+
+func _check_lighting(lighting: Variant) -> String:
+	if not lighting is Dictionary or lighting.get("style") != "emergency":
+		return "Header key 'lighting' must be an object with style \"emergency\"."
+	if not _whole(lighting.get("lamp_row")) or int(lighting["lamp_row"]) < 0:
+		return "Lighting lamp_row must be a whole number of rows from the top."
+	if not lighting.get("lamps") is Array or lighting["lamps"].is_empty():
+		return "Lighting lamps must be a non-empty array of columns."
+	for column: Variant in lighting["lamps"]:
+		if not _whole(column) or int(column) < 0:
+			return "Each lighting lamp must be a whole column number."
+	return ""
+
+
+func _whole(value: Variant) -> bool:
+	return (value is float or value is int) and float(value) == floorf(float(value))
 
 
 func _check_prompts(header: Dictionary, width: int) -> String:

@@ -193,6 +193,13 @@ func run() -> void:
 	expect_error(level_text(gpu_header, VALID_GRID), "Fetch task 'f1' part must be psu or dimm.")
 	expect_error(level_text(header_with("darkness", "false"), VALID_GRID), "Header key 'darkness' must be true or false.")
 	check(not parser.parse(level_text(header_with("darkness", false), VALID_GRID), "d.level").is_empty(), "darkness false parses.")
+	var lighting := {"style": "emergency", "lamp_row": 1, "lamps": [2, 9]}
+	var lit_level := parser.parse(level_text(header_with("lighting", lighting), VALID_GRID), "lit.level")
+	check(not lit_level.is_empty() and lit_level["header"]["lighting"]["lamps"].size() == 2, "A lighting setting parses.")
+	for bad_lighting: Variant in ["emergency", {"style": "disco", "lamp_row": 1, "lamps": [2]}, {"style": "emergency", "lamp_row": 1.5, "lamps": [2]}, {"style": "emergency", "lamp_row": 1, "lamps": []}, {"style": "emergency", "lamp_row": 1, "lamps": ["x"]}]:
+		expect_error(level_text(header_with("lighting", bad_lighting), VALID_GRID), "ighting")
+	expect_error(level_text(header_with("lighting", {"style": "emergency", "lamp_row": 1, "lamps": [2, 12]}), VALID_GRID), "Lighting lamps must be inside the grid.")
+	expect_error(level_text(header_with("lighting", {"style": "emergency", "lamp_row": 4, "lamps": [2]}), VALID_GRID), "Lighting lamps must be inside the grid.")
 	var default_validation := parser.parse(level_text(VALID_HEADER, VALID_GRID), "default-validation.level")
 	check(not default_validation.is_empty() and default_validation["validate_background_size"] == false, "validate_background_size defaults to false.")
 	for enabled: bool in [false, true]:

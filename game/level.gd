@@ -31,6 +31,7 @@ const Player = preload("res://game/player.gd")
 const Hud = preload("res://game/hud.gd")
 const Halo = preload("res://game/halo.gd")
 const EquipmentLights = preload("res://game/equipment_lights.gd")
+const RoomLighting = preload("res://game/room_lighting.gd")
 const CablePort = preload("res://game/entities/cable_port.gd")
 const Feel = preload("res://game/feel.gd")
 const SparkArc = preload("res://game/hazards/spark_arc.gd")
@@ -83,6 +84,7 @@ var _flicker_rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
 var halo: Halo
 var lights: EquipmentLights
+var room_lighting: RoomLighting
 var camera_rig := CameraRig.new()
 var wipe: ScreenWipe
 var completion_star_layer: CanvasLayer
@@ -158,6 +160,13 @@ func load_level(path: String) -> bool:
 	if entities.is_empty():
 		error_message = "%s: %s" % [path, builder.error_message]
 		return false
+	if level["header"].has("lighting"):
+		room_lighting = RoomLighting.new()
+		room_lighting.name = "RoomLighting"
+		room_lighting.lamps = RoomLighting.lamp_positions(level["header"]["lighting"])
+		$World.add_child(room_lighting)
+		$World.move_child(room_lighting, entity_root.get_index())
+		room_lighting.shade($World.get_children().filter(func(node: Node) -> bool: return node is Parallax2D) + [solids])
 	halo = Halo.new()
 	$World.add_child(halo)
 	$World.move_child(halo, entity_root.get_index())
@@ -348,6 +357,8 @@ func _process(delta: float) -> void:
 		halo.refresh(self, delta)
 	if lights != null:
 		lights.refresh(self, delta)
+	if room_lighting != null:
+		room_lighting.refresh(self, delta)
 	advance_exit(delta)
 
 
@@ -490,6 +501,8 @@ func restore_state(state: Dictionary) -> void:
 	_refresh_work_sources(false)
 	if lights != null:
 		lights.resync(self)
+	if room_lighting != null:
+		room_lighting.resync(self)
 
 
 func _refresh_work_sources(animate := true) -> void:
