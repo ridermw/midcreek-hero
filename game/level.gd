@@ -52,7 +52,6 @@ const SpriteLibrary = preload("res://game/sprite_library.gd")
 const HeroAnimations = preload("res://game/animation_library.gd")
 const BackgroundSet = preload("res://game/background_set.gd")
 const CameraRig = preload("res://game/camera_rig.gd")
-const Dust = preload("res://game/dust.gd")
 const ScreenWipe = preload("res://game/screen_wipe.gd")
 const EXIT_HOLD_SECONDS := 0.25
 const STAR_SECONDS := 0.12
@@ -128,7 +127,6 @@ var _exit_closing: bool = false
 
 func _ready() -> void:
 	player.mobile_input = mobile_input
-	player.effect.connect(_on_player_effect)
 	wipe = ScreenWipe.new()
 	wipe.name = "Wipe"
 	wipe.center_provider = _hero_screen_position
@@ -1274,10 +1272,6 @@ func _follow_camera(delta: float) -> void:
 
 func _snap_camera() -> void:
 	camera.position = camera_rig.snap(player.position)
-
-
-func _on_player_effect(kind: StringName, at: Vector2, strength: float, direction: float) -> void:
-	$World.add_child(Dust.make(kind, at, strength, direction))
 
 
 # A short hold on the finished room, stars one at a time, then the wipe closes.
