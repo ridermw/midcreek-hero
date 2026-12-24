@@ -71,6 +71,12 @@
     down: '<path d="M6 5l6 6 6-6M6 12l6 6 6-6"/>',
     left: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
     right: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+    wet: '<path d="M12 3c3 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.5 6-11z"/>',
+    dry: '<rect x="4" y="6" width="16" height="12" rx="1.5"/><path d="M8.5 10.5h7M8.5 13.5h7"/>',
+    pulse: '<path d="M2 15h6l3-10 3 14 2.5-4H22"/>',
+    mark: '<path d="M7 21V3"/><path d="M7 3l12 5-12 5z"/>',
+    tall: '<path d="M12 3v18M6.5 8.5L12 3l5.5 5.5M6.5 15.5L12 21l5.5-5.5"/>',
+    wide: '<path d="M3 12h18M8.5 6.5L3 12l5.5 5.5M15.5 6.5L21 12l-5.5 5.5"/>',
   };
 
   function bModel(prompt) {

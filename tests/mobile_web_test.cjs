@@ -220,6 +220,10 @@ test("A and B always stay put and B follows what is nearby", () => {
   assert.deepEqual(bModel(null), {icon: "dot", enabled: false, hold: false, ring: "", label: "Nothing to do"});
   assert.equal(bModel({b: {icon: "left", enabled: true}}).icon, "left", "Balance the load shows a left arrow on B.");
   for (const icon of ["left", "right"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} arrow has its own picture.`);
+  for (const icon of ["wet", "dry", "pulse", "mark", "tall", "wide"]) {
+    assert.equal(bModel({b: {icon, enabled: true}}).icon, icon, `${icon} is a known button picture.`);
+    assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} picture is its own.`);
+  }
   assert.equal(bModel({b: {icon: "unknown", enabled: true}}).icon, "dot");
 });
 

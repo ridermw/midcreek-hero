@@ -87,7 +87,7 @@ static func expansion_pages() -> Array:
 	var valve := [prop("valve", 340, "work")]
 	var cabinet := [prop("switch-off", 340)]
 	return [
-		{"id": "run_cable", "title": "Run a cable", "instructions": "1. Press B at the labeled spool source.\n2. Press B at the source, numbered anchors, then destination.\n3. Placed anchors remain installed. A wrong point names the next point.", "steps": [
+		{"id": "run_cable", "title": "Run a cable", "instructions": "1. Press B at the labeled spool source.\n2. Press B at the source, numbered anchors, then destination.\n3. Some fiber points open a small test or cleaning panel. Placed anchors remain installed. A wrong point names the next point.", "steps": [
 			step(1.2, "primary", 280, 280, [prop("spool", 340, "work")], Prompt.make("repair", "press", "collect the spool")),
 			step(1.2, "primary", 280, 280, cabinet, Prompt.make("repair", "press", "connect point 1")),
 			step(1.2, "primary", 280, 280, cabinet, Prompt.make("repair", "press", "secure numbered anchors, then destination")),
