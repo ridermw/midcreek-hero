@@ -3,12 +3,16 @@ extends Node2D
 const WorkOrder = preload("res://game/tasks/work_order.gd")
 const DrapedCable = preload("res://game/entities/draped_cable.gd")
 const CableTrail = preload("res://game/entities/cable_trail.gd")
+const CueMarks = preload("res://game/cue_marks.gd")
 const CABLE_HEIGHT := 40.0
 
 var order: WorkOrder
 var sites: Array[Vector2] = []
 var effects: Array[Node2D] = []
 var art: RefCounted
+# Pictures stand in for the words: the plate colour is the work order, the pips count the site.
+var visual_cues := false
+var tint := Color.WHITE
 var solids: Dictionary = {}
 var reduced_motion := false
 var _cables: Array[Node2D] = []
@@ -126,8 +130,12 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(sites[i] - Vector2(12, height), Vector2(24, height)), color)
 		draw_circle(sites[i] + Vector2(10, -height + 8), 3.0, color)
-		var label := "%s %d" % [order.definition["id"], i + 1]
-		draw_string(ThemeDB.fallback_font, sites[i] + Vector2(-24, -height - 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+		if visual_cues:
+			var count := i + 1
+			CueMarks.pips(self, sites[i] + Vector2(-(count * CueMarks.PIP + (count + 1) * CueMarks.GAP) / 2.0, -height - 22), count, tint)
+		else:
+			var label := "%s %d" % [order.definition["id"], i + 1]
+			draw_string(ThemeDB.fallback_font, sites[i] + Vector2(-24, -height - 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 		if kind == "assemble_rack" and not order.done and art != null:
 			for component: String in ["psu", "dimm"]:
 				if component in order.unit.installed:

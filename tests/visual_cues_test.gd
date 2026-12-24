@@ -7,6 +7,10 @@ const Rack = preload("res://game/entities/rack.gd")
 const DT := 1.0 / 60.0
 const COLD := "res://levels/01-cold-aisle.level"
 const HOT := "res://levels/02-hot-aisle.level"
+const LATER := [
+	"03-cable-jungle", "04-power-room", "05-outage-night", "06-cooling-gallery", "07-operations-suite",
+	"08-fiber-exchange", "09-loading-yard", "10-fire-response-hall",
+]
 
 var checks := 0
 var failures := 0
@@ -41,12 +45,13 @@ func run() -> void:
 	check_parser()
 	await check_silent_prompts()
 	await check_part_match()
+	await check_later_levels()
 	print("VISUAL_CUES_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
 
 func check_headers() -> void:
-	for path: String in [COLD, HOT]:
+	for path: String in [COLD, HOT] + LATER.map(func(slug: String) -> String: return "res://levels/%s.level" % slug):
 		var header: Dictionary = parse(path)["header"]
 		check(header.get("visual_cues", false) == true, path + " explains itself with pictures.")
 
@@ -121,6 +126,32 @@ func check_part_match() -> void:
 	level.carried_part = ""
 	level.step(DT)
 	check(not psu_rack.lit, "The light goes out when the part is let go.")
+	level.free()
+
+
+# Every prompt on levels 03 to 10 stays in the header for screen readers but draws no words.
+func check_later_levels() -> void:
+	for slug: String in LATER:
+		load_level("res://levels/%s.level" % slug)
+		await process_frame
+		var header: Dictionary = level.level["header"]
+		for prompt: Dictionary in header.get("prompts", []):
+			level.hud.set_prompt(prompt)
+			var model: Dictionary = level.hud.prompt_model()
+			var spoken: String = prompt["text"] if not prompt["text"].is_empty() else prompt["status"]
+			check(model["description"].contains(spoken), "%s: screen readers still hear '%s'." % [slug, spoken])
+			check(model["quiet"] and model["status"] == "" and level.hud.prompt_label.text == "" and not level.hud.hold_label.visible and not level.hud.prompt_graphic.visible, "%s: '%s' draws no words." % [slug, spoken])
+		for node: Node in level.entities["switches"] + level.entities["work"] + level.entities["work_resources"]:
+			check(node.visual_cues, "%s: %s draws pictures, not labels." % [slug, node.name])
+		for panel in level.entities["switches"]:
+			check(panel.order >= 1 and panel.order <= 3, "%s: a switch counts its place with 1 to 3 pips." % slug)
+		var tints := {}
+		for station in level.entities["work"]:
+			tints[station.tint] = station.order.definition["id"]
+			for source in level.entities["work_resources"]:
+				if source.order == station.order:
+					check(source.tint == station.tint, "%s: a supply wears the colour of its work order." % slug)
+		check(tints.size() == level.entities["work"].size(), "%s: each work order has its own colour." % slug)
 	level.free()
 
 

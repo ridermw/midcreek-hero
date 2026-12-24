@@ -1,10 +1,14 @@
 extends Node2D
 
 const WorkOrder = preload("res://game/tasks/work_order.gd")
+const CueMarks = preload("res://game/cue_marks.gd")
 
 var order: WorkOrder
 var index := 0
 var art: RefCounted
+# Pictures stand in for the words: the plate colour is the work order, the arrow is a refill.
+var visual_cues := false
+var tint := Color.WHITE
 
 
 func in_range(feet: Vector2) -> bool:
@@ -38,4 +42,11 @@ func _draw() -> void:
 		draw_texture(texture, -Vector2(texture.get_width() / 2.0, height))
 	else:
 		draw_rect(Rect2(-10, -24, 20, 24), Color(0.2, 0.8, 0.9))
-	draw_string(ThemeDB.fallback_font, Vector2(-24, -maxf(height + 10.0, 58.0)), "%s %s" % [order.definition["id"], "refill" if is_refill() else kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	var top := Vector2(0, -maxf(height + 10.0, 58.0))
+	if visual_cues:
+		if is_refill():
+			CueMarks.refill(self, top, tint)
+		else:
+			CueMarks.plate(self, top, tint)
+		return
+	draw_string(ThemeDB.fallback_font, top + Vector2(-24, 0), "%s %s" % [order.definition["id"], "refill" if is_refill() else kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
