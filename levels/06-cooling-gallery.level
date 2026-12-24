@@ -1,6 +1,7 @@
 {
   "name": "Cooling Gallery",
   "background": "cooling-gallery",
+  "visual_cues": true,
   "music": "level1",
   "par_seconds": 210,
   "sla_seconds": 420,

@@ -1,6 +1,7 @@
 {
   "name": "Loading Yard",
   "background": "loading-yard",
+  "visual_cues": true,
   "music": "level2",
   "par_seconds": 240,
   "sla_seconds": 480,

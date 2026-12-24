@@ -1,6 +1,7 @@
 {
   "name": "Fire Response Hall",
   "background": "fire-response-hall",
+  "visual_cues": true,
   "music": "level4",
   "par_seconds": 240,
   "sla_seconds": 480,

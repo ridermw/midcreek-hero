@@ -17,6 +17,7 @@ const Drone = preload("res://game/hazards/drone.gd")
 const Part = preload("res://game/entities/part.gd")
 const WorkStation = preload("res://game/entities/work_station.gd")
 const WorkResource = preload("res://game/entities/work_resource.gd")
+const CueMarks = preload("res://game/cue_marks.gd")
 const WorkOrder = preload("res://game/tasks/work_order.gd")
 const WorkInventory = preload("res://game/tasks/work_inventory.gd")
 const Fire = preload("res://game/hazards/fire.gd")
@@ -83,9 +84,16 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 				return {}
 	var built := {"racks": [], "parts": [], "ports": [], "switches": [], "lifts": [], "hazards": [], "liquids": [], "work": [], "work_resources": [], "coolant": [], "gates": [], "checkpoints": [], "exit": null}
 	var anchors: Dictionary = level["anchors"]
+	var visual_cues := bool(level["header"].get("visual_cues", false))
+	var order_index := 0
 	for task: Dictionary in level["header"]["tasks"]:
 		if task["type"] in WorkOrder.UNITS:
+			var tint := CueMarks.order_color(order_index)
+			order_index += 1
 			var station := WorkStation.new()
+			station.visual_cues = visual_cues
+			station.tint = tint
+			station.order_index = order_index - 1
 			station.order = WorkOrder.new(task, inventory)
 			station.art = art
 			station.solids = level["solids"]
@@ -100,6 +108,9 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 			for i: int in range(task["resources"].size()):
 				var source := WorkResource.new()
 				source.order = station.order
+				source.visual_cues = visual_cues
+				source.tint = tint
+				source.order_index = order_index - 1
 				source.index = i
 				var cell: Array = task["resources"][i]["cell"]
 				built["work_resources"].append(_add(parent, source, Vector2i(cell[0], cell[1])))
@@ -109,6 +120,7 @@ func build_entities(level: Dictionary, parent: Node2D) -> Dictionary:
 				var panel := SwitchPanel.new()
 				panel.task_id = task["id"]
 				panel.order = i + 1
+				panel.visual_cues = visual_cues
 				built["switches"].append(_add(parent, panel, anchors[task["at"][i]]))
 			continue
 		if task["type"] == "reseat":

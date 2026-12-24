@@ -4,6 +4,7 @@
   "par_seconds": 125,
   "music": "level3",
   "background": "cable-jungle",
+  "visual_cues": true,
   "prompts": [
     {
       "x": 2,

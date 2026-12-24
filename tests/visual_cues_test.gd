@@ -7,6 +7,10 @@ const Rack = preload("res://game/entities/rack.gd")
 const DT := 1.0 / 60.0
 const COLD := "res://levels/01-cold-aisle.level"
 const HOT := "res://levels/02-hot-aisle.level"
+const LATER := [
+	"03-cable-jungle", "04-power-room", "05-outage-night", "06-cooling-gallery", "07-operations-suite",
+	"08-fiber-exchange", "09-loading-yard", "10-fire-response-hall",
+]
 
 var checks := 0
 var failures := 0
@@ -18,8 +22,9 @@ func _initialize() -> void:
 
 
 func load_level(path: String) -> void:
-	if level != null:
+	if is_instance_valid(level):
 		level.free()
+		level = null
 	level = LEVEL_SCENE.instantiate()
 	level.level_path = path
 	root.add_child(level)
@@ -41,12 +46,13 @@ func run() -> void:
 	check_parser()
 	await check_silent_prompts()
 	await check_part_match()
+	await check_later_levels()
 	print("VISUAL_CUES_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
 
 func check_headers() -> void:
-	for path: String in [COLD, HOT]:
+	for path: String in [COLD, HOT] + LATER.map(func(slug: String) -> String: return "res://levels/%s.level" % slug):
 		var header: Dictionary = parse(path)["header"]
 		check(header.get("visual_cues", false) == true, path + " explains itself with pictures.")
 
@@ -121,6 +127,49 @@ func check_part_match() -> void:
 	level.carried_part = ""
 	level.step(DT)
 	check(not psu_rack.lit, "The light goes out when the part is let go.")
+	level.free()
+	level = null
+
+
+# Every prompt on levels 03 to 10 stays in the header for screen readers but draws no words.
+func check_later_levels() -> void:
+	for slug: String in LATER:
+		load_level("res://levels/%s.level" % slug)
+		await process_frame
+		var header: Dictionary = level.level["header"]
+		for prompt: Dictionary in header.get("prompts", []):
+			level.hud.set_prompt(prompt)
+			var model: Dictionary = level.hud.prompt_model()
+			var spoken: String = prompt["text"] if not prompt["text"].is_empty() else prompt["status"]
+			check(model["description"].contains(spoken), "%s: screen readers still hear '%s'." % [slug, spoken])
+			check(model["quiet"] and model["status"] == "" and level.hud.prompt_label.text == "" and not level.hud.hold_label.visible and not level.hud.prompt_graphic.visible, "%s: '%s' draws no words." % [slug, spoken])
+		for node: Node in level.entities["switches"] + level.entities["work"] + level.entities["work_resources"]:
+			check(node.visual_cues, "%s: %s draws pictures, not labels." % [slug, node.name])
+		check(level.hud.task_list.get_child_count() > 0 and level.hud.task_list.get_children().all(func(row: Node) -> bool: return not (row.get_child(1) as Label).visible and row.get_child(0).visible), "%s: the task list keeps its done and open icons but draws no words." % slug)
+		check(level.hud.task_lines().size() == level.tasks.entries().size(), "%s: task instructions stay available to screen readers." % slug)
+		check(level.hud.prompt_row.accessibility_description.contains(level.hud.task_lines()[0]), "%s: the task words are in the native screen reader description." % slug)
+		for panel in level.entities["switches"]:
+			check(panel.order >= 1 and panel.order <= 3, "%s: a switch counts its place with 1 to 3 pips." % slug)
+		var tints := {}
+		for station in level.entities["work"]:
+			tints[station.tint] = station.order.definition["id"]
+			for source in level.entities["work_resources"]:
+				if source.order == station.order:
+					check(source.tint == station.tint, "%s: a supply wears the colour of its work order." % slug)
+					check(source.order_index == station.order_index, "%s: a supply shares the station's order symbol." % slug)
+		check(tints.size() == level.entities["work"].size(), "%s: each work order has its own colour." % slug)
+		var station_indexes := {}
+		for station in level.entities["work"]:
+			station_indexes[station.order_index] = true
+		check(station_indexes.size() == level.entities["work"].size(), "%s: each work order has its own symbol." % slug)
+		if slug == "06-cooling-gallery":
+			var cooling: Node = level.entities["work"].filter(func(station: Node) -> bool: return station.order.definition["type"] == "restore_cooling")[0]
+			cooling.order.unit.diagnosed = true
+			cooling.order.unit.valve_open = true
+			cooling.order.unit.filter_installed = false
+			cooling.queue_redraw()
+			check(cooling.shows_missing_filter_cue(), "06-cooling-gallery: the controller shows the missing filter cue.")
+			check(cooling.art.has("work", "filter"), "06-cooling-gallery: the filter picture the controller shows exists.")
 	level.free()
 
 

@@ -153,7 +153,7 @@ def cooling_gallery():
         layout.action()
     layout.exit(56)
     header = {
-        "name": "Cooling Gallery", "background": "cooling-gallery",
+        "name": "Cooling Gallery", "background": "cooling-gallery", "visual_cues": True,
         "music": "level1", "par_seconds": 210, "sla_seconds": 420,
         "tasks": tasks,
     }
@@ -214,7 +214,7 @@ def operations_suite():
     layout.action()
     layout.balance("branch")
     layout.exit(56)
-    return layout, {"name": "Operations Suite", "background": "operations-suite",
+    return layout, {"name": "Operations Suite", "background": "operations-suite", "visual_cues": True,
                     "music": "level3", "par_seconds": 210, "sla_seconds": 420,
                     "tasks": tasks}
 
@@ -285,7 +285,7 @@ def fiber_exchange():
         layout.action()
     layout.action("interact", 1.7)
     layout.exit(57)
-    return layout, {"name": "Fiber Exchange", "background": "fiber-exchange",
+    return layout, {"name": "Fiber Exchange", "background": "fiber-exchange", "visual_cues": True,
                     "music": "level3", "par_seconds": 210, "sla_seconds": 420,
                     "tasks": tasks}
 
@@ -341,7 +341,7 @@ def loading_yard():
     layout.balance("yard")
     layout.climb(34, low, False)
     layout.exit(56)
-    return layout, {"name": "Loading Yard", "background": "loading-yard",
+    return layout, {"name": "Loading Yard", "background": "loading-yard", "visual_cues": True,
                     "music": "level2", "par_seconds": 240, "sla_seconds": 480,
                     "tasks": tasks}
 
@@ -391,7 +391,7 @@ def fire_response_hall():
     layout.pressure("10/extract")
     layout.climb(58, low, False)
     layout.exit(64)
-    return layout, {"name": "Fire Response Hall", "background": "fire-response-hall",
+    return layout, {"name": "Fire Response Hall", "background": "fire-response-hall", "visual_cues": True,
                     "music": "level4", "par_seconds": 240, "sla_seconds": 480,
                     "lighting": {"style": "emergency", "lamp_row": 8,
                                  "lamps": [6, 16, 26, 36, 46, 56, 64]},

@@ -3,12 +3,17 @@ extends Node2D
 const WorkOrder = preload("res://game/tasks/work_order.gd")
 const DrapedCable = preload("res://game/entities/draped_cable.gd")
 const CableTrail = preload("res://game/entities/cable_trail.gd")
+const CueMarks = preload("res://game/cue_marks.gd")
 const CABLE_HEIGHT := 40.0
 
 var order: WorkOrder
 var sites: Array[Vector2] = []
 var effects: Array[Node2D] = []
 var art: RefCounted
+# Pictures stand in for the words: the plate colour is the work order, the pips count the site.
+var visual_cues := false
+var tint := Color.WHITE
+var order_index := 0
 var solids: Dictionary = {}
 var reduced_motion := false
 var _cables: Array[Node2D] = []
@@ -34,6 +39,10 @@ func site_in_range(feet: Vector2) -> int:
 
 func capture_state() -> Dictionary:
 	return order.capture_state()
+
+
+func shows_missing_filter_cue() -> bool:
+	return visual_cues and order.definition["type"] == "restore_cooling" and order.unit.valve_open and not order.unit.filter_installed and art != null
 
 
 func restore_state(state: Dictionary) -> void:
@@ -126,8 +135,15 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(sites[i] - Vector2(12, height), Vector2(24, height)), color)
 		draw_circle(sites[i] + Vector2(10, -height + 8), 3.0, color)
-		var label := "%s %d" % [order.definition["id"], i + 1]
-		draw_string(ThemeDB.fallback_font, sites[i] + Vector2(-24, -height - 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+		if visual_cues:
+			var count := i + 1
+			CueMarks.pips(self, sites[i] + Vector2(-CueMarks.pips_width(count) / 2.0, -height - 22), count, tint)
+			CueMarks.order_mark(self, sites[i] + Vector2(CueMarks.pips_width(count) / 2.0 + 12.0, -height - 16), order_index, tint)
+			if kind == "restore_cooling" and i == 0 and order.unit.valve_open and not order.unit.filter_installed and art != null:
+				draw_texture(art.texture("work", "filter"), sites[i] + Vector2(-8, -height - 42))
+		else:
+			var label := "%s %d" % [order.definition["id"], i + 1]
+			draw_string(ThemeDB.fallback_font, sites[i] + Vector2(-24, -height - 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 		if kind == "assemble_rack" and not order.done and art != null:
 			for component: String in ["psu", "dimm"]:
 				if component in order.unit.installed:

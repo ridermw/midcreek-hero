@@ -4,6 +4,7 @@
   "par_seconds": 125,
   "music": "level5",
   "background": "outage-night",
+  "visual_cues": true,
   "darkness": true,
   "prompts": [
     {

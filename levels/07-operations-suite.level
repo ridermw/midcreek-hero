@@ -1,6 +1,7 @@
 {
   "name": "Operations Suite",
   "background": "operations-suite",
+  "visual_cues": true,
   "music": "level3",
   "par_seconds": 210,
   "sla_seconds": 420,
