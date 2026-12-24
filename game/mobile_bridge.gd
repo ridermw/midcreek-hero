@@ -60,13 +60,14 @@ func command(data: Dictionary) -> bool:
 			main.toggle_pause()
 			return true
 		"skip":
-			if main.screen_name != "level" or get_tree().paused or not is_instance_valid(main.screen):
-				return false
-			main.screen.skip_screen_change()
+			# Every touch sends this, so a tap with nothing to skip is not an error.
+			if main.screen_name == "level" and not get_tree().paused and is_instance_valid(main.screen):
+				main.screen.skip_screen_change()
 			return true
 		"action":
 			if main.screen_name != "level" or get_tree().paused:
-				return false
+				# A finger that lifts after the level pauses or ends has nothing left to release.
+				return not bool(data.get("down", false)) and StringName(data.get("action", "")) in MobileInput.ACTIONS
 			if bool(data.get("down", false)):
 				main.audio.unlock()
 			return input.set_action(StringName(data.get("action", "")), bool(data.get("down", false)))

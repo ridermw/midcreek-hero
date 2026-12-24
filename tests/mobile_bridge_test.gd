@@ -110,6 +110,9 @@ func run() -> void:
 	Input.action_release(&"move_right")
 	bridge.command({"type": "pause"})
 	check(paused and not bridge.input.held(&"move_up"), "Pause releases movement.")
+	check(bridge.command({"type": "skip"}), "A tap while paused is not reported as a failed touch command.")
+	check(bridge.command({"type": "action", "action": "move_up", "down": false}), "A finger lifting after the pause is not reported as a failed touch command.")
+	check(not bridge.command({"type": "action", "action": "move_up", "down": true}), "A press while paused is still refused.")
 	check(bridge.menu_model().get("prompt", {}).get("action") == "", "Pause clears the published cue.")
 	await process_frame
 	model = bridge.menu_model()
