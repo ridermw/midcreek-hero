@@ -3,6 +3,7 @@ extends SceneTree
 const LEVEL = preload("res://game/level.tscn")
 const HoldPressure = preload("res://game/mini_games/hold_pressure.gd")
 const LockDown = preload("res://game/mini_games/lock_down.gd")
+const SweepFlames = preload("res://game/mini_games/sweep_flames.gd")
 var checks := 0
 var failures := 0
 
@@ -113,19 +114,23 @@ func run() -> void:
 		hold(level, 8, "interact", 100)
 		check(level.tasks.is_done("rack"), "Installed components survive interruption and permit the final test.")
 		act(level, 20, "interact")
-		hold(level, 24, "interact", 60)
 		var partial: Dictionary = level.capture_state()
-		check(level.entities["work"][1].order.unit.intensity < 2.1, "Held action partially suppresses fire.")
 		var flame = level.entities["hazards"][0]
-		check("intensity" in flame and is_equal_approx(flame.intensity, level.entities["work"][1].order.unit.intensity), "Visible fire intensity follows partial task progress.")
-		check(flame.hit_rect().size.y < 56.0 and flame.hit_rect().size.y > 0.0, "Partial fire retains damage only within its reduced flame height.")
-		hold(level, 24, "interact", 90)
-		check(level.hud.prompt["status"].contains("Refill") and level.entities["hazards"][0].active, "Empty charge preserves remaining fire and names refill.")
-		act(level, 20, "interact")
-		hold(level, 24, "interact", 100)
-		check(level.tasks.is_done("fire") and not level.entities["hazards"][0].active, "Refill permits completion and disables bound fire.")
+		act(level, 24, "interact")
+		check(level.mini_game is SweepFlames and level.entities["hazards"][0].active and not level.tasks.is_done("fire"), "The fire site opens the sweep panel and does not put the fire out by itself.")
+		level.action_override = {}
+		level.step(1.0 / 60.0)
+		level.action_override = {"interact": true}
+		for tick: int in range(60 * 30):
+			level.step(1.0 / 60.0)
+		check(level.mini_game is SweepFlames and level.mini_game.dry and level.mini_game.pressed_any and level.entities["hazards"][0].active and level.entities["work"][1].order.unit.intensity > 2.9, "Holding B for ever drains the tank and leaves the fire burning and the panel open.")
+		level.action_override = {}
+		level.step(1.0 / 60.0)
+		play(level)
+		check(level.mini_game == null and level.tasks.is_done("fire") and not level.entities["hazards"][0].active, "Winning the sweep puts out the bound fire.")
+		check(is_equal_approx(flame.intensity, 0.0) and level.work_inventory.carried.is_empty(), "The room's fire is out and the extinguisher is used up.")
 		level.restore_state(partial)
-		check(level.entities["hazards"][0].active and level.entities["work"][1].order.unit.charge > 0.9, "Rollback restores fire intensity and available charge together.")
+		check(level.entities["hazards"][0].active and is_equal_approx(level.entities["work"][1].order.unit.intensity, 3.0), "Rollback brings the fire back.")
 		check("intensity" in flame and is_equal_approx(flame.intensity, level.entities["work"][1].order.unit.intensity), "Checkpoint restoration reapplies visible fire intensity.")
 		act(level, 36, "interact")
 		act(level, 40, "interact")
@@ -175,6 +180,9 @@ func play(level: Node) -> void:
 			break
 		if game is LockDown:
 			level.action_override = {"interact": game.distance() < 0.1}
+		elif game is SweepFlames:
+			var under: int = game.flame_under()
+			level.action_override = {"interact": under >= 0 and game.heights[under] > 0.0 and game.tank > 0.06 and not game.dry}
 		else:
 			level.action_override = {"jump": game.needle < 0.63, "interact": game.needle > 0.7}
 		level.step(1.0 / 60.0)

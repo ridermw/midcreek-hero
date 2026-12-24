@@ -23,6 +23,8 @@ static func draw_button(canvas: CanvasItem, icon: String, center: Vector2, radiu
 		canvas.draw_arc(center, radius + 5.0, 0.0, TAU, 40, Color(INK, 0.35), 2.5, true)
 		if fill > 0.0:
 			canvas.draw_arc(center, radius + 5.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(fill, 0.0, 1.0), 40, INK, 2.5, true)
+	elif ring_kind == "inside":
+		canvas.draw_arc(center, radius - 2.0, 0.0, TAU, 40, Color(INK, 0.95 if enabled else 0.4), 1.5, true)
 	draw_icon(canvas, icon, center, radius * 0.62, Color(INK, 1.0 if enabled else 0.55))
 
 
@@ -84,6 +86,14 @@ static func draw_icon(c: CanvasItem, icon: String, o: Vector2, s: float, color: 
 		"stop":
 			c.draw_rect(Rect2(o + Vector2(-s * 0.7, -s * 0.7), Vector2(s * 1.4, s * 1.4)), color, false, w * 1.3)
 			c.draw_rect(Rect2(o + Vector2(-s * 0.25, -s * 0.25), Vector2(s * 0.5, s * 0.5)), color)
+		"spray":
+			c.draw_rect(Rect2(o + Vector2(-s * 0.5, -s * 0.9), Vector2(s, s * 0.5)), color)
+			for dot: Vector2 in [Vector2(0, -0.1), Vector2(-0.5, 0.4), Vector2(0.5, 0.4), Vector2(0, 0.85), Vector2(-0.85, 0.85), Vector2(0.85, 0.85)]:
+				c.draw_circle(o + dot * s, s * 0.16, color)
+		"turn":
+			c.draw_arc(o + Vector2(0, -s * 0.1), s * 0.65, PI, TAU + 0.3, 20, color, w * 1.3, true)
+			c.draw_line(o + Vector2(s * 0.65, -s * 0.1), o + Vector2(s * 0.65, s * 0.8), color, w * 1.3, true)
+			c.draw_polyline(PackedVector2Array([o + Vector2(-s * 0.95, -s * 0.35), o + Vector2(-s * 0.65, s * 0.1), o + Vector2(-s * 0.25, -s * 0.35)]), color, w * 1.3, true)
 		"left", "right":
 			var d := -1.0 if icon == "left" else 1.0
 			c.draw_line(o + Vector2(-s * 0.8 * d, 0), o + Vector2(s * 0.8 * d, 0), color, w * 1.3, true)

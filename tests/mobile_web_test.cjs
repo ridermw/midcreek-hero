@@ -221,6 +221,8 @@ test("A and B always stay put and B follows what is nearby", () => {
   assert.equal(bModel({b: {icon: "left", enabled: true}}).icon, "left", "Balance the load shows a left arrow on B.");
   for (const icon of ["left", "right"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} arrow has its own picture.`);
   for (const icon of ["up", "down", "swap", "stop"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} picture is drawn for the cooling and leak games.`);
+  for (const icon of ["spray", "turn"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} picture is drawn for the fire game.`);
+  assert.equal(bModel({b: {icon: "spray", enabled: true, hold: true}}).hold, true, "Sweep the flames shows B as a held spray button.");
   assert.equal(aModel({a: {icon: "up", enabled: true, hold: true}}).hold, true, "Hold the pressure shows A as a held button.");
   assert.equal(aModel({a: {icon: "swap", enabled: true}}).hold, false);
   for (const icon of ["wet", "dry", "pulse", "mark", "tall", "wide"]) {

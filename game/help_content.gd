@@ -99,11 +99,10 @@ static func expansion_pages() -> Array:
 			step(1.5, "secondary", 280, 280, [prop("rack-fault", 340)], Prompt.make("diagnose", "hold", "test assembled rack")),
 			step(1.2, "idle", 280, 280, [prop("rack-ok", 340)], done),
 		]},
-		{"id": "extinguish_fire", "title": "Extinguish a fire", "instructions": "1. Collect the labeled extinguisher. Stay at the safe service position.\n2. Hold B to suppress the fire. Release keeps partial progress.\n3. When charge runs out, press B at its source to refill, then return.", "steps": [
+		{"id": "extinguish_fire", "title": "Extinguish a fire", "instructions": "1. Collect the labeled extinguisher and carry it to the fire. Stay at the safe service position.\n2. Press B to open the sweep: hold B to spray the flames as the nozzle passes over them and press A to turn the nozzle around.\n3. Spraying empties the tank. Let go of B to refill it, then spray again until every flame is out.", "steps": [
 			step(1.2, "primary", 280, 280, [prop("extinguisher", 340, "work")], Prompt.make("repair", "press", "collect extinguisher")),
-			step(2.0, "primary", 280, 280, [prop("fire", 420, "work")], Prompt.make("repair", "hold", "suppress from the safe position")),
-			step(1.2, "primary", 280, 280, [prop("extinguisher", 340, "work")], Prompt.make("repair", "press", "refill at the source")),
-			step(1.2, "primary", 280, 280, [prop("fire", 420, "work")], Prompt.make("repair", "hold", "finish suppression")),
+			step(1.5, "primary", 280, 280, [prop("fire", 420, "work")], Prompt.make("repair", "press", "open the sweep")),
+			step(2.0, "primary", 280, 280, [prop("fire", 420, "work")], Prompt.make("repair", "hold", "spray the flames in short bursts")),
 			step(1.2, "idle", 280, 280, [], done),
 		]},
 		{"id": "restore_cooling", "title": "Restore cooling", "instructions": "1. Collect the filter. Press B at the controller.\n2. Press B at the valve, then return and press B to lock the filter in: press B when the marker crosses the notch.\n3. Press B to start the fan, then hold A to turn the pressure up and B to turn it down until the bar is full.", "steps": [

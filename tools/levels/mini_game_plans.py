@@ -1,8 +1,9 @@
-"""Frame plans that win the cooling and leak mini-games the way a player would.
+"""Frame plans that win the cooling, leak and fire mini-games the way a player would.
 
 Each job has its own seeded notches and drift, so each route replays a fixed plan: a lock-down plan taps B
 when the marker crosses the notch, and a hold-the-pressure plan holds A to nudge the needle up and lets it
-fall back. Waits and holds are counted in frames at 60 per second, and a plan starts on the frame after the
+fall back. A sweep-the-flames plan holds B in short bursts while the nozzle is over a flame and lets go in
+between so the tank refills. Waits and holds are counted in frames at 60 per second, and a plan starts on the frame after the
 panel opens. The tests replay every route, so a change to either rule set shows up there.
 """
 
@@ -35,3 +36,14 @@ PRESSURE = {'06/cooling': [('wait', 1), ('hold', 71), ('wait', 17), ('hold', 21)
  '15/cool': [('wait', 1), ('hold', 97), ('wait', 101), ('hold', 23)],
  '15/seal': [('wait', 1), ('hold', 53), ('wait', 37), ('hold', 22), ('wait', 18), ('hold', 19),
              ('wait', 33)]}
+
+SWEEP = {'10/bay-a': [('wait', 1), ('hold', 69), ('wait', 19), ('hold', 6), ('wait', 20), ('hold', 25),
+                      ('wait', 1), ('hold', 52), ('wait', 22), ('hold', 10), ('wait', 30)],
+ '10/bay-b': [('wait', 1), ('hold', 74), ('wait', 21), ('hold', 10), ('wait', 16), ('hold', 17),
+              ('wait', 9), ('hold', 54), ('wait', 20), ('hold', 11), ('wait', 30)],
+ '13/yard': [('wait', 1), ('hold', 96), ('wait', 23), ('hold', 5), ('wait', 21), ('hold', 12),
+             ('wait', 14), ('hold', 18), ('wait', 8), ('hold', 31), ('wait', 30)],
+ '14/gate': [('wait', 1), ('hold', 54), ('wait', 26), ('hold', 3), ('wait', 23), ('hold', 83),
+             ('wait', 17), ('hold', 11), ('wait', 15), ('hold', 12), ('wait', 30)],
+ '15/safe': [('wait', 1), ('hold', 55), ('wait', 27), ('hold', 4), ('wait', 22), ('hold', 81),
+             ('wait', 19), ('hold', 11), ('wait', 15), ('hold', 10), ('wait', 30)]}

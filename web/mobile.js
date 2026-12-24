@@ -74,6 +74,8 @@
     up: '<path d="M6 19l6-6 6 6M6 12l6-6 6 6"/>',
     swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
     stop: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/>',
+    spray: '<rect x="8" y="3" width="8" height="5" rx="1"/><circle cx="12" cy="12" r="1.1"/><circle cx="8" cy="15.5" r="1.1"/><circle cx="16" cy="15.5" r="1.1"/><circle cx="12" cy="19.5" r="1.1"/><circle cx="5" cy="20" r="1.1"/><circle cx="19" cy="20" r="1.1"/>',
+    turn: '<path d="M5 14a7 7 0 1 1 14 0v6"/><path d="M2.5 11.5L5 15l3.5-3.5"/>',
     wet: '<path d="M12 3c3 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.5 6-11z"/>',
     dry: '<rect x="4" y="6" width="16" height="12" rx="1.5"/><path d="M8.5 10.5h7M8.5 13.5h7"/>',
     pulse: '<path d="M2 15h6l3-10 3 14 2.5-4H22"/>',

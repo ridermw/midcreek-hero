@@ -28,6 +28,7 @@ const HoldPressure = preload("res://game/mini_games/hold_pressure.gd")
 const LockDown = preload("res://game/mini_games/lock_down.gd")
 const MatchSignal = preload("res://game/mini_games/match_signal.gd")
 const ReelIn = preload("res://game/mini_games/reel_in.gd")
+const SweepFlames = preload("res://game/mini_games/sweep_flames.gd")
 const MiniGamePanel = preload("res://game/mini_game_panel.gd")
 const Health = preload("res://game/health.gd")
 const SlaTimer = preload("res://game/sla_timer.gd")
@@ -909,6 +910,9 @@ func _open_station_game(station: Node2D, site: int, kind: String) -> void:
 			game.start(seed_value)
 		"pressure":
 			game = HoldPressure.new()
+			game.start(seed_value)
+		"sweep":
+			game = SweepFlames.new()
 			game.start(seed_value)
 		_:
 			game = BalanceLoad.new()
