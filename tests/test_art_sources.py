@@ -28,8 +28,8 @@ class ArtSourcesTests(unittest.TestCase):
             clone = Path(directory)
             (clone / "sources/animations").mkdir(parents=True)
             with patch.dict("os.environ", {art_sources.ENV_VAR: str(clone)}, clear=True):
-                self.assertEqual(art_sources.sources_root(), clone / "sources")
-            self.assertEqual(art_sources.sources_root(clone / "sources"), clone / "sources")
+                self.assertEqual(art_sources.sources_root(), (clone / "sources").resolve())
+            self.assertEqual(art_sources.sources_root(clone / "sources"), (clone / "sources").resolve())
 
     def test_relative_sources_paths_are_resolved_from_the_working_directory(self):
         with tempfile.TemporaryDirectory() as directory:
