@@ -63,6 +63,9 @@ that fails on the old code. Only the owner may add the `no-test-proof` label.
 
 ## Pull requests
 
+- Copilot reviews every push, and the `copilot-review` check waits for its review
+  of the latest commit. Nothing merges before that. Ask for a review only if none
+  started within 5 minutes of a push, and never just before pushing.
 - One issue per pull request, with `Closes #N`. Keep it small. When a change is
   live, update the wiki page it affects as part of showing the result. Fix any
   page that is wrong.

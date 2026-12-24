@@ -1,0 +1,39 @@
+name: Copilot review
+
+# GitHub does not accept Copilot's own check as a required one, so this check waits for the review.
+# `main` requires it: nothing merges until Copilot has reviewed the latest commit.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: copilot-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  copilot-review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Wait for Copilot to review this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for _ in $(seq 1 80); do
+            found="$(gh api --paginate "repos/$REPO/pulls/$PR/reviews?per_page=100" \
+              --jq '.[] | select(.user.login == "copilot-pull-request-reviewer[bot]" and .commit_id == env.HEAD) | .html_url' || true)"
+            if [ -n "$found" ]; then
+              echo "Copilot reviewed $HEAD: $found"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Copilot has not reviewed $HEAD after 20 minutes. Request a review from Copilot on this pull request, then re-run this check."
+          exit 1
