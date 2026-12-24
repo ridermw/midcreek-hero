@@ -167,6 +167,24 @@ func finish_game(site: int) -> void:
 	done = _is_complete()
 
 
+# A cable point can ask for a mini-game instead of a plain press. It is the next point and the spool is in hand.
+func site_game(site: int) -> String:
+	if definition["type"] != "run_cable" or done or site != unit.next_point or site >= definition.get("games", []).size():
+		return ""
+	if site == 0 and not _carrying("spool"):
+		return ""
+	return definition["games"][site]
+
+
+# The mini-game was won: the point is connected as if B had been pressed.
+func finish_site(site: int) -> String:
+	if site_game(site).is_empty():
+		return "no_game"
+	var result := _execute(site, 0.0)
+	done = _is_complete()
+	return result
+
+
 func cancel() -> void:
 	if definition["type"] in ["assemble_rack", "restore_cooling"]:
 		unit.cancel()

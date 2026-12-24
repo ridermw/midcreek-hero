@@ -223,7 +223,33 @@ test("A and B always stay put and B follows what is nearby", () => {
   for (const icon of ["up", "down", "swap", "stop"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} picture is drawn for the cooling and leak games.`);
   assert.equal(aModel({a: {icon: "up", enabled: true, hold: true}}).hold, true, "Hold the pressure shows A as a held button.");
   assert.equal(aModel({a: {icon: "swap", enabled: true}}).hold, false);
+  for (const icon of ["wet", "dry", "pulse", "mark", "tall", "wide"]) {
+    assert.equal(bModel({b: {icon, enabled: true}}).icon, icon, `${icon} is a known button picture.`);
+    assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} picture is its own.`);
+  }
   assert.equal(bModel({b: {icon: "unknown", enabled: true}}).icon, "dot");
+});
+
+test("ending a screen-reader A hold releases jump before a pointer tap", () => {
+  const {TouchState, updateAButton} = require(file);
+  const events = [];
+  const state = new TouchState((action, down) => events.push([action, down]));
+  const button = {
+    dataset: {},
+    classList: {toggle() {}},
+    setAttribute() {},
+  };
+  updateAButton(button, state, {a: {icon: "up", hold: true}});
+  state.press("assist-jump", "jump");
+  updateAButton(button, state, null);
+  state.press(1, "jump");
+  state.release(1);
+  assert.deepEqual(events, [
+    ["jump", true],
+    ["jump", false],
+    ["jump", true],
+    ["jump", false],
+  ]);
 });
 
 test("the phone controls draw only A and B and no Move button", () => {

@@ -74,6 +74,12 @@
     up: '<path d="M6 19l6-6 6 6M6 12l6-6 6 6"/>',
     swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
     stop: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/>',
+    wet: '<path d="M12 3c3 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.5 6-11z"/>',
+    dry: '<rect x="4" y="6" width="16" height="12" rx="1.5"/><path d="M8.5 10.5h7M8.5 13.5h7"/>',
+    pulse: '<path d="M2 15h6l3-10 3 14 2.5-4H22"/>',
+    mark: '<path d="M7 21V3"/><path d="M7 3l12 5-12 5z"/>',
+    tall: '<path d="M12 3v18M6.5 8.5L12 3l5.5 5.5M6.5 15.5L12 21l5.5-5.5"/>',
+    wide: '<path d="M3 12h18M8.5 6.5L3 12l5.5 5.5M15.5 6.5L21 12l-5.5 5.5"/>',
   };
 
   function bModel(prompt) {
@@ -90,6 +96,21 @@
 
   function iconMarkup(icon) {
     return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[icon] ?? ICONS.dot}</svg>`;
+  }
+
+  function updateAButton(button, state, prompt) {
+    const a = aModel(prompt);
+    if (!a.hold) state.release("assist-jump");
+    const aShape = `${a.icon}|${a.hold}|${a.enabled}|${a.ring}|${a.label}`;
+    if (button.dataset.shape !== aShape) {
+      button.dataset.shape = aShape;
+      button.innerHTML = iconMarkup(a.icon);
+      button.classList.toggle("is-idle", !a.enabled);
+      button.classList.toggle("is-hold", a.hold);
+      button.classList.toggle("ring-extra", a.ring === "extra");
+      button.setAttribute("aria-label", a.label);
+    }
+    button.classList.toggle("is-glow", !!prompt?.glow && a.enabled);
   }
 
   function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false, held = "") {
@@ -233,7 +254,7 @@
     return {contexts, blocked};
   }
 
-  if (typeof module !== "undefined") module.exports = {installAudioGuard, isPhone, TouchState, stickVector, relativeRect, actionVisible, aModel, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
+  if (typeof module !== "undefined") module.exports = {installAudioGuard, isPhone, TouchState, stickVector, relativeRect, actionVisible, aModel, bModel, iconMarkup, updateAButton, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
   installAudioGuard(root, root.document);
   const enabled = isPhone({
@@ -571,19 +592,7 @@
   function updateActions(prompt) {
     const b = bModel(prompt);
     const jump = controls.querySelector('.action-pad [data-action="jump"]');
-    if (jump) {
-      const a = aModel(prompt);
-      const aShape = `${a.icon}|${a.hold}|${a.enabled}|${a.ring}|${a.label}`;
-      if (jump.dataset.shape !== aShape) {
-        jump.dataset.shape = aShape;
-        jump.innerHTML = iconMarkup(a.icon);
-        jump.classList.toggle("is-idle", !a.enabled);
-        jump.classList.toggle("is-hold", a.hold);
-        jump.classList.toggle("ring-extra", a.ring === "extra");
-        jump.setAttribute("aria-label", a.label);
-      }
-      jump.classList.toggle("is-glow", !!prompt?.glow && a.enabled);
-    }
+    if (jump) updateAButton(jump, state, prompt);
     const button = controls.querySelector('.action-pad [data-action="interact"]');
     if (!button) return;
     button.classList.toggle("is-glow", !!prompt?.glow && b.enabled);

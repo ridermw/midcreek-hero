@@ -21,9 +21,12 @@ const WorkSchema = preload("res://game/tasks/work_schema.gd")
 const Rack = preload("res://game/entities/rack.gd")
 const BalanceLoad = preload("res://game/mini_games/balance_load.gd")
 const Lift = preload("res://game/entities/lift.gd")
+const CleanTip = preload("res://game/mini_games/clean_tip.gd")
+const FindBreak = preload("res://game/mini_games/find_break.gd")
 const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
 const HoldPressure = preload("res://game/mini_games/hold_pressure.gd")
 const LockDown = preload("res://game/mini_games/lock_down.gd")
+const MatchSignal = preload("res://game/mini_games/match_signal.gd")
 const ReelIn = preload("res://game/mini_games/reel_in.gd")
 const MiniGamePanel = preload("res://game/mini_game_panel.gd")
 const Health = preload("res://game/health.gd")
@@ -90,7 +93,7 @@ var _released_actions: Dictionary = {}
 var mini_game: RefCounted = null
 var mini_game_rack: Rack = null
 var mini_game_station: Node2D = null
-var mini_game_site := 0
+var mini_game_site := -1
 var mini_game_port: CablePort = null
 var mini_panel: Node2D
 var avoid_rects_provider: Callable
@@ -728,6 +731,12 @@ func _update_work_interaction(delta: float, feet: Vector2, focus: Node2D) -> voi
 		if (player.is_on_floor() or is_zero_approx(player.velocity.y)) and _action_pressed(&"interact"):
 			_open_station_game(target, site, kind)
 		return
+	var site_game: String = target.order.site_game(site)
+	if not site_game.is_empty():
+		hud.set_prompt(target.order.prompt(site))
+		if (player.is_on_floor() or is_zero_approx(player.velocity.y)) and _action_pressed(&"interact"):
+			_open_site_game(target, site, site_game)
+		return
 	var result: Dictionary = target.order.step(site, _action_held(&"interact"), _action_pressed(&"interact"), _action_held(&"interact"), _action_pressed(&"interact"), delta)
 	player.locked = result["locked"]
 	player.action = result["action"]
@@ -910,6 +919,15 @@ func _open_station_game(station: Node2D, site: int, kind: String) -> void:
 	sound.emit("diagnose")
 
 
+func _open_site_game(station: Node2D, site: int, kind: String) -> void:
+	var game: RefCounted = {"clean_tip": CleanTip, "find_break": FindBreak, "match_signal": MatchSignal}[kind].new()
+	game.start(ReelIn.seed_for(level_path.get_file(), "%s/%d" % [station.order.definition["id"], site]))
+	mini_game_station = station
+	mini_game_site = site
+	_open_panel(game, station.sites[site] + Vector2(0, -48))
+	sound.emit("diagnose")
+
+
 func _open_reel_in(port: CablePort) -> void:
 	var game := ReelIn.new()
 	game.start(level_path.get_file().substr(0, 2), ReelIn.seed_for(level_path.get_file(), port.task_id))
@@ -973,10 +991,12 @@ func _step_mini_game(delta: float) -> void:
 				sound.emit("menu_move")
 			"trip", "slip", "miss":
 				sound.emit("hit")
-			"tick", "bolt":
+			"bolt":
 				sound.emit("repair_tick")
-			"move":
+			"move", "tick":
 				sound.emit("menu_move")
+			"near":
+				sound.emit("diagnose")
 			"enter", "exit":
 				sound.emit("menu_select")
 			"repair":
@@ -985,13 +1005,25 @@ func _step_mini_game(delta: float) -> void:
 				sound.emit("repair_done")
 			"bad":
 				sound.emit("hit")
-	if mini_game.done and mini_game_station != null:
+	if mini_game.done and mini_game_station != null and not mini_game_station.order.site_game(mini_game_site).is_empty():
 		var station := mini_game_station
+		var site := mini_game_site
 		_close_mini_game(true)
-		station.order.finish_game(mini_game_site)
+		station.order.finish_site(site)
 		station.apply_effects()
 		_refresh_work_sources()
-		_sparks(station.sites[mini_game_site])
+		_sparks(station.sites[site])
+		if station.order.done and tasks.complete(station.order.definition["id"]):
+			sound.emit("repair_done")
+		return
+	if mini_game.done and mini_game_station != null and not mini_game_station.order.game_kind(mini_game_site).is_empty():
+		var station := mini_game_station
+		var site := mini_game_site
+		_close_mini_game(true)
+		station.order.finish_game(site)
+		station.apply_effects()
+		_refresh_work_sources()
+		_sparks(station.sites[site])
 		if station.order.done:
 			if tasks.complete(station.order.definition["id"]):
 				sound.emit("repair_done")
@@ -1040,6 +1072,7 @@ func _close_mini_game(animate: bool) -> void:
 	mini_game = null
 	mini_game_rack = null
 	mini_game_station = null
+	mini_game_site = -1
 	mini_game_port = null
 	hud.set_panel_buttons({}, false)
 	if animate:

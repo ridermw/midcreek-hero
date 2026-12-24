@@ -7,6 +7,8 @@ const RESOURCE_KINDS := {
 	"contain_leak": ["seal"], "restore_power": ["fuse"],
 }
 const SITE_COUNTS := {"assemble_rack": 1, "extinguish_fire": 1, "restore_cooling": 2, "contain_leak": 2, "restore_power": 1}
+# What a cable point can ask for besides a press: one name per site, or "" for a plain press.
+const SITE_GAMES := ["clean_tip", "find_break", "match_signal"]
 const EFFECT_KINDS := {"extinguish_fire": "fire", "restore_cooling": "heat_vent", "contain_leak": "electrified_liquid"}
 
 
@@ -22,6 +24,9 @@ static func validate(task: Dictionary, level: Dictionary) -> String:
 			return "Cable needs a source, a securing point, and a destination."
 	elif sites.size() != SITE_COUNTS[kind]:
 		return "Wrong site count for " + kind
+	var games_problem := _games(task, kind, sites.size())
+	if not games_problem.is_empty():
+		return games_problem
 	var occupied := {}
 	for value: Variant in sites:
 		var error := _placement(value, level, occupied)
@@ -59,6 +64,20 @@ static func validate(task: Dictionary, level: Dictionary) -> String:
 				found = true
 		if not found:
 			return "Effect cell must identify a matching hazard."
+	return ""
+
+
+static func _games(task: Dictionary, kind: String, site_count: int) -> String:
+	if not task.has("games"):
+		return ""
+	var games: Variant = task["games"]
+	if kind != "run_cable":
+		return "Only a cable job can ask for mini-games."
+	if not games is Array or games.size() != site_count:
+		return "Cable mini-games need one entry per point."
+	for game: Variant in games:
+		if not game is String or (game != "" and game not in SITE_GAMES):
+			return "Unknown cable mini-game."
 	return ""
 
 

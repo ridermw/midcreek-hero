@@ -10,6 +10,11 @@
       "type": "run_cable",
       "required": true,
       "label": "Connect the upper fiber tray",
+      "games": [
+        "clean_tip",
+        "",
+        "match_signal"
+      ],
       "sites": [
         [
           12,
@@ -39,6 +44,11 @@
       "type": "run_cable",
       "required": true,
       "label": "Connect the lower return route",
+      "games": [
+        "find_break",
+        "",
+        "clean_tip"
+      ],
       "sites": [
         [
           46,
