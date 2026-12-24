@@ -165,10 +165,10 @@ func run() -> void:
 	check(level.error_message.is_empty(), "Expansion site loads: " + level.error_message)
 	for port in level.entities["ports"]:
 		check(Lights.port_state(port)["state"] == Lights.State.BROKEN, "A cable port starts broken.")
-		port.begin()
+		port.set_reeling(0.1)
 		check(Lights.port_state(port)["state"] == Lights.State.REPAIRING, "A port being worked shows progress.")
-		port.step = 2
-		check(is_equal_approx(Lights.port_state(port)["progress"], 2.0 / 3.0), "Port progress follows the sequence.")
+		port.set_reeling(0.5)
+		check(is_equal_approx(Lights.port_state(port)["progress"], 0.5), "Port progress follows the plug.")
 		port.done = true
 		check(Lights.port_state(port)["state"] == Lights.State.WORKING, "A finished port is working.")
 	check(not level.entities["work"].is_empty(), "Expansion site contains work-order stations to test.")

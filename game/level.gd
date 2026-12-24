@@ -21,6 +21,7 @@ const WorkSchema = preload("res://game/tasks/work_schema.gd")
 const Rack = preload("res://game/entities/rack.gd")
 const BalanceLoad = preload("res://game/mini_games/balance_load.gd")
 const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
+const ReelIn = preload("res://game/mini_games/reel_in.gd")
 const MiniGamePanel = preload("res://game/mini_game_panel.gd")
 const Health = preload("res://game/health.gd")
 const SlaTimer = preload("res://game/sla_timer.gd")
@@ -86,6 +87,7 @@ var _released_actions: Dictionary = {}
 var mini_game: RefCounted = null
 var mini_game_rack: Rack = null
 var mini_game_station: Node2D = null
+var mini_game_port: CablePort = null
 var mini_panel: Node2D
 var status_rect_provider: Callable
 var darkness: CanvasModulate
@@ -806,43 +808,16 @@ func _show_switch_prompt(_feet: Vector2, focus: Node2D) -> void:
 		hud.set_prompt(ControlPrompt.make("interact", "press", "Throw switch %d" % focus.order, "", false, "switch"))
 
 
-func _update_ports(delta: float, _feet: Vector2, focus: Node2D) -> bool:
+func _update_ports(_delta: float, _feet: Vector2, focus: Node2D) -> bool:
 	var port = focus if _focus_is(focus, "ports") else null
 	if port == null:
 		return false
-	if port.state == "idle":
-		player.locked = false
-		player.action = &""
-		hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (1 of 3)", "", false, "plug"))
-		if _action_pressed(&"interact"):
-			port.begin()
-			player.locked = true
-			player.action = &"primary"
-			hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (2 of 3)", "", false, "plug"))
-			sound.emit("repair_tick")
+	player.locked = false
+	player.action = &""
+	if (player.is_on_floor() or is_zero_approx(player.velocity.y)) and _action_pressed(&"interact"):
+		_open_reel_in(port)
 		return true
-	player.locked = true
-	player.action = &"primary"
-	var consumed_press := false
-	if _action_pressed(&"interact"):
-		consumed_press = true
-		if port.press() == "done":
-			tasks.complete(port.task_id)
-			sound.emit("repair_done")
-		else:
-			sound.emit("repair_tick")
-	if not consumed_press and port.state == "active" and port.advance(delta):
-		sound.emit("timer_warning")
-		player.locked = false
-		player.action = &""
-	if port.state == "active":
-		hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (%d of 3)" % (port.step + 1), "", false, "plug"))
-	elif not port.done:
-		hud.set_prompt(ControlPrompt.make("interact", "press", "reseat the cable (1 of 3)", "", false, "plug"))
-	else:
-		player.locked = false
-		player.action = &""
-		hud.set_prompt(ControlPrompt.make())
+	hud.set_prompt(ControlPrompt.make("interact", "press", "reel in the cable", "", false, "plug"))
 	return true
 
 
@@ -918,6 +893,15 @@ func _open_balance_game(station: Node2D, site: int) -> void:
 	sound.emit("diagnose")
 
 
+func _open_reel_in(port: CablePort) -> void:
+	var game := ReelIn.new()
+	game.start(level_path.get_file().substr(0, 2), ReelIn.seed_for(level_path.get_file(), port.task_id))
+	mini_game_port = port
+	port.set_reeling(game.plug)
+	_open_panel(game, port.position + Vector2(0, -72))
+	sound.emit("repair_tick")
+
+
 func _open_panel(game: RefCounted, at: Vector2) -> void:
 	mini_game = game
 	player.velocity = Vector2.ZERO
@@ -946,10 +930,13 @@ func _refresh_panel_buttons() -> void:
 
 
 func _step_mini_game(delta: float) -> void:
+	if mini_game_port != null:
+		_step_reel_in(delta)
+		return
 	var a_pressed := _action_pressed(&"jump")
 	var b_pressed := _action_pressed(&"interact")
 	var events: Array[String] = mini_game.step(delta, {
-		"a_down": _action_held(&"jump"),
+		"a_down": _action_held(&"jump") or _action_pressed(&"jump"),
 		"a_pressed": a_pressed,
 		"a_released": _released_actions.get(&"jump", false),
 		"b_pressed": b_pressed,
@@ -992,13 +979,39 @@ func _step_mini_game(delta: float) -> void:
 	_refresh_panel_buttons()
 
 
+func _step_reel_in(delta: float) -> void:
+	var events: Array[String] = mini_game.step(delta, {
+		"a_down": _action_held(&"jump"),
+		"b_down": _action_held(&"interact"),
+	})
+	mini_game_port.set_reeling(mini_game.plug)
+	for event: String in events:
+		match event:
+			"reel":
+				sound.emit("repair_tick")
+			"snap":
+				sound.emit("hit")
+			"done":
+				sound.emit("repair_done")
+	if mini_game.done:
+		var port := mini_game_port
+		_close_mini_game(true)
+		port.finish()
+		tasks.complete(port.task_id)
+		return
+	_refresh_panel_buttons()
+
+
 # Opening and closing never let A or B through: what is still held waits for a release.
 func _close_mini_game(animate: bool) -> void:
 	if mini_game == null:
 		return
+	if mini_game_port != null:
+		mini_game_port.cancel()
 	mini_game = null
 	mini_game_rack = null
 	mini_game_station = null
+	mini_game_port = null
 	hud.set_panel_buttons({}, false)
 	if animate:
 		mini_panel.close()

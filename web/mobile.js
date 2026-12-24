@@ -65,6 +65,8 @@
     plug: '<path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
     door: '<path d="M6 21V4h10v17M4 21h16"/><circle cx="13.5" cy="12.5" r=".8"/>',
     dot: '<circle cx="12" cy="12" r="3"/>',
+    slack: '<path d="M3 8c3 11 15 11 18 0"/><circle cx="3" cy="8" r="1.2"/><circle cx="21" cy="8" r="1.2"/>',
+    reel: '<path d="M18.5 8A8 8 0 1 0 20 12"/><circle cx="12" cy="12" r="1.6"/><path d="M20 6v4h-4"/>',
     next: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
     down: '<path d="M6 5l6 6 6-6M6 12l6 6 6-6"/>',
     left: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
@@ -433,7 +435,8 @@
     button.addEventListener("click", event => {
       if (event.detail !== 0 || button.hidden) return;
       resumeAudio();
-      const heldWork = action === "interact" && model?.prompt?.intent === "hold";
+      const heldWork = action === "interact" &&
+        (model?.prompt?.intent === "hold" || model?.prompt?.b?.hold);
       if (action.startsWith("move_") || heldWork) {
         const id = `assist-${action}`;
         if (state.pointers.has(id)) state.release(id);

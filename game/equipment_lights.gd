@@ -180,7 +180,7 @@ static func port_state(port: Node2D) -> Dictionary:
 	if port.done:
 		return {"state": State.WORKING, "progress": 1.0}
 	if port.state == "active":
-		return {"state": State.REPAIRING, "progress": float(port.step) / 3.0}
+		return {"state": State.REPAIRING, "progress": float(port.progress)}
 	return {"state": State.BROKEN, "progress": 0.0}
 
 

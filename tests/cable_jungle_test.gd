@@ -1,7 +1,7 @@
 extends SceneTree
 
 const LevelBuilder = preload("res://game/level_builder.gd")
-const CablePort = preload("res://game/entities/cable_port.gd")
+const ReelIn = preload("res://game/mini_games/reel_in.gd")
 const MovingSnag = preload("res://game/hazards/moving_snag.gd")
 const PlayerMotor = preload("res://game/player_motor.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
@@ -41,6 +41,34 @@ func tap(action: StringName) -> void:
 	level.step(DT)
 
 
+func hold_until_snap() -> bool:
+	var game: RefCounted = level.mini_game
+	level.action_override = {&"interact": true}
+	for i: int in range(600):
+		level.step(DT)
+		if game.snaps > 0:
+			level.action_override = {}
+			level.step(DT)
+			return true
+	level.action_override = {}
+	return false
+
+
+# Plays like a careful person: reels, and eases off before the cable gets tight or while it is caught.
+func reel_in() -> void:
+	var game: RefCounted = level.mini_game
+	for i: int in range(1800):
+		if level.mini_game != game:
+			level.action_override = {}
+			for frame: int in range(40):
+				level.step(DT)
+			return
+		var reel: bool = game.tension < (0.35 if game.caught else 0.68)
+		level.action_override = {&"interact": reel}
+		level.step(DT)
+	level.action_override = {}
+
+
 func die() -> void:
 	for i: int in range(5):
 		level.health.damage()
@@ -49,18 +77,6 @@ func die() -> void:
 
 
 func run() -> void:
-	var port := CablePort.new()
-	port.task_id = "c1"
-	port.begin()
-	check(port.step == 1 and port.press() == "ok" and port.step == 2, "Each B press seats the next plug.")
-	port.begin()
-	check(port.advance(1.01), "A window times out after 1.0 s.")
-	check(port.state == "idle", "A timeout restarts the sequence.")
-	port.begin()
-	check(port.press() == "ok" and not port.done, "Two B presses do not finish the cable.")
-	check(port.press() == "done" and port.done, "Three B presses in time reseat the cable.")
-	port.free()
-
 	var snag := MovingSnag.new()
 	snag.position = Vector2(200, 100)
 	snag.setup()
@@ -89,45 +105,38 @@ func run() -> void:
 	check(not level.player.on_ladder, "Leaving the ladder clears on_ladder.")
 	at(Vector2i(15, 4))
 	level.step(DT)
-	check(level.hud.prompt_model()["description"].contains("reseat"), "A cable port offers a reseat.")
+	check(level.hud.prompt_model()["description"].contains("reel"), "A cable port offers to reel the cable in.")
 	tap(&"interact")
-	check(level.entities["ports"][0].state == "active" and level.player.locked, "Pressing repair starts the sequence and locks the player.")
-	check(level.hud.prompt_graphic.text == "E" and level.hud.prompt_model()["b"]["icon"] == "plug", "The HUD shows B with a plug.")
-	for i: int in range(2):
-		level.action_override = {&"interact": true}
-		level.step(DT)
-		level.action_override = {}
-		if i < 1:
-			check(is_equal_approx(level.entities["ports"][0].window_remaining, 1.0), "Each accepted button starts a full second for the next input.")
-			for frame: int in range(59):
-				level.step(DT)
-			check(level.entities["ports"][0].state == "active", "The next reseat window remains open until a full second has elapsed.")
-		else:
-			level.step(DT)
-	check(level.tasks.is_done("c1") and "repair_done" in sounds and not level.player.locked, "The right sequence completes the reseat task.")
+	check(level.mini_game is ReelIn and level.entities["ports"][0].state == "active" and level.player.locked, "B at a port opens the reel-in panel and locks the player.")
+	check(level.hud.prompt_model()["a"]["icon"] == "slack" and level.hud.prompt_model()["b"]["icon"] == "reel", "A gives slack and B reels in.")
+	var snapped := hold_until_snap()
+	check(snapped and "hit" in sounds and level.mini_game != null and not level.tasks.is_done("c1"), "Holding B too long snaps the cable and the panel stays open.")
+	check(level.mini_game.plug <= level.mini_game.tier["start"] and level.mini_game.tension == 0.0, "A snap sends the plug back to the start.")
+	check(level.health.hits_taken == 0 and level.respawns == 0, "A snap never hurts the hero.")
+	reel_in()
+	check(level.tasks.is_done("c1") and "repair_done" in sounds and not level.player.locked and level.mini_game == null, "Reeling in carefully completes the reseat task and frees the hero.")
+	check(level.entities["ports"][0].done and level.entities["ports"][0].state == "idle", "The port lights up and stops reeling.")
 	load_fixture()
 	at(Vector2i(15, 4))
 	level.step(DT)
 	tap(&"interact")
-	for i: int in range(70):
-		level.step(DT)
-	check(level.entities["ports"][0].state == "idle" and not level.tasks.is_done("c1"), "A timeout in the level restarts the sequence.")
+	level.mini_game.plug = 0.5
+	level.restore_state(level.capture_state())
+	check(level.mini_game == null and level.entities["ports"][0].state == "idle" and not level.tasks.is_done("c1"), "A restored checkpoint closes the panel and the port can start again.")
 	load_fixture()
 	at(Vector2i(3, 4))
 	level.step(DT)
 	at(Vector2i(15, 4))
 	level.step(DT)
 	tap(&"interact")
-	for i: int in range(2):
-		tap(&"interact")
+	reel_in()
 	check(level.tasks.is_done("c1") and level.entities["ports"][0].done, "The reseat is complete after the first checkpoint.")
 	die()
 	check(not level.tasks.is_done("c1") and not level.entities["ports"][0].done and level.entities["ports"][0].state == "idle", "A respawn undoes a reseat completed after the checkpoint.")
 	at(Vector2i(15, 4))
 	level.step(DT)
 	tap(&"interact")
-	for i: int in range(2):
-		tap(&"interact")
+	reel_in()
 	at(Vector2i(18, 4))
 	level.step(DT)
 	check(level.checkpoints.index == 1 and level.tasks.is_done("c1"), "The next checkpoint records the completed reseat.")

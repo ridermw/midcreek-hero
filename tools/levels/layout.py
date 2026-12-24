@@ -39,8 +39,8 @@ class Layout:
     def jump(self):
         self.route.append({"hold": ["move_right", "jump"], "seconds": 0.45})
 
-    def stop(self):
-        self.route.append({"wait": 0.35})
+    def stop(self, seconds=0.35):
+        self.route.append({"wait": seconds})
 
     def start(self, col=1):
         self.put(col, self.stand, "P")
@@ -110,7 +110,7 @@ class Layout:
             self.route.append({"wait": settle})
             self.panel(solve)
             return
-        self.stop()
+        self.stop(settle)
         self.route.append({"hold": ["interact"], "seconds": 0.6 if mode == "deliver" else 2.15})
 
     def panel(self, solve):
@@ -123,59 +123,66 @@ class Layout:
             else:
                 self.route.append({"wait": float(token)})
 
-    def part(self, col, row, letter, pickup=True):
+    def part(self, col, row, letter, pickup=True, settle=0.2):
         self.put(col, row, letter)
         if pickup:
-            self.pickup(col)
+            self.pickup(col, settle)
 
-    def pickup(self, col):
+    def pickup(self, col, settle=0.2):
         self.run_to(self.cx(col) - 6)
-        self.route.append({"wait": 0.2})
+        self.route.append({"wait": settle})
         self.route.append({"tap": "interact"})
-        self.route.append({"wait": 0.2})
+        self.route.append({"wait": settle})
 
-    def port(self, col, letter, row=None):
+    def port(self, col, letter, row=None, reel=None):
         self.put(col, self.stand if row is None else row, letter)
         self.run_to(self.cx(col) - 16)
-        self.stop()
+        self.stop(0.1 if reel is not None else 0.35)
+        if reel is not None:
+            for index, hold_wait in enumerate(reel):
+                hold, wait_after = hold_wait
+                self.route.append({"hold": ["interact"], "seconds": hold})
+                if index < len(reel) - 1:
+                    self.route.append({"wait": wait_after})
+            return
         for _ in range(3):
             self.route.append({"tap": "interact"})
             self.route.append({"wait": 0.15})
         self.route.append({"wait": 0.2})
 
-    def switch(self, col, letter, left=False):
+    def switch(self, col, letter, left=False, settle=0.35):
         self.put(col, self.stand, letter)
         if left:
             self.run_left_to(self.cx(col) + 8)
         else:
             self.run_to(self.cx(col) - 8)
-        self.stop()
+        self.stop(settle)
         self.route.append({"tap": "interact"})
-        self.route.append({"wait": 0.2})
+        self.route.append({"wait": settle if settle != 0.35 else 0.2})
 
-    def lift_up(self, col, first, last):
+    def lift_up(self, col, first, last, settle=0.2):
         self.put(col, self.stand, "l")
         top_row = self.stand - LIFT_RISE_TILES
         for x in range(first, last + 1):
             for row in range(top_row + 1, self.stand + 1):
                 self.put(x, row, "#")
         self.run_to(self.cx(col) - 6)
-        self.route.append({"wait": 0.2})
+        self.route.append({"wait": settle})
         self.route.append({"hold": ["move_up"], "until_y": (self.stand + 1) * TILE - LIFT_RISE_TILES * TILE + 2, "max_seconds": 10})
         self.run_to(first * TILE + 24)
 
     def lift_top_row(self):
         return self.stand - LIFT_RISE_TILES
 
-    def ladder(self, col, top_row, first, last):
+    def ladder(self, col, top_row, first, last, settle=0.3):
         for row in range(top_row, self.stand + 1):
             self.put(col, row, "|")
         self.platform(top_row + 1, first, last)
         self.run_to(self.cx(col) - 4)
-        self.route.append({"wait": 0.3})
+        self.route.append({"wait": settle})
         self.route.append({"hold": ["move_up"], "until_y": (top_row + 1) * TILE - 20, "max_seconds": 8})
         self.route.append({"hold": ["move_up", "move_right"], "seconds": 0.45})
-        self.route.append({"wait": 0.3})
+        self.route.append({"wait": settle})
 
     def trim(self, width):
         """Cut the grid to `width` columns after the last piece is placed."""
@@ -271,16 +278,16 @@ def drone_run(L, x, count, spacing=16):
     return x + 8 + count * spacing
 
 
-def ladder_tower(L, x, top_row, rack=None, length=6):
-    L.ladder(x, top_row, x + 1, x + length)
+def ladder_tower(L, x, top_row, rack=None, length=6, settle=0.3, rack_settle=None):
+    L.ladder(x, top_row, x + 1, x + length, settle)
     if rack:
-        L.rack(x + length - 2, top_row, rack)
+        L.rack(x + length - 2, top_row, rack, settle=rack_settle if rack_settle is not None else settle)
     L.run_to((x + length + 1) * TILE + 20)
     return x + length + 6
 
 
-def lift_deck(L, x, length=14, rack=None, hazard=None, mode="repair", solve=None):
-    L.lift_up(x, x + 2, x + 2 + length)
+def lift_deck(L, x, length=14, rack=None, hazard=None, mode="repair", solve=None, lift_settle=0.2):
+    L.lift_up(x, x + 2, x + 2 + length, lift_settle)
     deck_row = L.lift_top_row()
     if hazard == "arc":
         L.arc(x + 2 + length // 2, deck_row)

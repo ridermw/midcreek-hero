@@ -55,6 +55,18 @@ static func draw_icon(c: CanvasItem, icon: String, o: Vector2, s: float, color: 
 			c.draw_line(o + Vector2(0, s * 0.55), o + Vector2(0, s * 0.95), color, w * 1.5, true)
 		"dot":
 			c.draw_circle(o, s * 0.28, color)
+		"slack":
+			var sag := PackedVector2Array()
+			for i: int in range(9):
+				var u := float(i) / 8.0
+				sag.append(o + Vector2(lerpf(-s * 0.95, s * 0.95, u), -s * 0.3 + s * 1.2 * 4.0 * u * (1.0 - u)))
+			c.draw_polyline(sag, color, w * 1.3, true)
+			c.draw_circle(sag[0], s * 0.2, color)
+			c.draw_circle(sag[8], s * 0.2, color)
+		"reel":
+			c.draw_arc(o, s * 0.8, 0.5, TAU - 0.9, 24, color, w * 1.3, true)
+			c.draw_circle(o, s * 0.2, color)
+			c.draw_colored_polygon(PackedVector2Array([o + Vector2(s * 0.95, -s * 0.15), o + Vector2(s * 0.45, -s * 0.25), o + Vector2(s * 0.8, -s * 0.75)]), color)
 		"next":
 			for dx: float in [-0.55, 0.15]:
 				c.draw_polyline(PackedVector2Array([o + Vector2(s * dx, -s * 0.7), o + Vector2(s * (dx + 0.6), 0), o + Vector2(s * dx, s * 0.7)]), color, w * 1.3, true)
