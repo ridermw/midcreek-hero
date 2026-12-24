@@ -106,17 +106,17 @@ static func expansion_pages() -> Array:
 			step(1.2, "primary", 280, 280, [prop("fire", 420, "work")], Prompt.make("repair", "hold", "finish suppression")),
 			step(1.2, "idle", 280, 280, [], done),
 		]},
-		{"id": "restore_cooling", "title": "Restore cooling", "instructions": "1. Collect the filter. Press B at the controller.\n2. Press B at the valve, then return and install the filter.\n3. Hold B to verify the fan. Completion disables the bound heat vent.", "steps": [
+		{"id": "restore_cooling", "title": "Restore cooling", "instructions": "1. Collect the filter. Press B at the controller.\n2. Press B at the valve, then return and press B to lock the filter in: press B when the marker crosses the notch.\n3. Press B to start the fan, then hold A to turn the pressure up and B to turn it down until the bar is full.", "steps": [
 			step(1.2, "secondary", 280, 280, valve, Prompt.make("diagnose", "press", "diagnose the controller")),
 			step(1.2, "primary", 280, 280, valve, Prompt.make("repair", "press", "open the local valve")),
-			step(1.2, "primary", 280, 280, [prop("filter", 340, "work")], Prompt.make("repair", "press", "install filter at the controller")),
-			step(1.5, "primary", 280, 280, valve, Prompt.make("repair", "hold", "start and verify the fan")),
+			step(1.2, "primary", 280, 280, [prop("filter", 340, "work")], Prompt.make("repair", "press", "lock the filter in")),
+			step(1.5, "primary", 280, 280, valve, Prompt.make("repair", "press", "start the fan")),
 			step(1.2, "idle", 280, 280, valve, done),
 		]},
-		{"id": "contain_leak", "title": "Contain a leak", "instructions": "1. Collect the seal. Press B to close the supply valve.\n2. Press B again to install the seal, then go to the drain.\n3. Hold B to drain. Partial drainage persists; the floor remains solid.", "steps": [
+		{"id": "contain_leak", "title": "Contain a leak", "instructions": "1. Collect the seal. Press B to close the supply valve.\n2. Press B again and lock the seal in: press B when the marker crosses the notch. Then go to the drain.\n3. Press B at the drain, then hold A to turn the pressure up and B to turn it down until the bar is full.", "steps": [
 			step(1.2, "primary", 280, 280, valve, Prompt.make("repair", "press", "close leak supply")),
-			step(1.2, "primary", 280, 280, [prop("seal", 340, "work")], Prompt.make("repair", "press", "install the seal")),
-			step(3.0, "primary", 280, 280, valve, Prompt.make("repair", "hold", "operate the drain")),
+			step(1.2, "primary", 280, 280, [prop("seal", 340, "work")], Prompt.make("repair", "press", "lock the seal in")),
+			step(1.5, "primary", 280, 280, valve, Prompt.make("repair", "press", "open the drain")),
 			step(1.2, "idle", 280, 280, valve, done),
 		]},
 		{"id": "restore_power", "title": "Restore a power branch", "instructions": "1. Collect the fuse. Press B to isolate the branch.\n2. Press B to install the fuse, then B again to balance the load.\n3. B sends a block left and A sends it right. Keep both sides even and the power comes back.", "steps": [

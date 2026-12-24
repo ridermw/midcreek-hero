@@ -1,6 +1,7 @@
 """Author expansion geometry and ordinary input routes together."""
 
 from tools.levels.layout import Layout
+from tools.levels.mini_game_plans import LOCK, PRESSURE
 
 # What BalanceLoad.blocks deals for each power job, which is the same every time.
 BALANCE_BLOCKS = {
@@ -34,6 +35,26 @@ class WorkLayout(Layout):
             {"tap": action} if seconds is None
             else {"hold": [action], "seconds": seconds}
         )
+        self.route.append({"wait": 0.1})
+
+    def lock(self, job):
+        """Open the lock-it-down panel and tap B on each notch."""
+        self.play(LOCK[job])
+
+    def pressure(self, job):
+        """Open the hold-the-pressure panel and nudge the needle into the green."""
+        self.play(PRESSURE[job])
+
+    def play(self, plan):
+        self.route.append({"wait": 0.1})
+        self.route.append({"tap": "interact"})
+        for step in plan:
+            if step[0] == "tap":
+                self.route.append({"tap": "interact"})
+            elif step[0] == "wait":
+                self.route.append({"wait": step[1] / 60})
+            else:
+                self.route.append({"hold": ["jump"], "seconds": step[1] / 60})
         self.route.append({"wait": 0.1})
 
     def balance(self, task):
@@ -111,15 +132,15 @@ def cooling_gallery():
     layout.go(24)
     layout.action()
     layout.go(18)
-    layout.action()
-    layout.action(seconds=1.7)
+    layout.lock("06/cooling")
+    layout.pressure("06/cooling")
     layout.go(34)
     layout.action()
     layout.go(38)
     layout.action()
-    layout.action()
+    layout.lock("06/leak")
     layout.go(42)
-    layout.action(seconds=3.2)
+    layout.pressure("06/leak")
     layout.climb(44, lower, False)
     layout.go(50)
     layout.action()
@@ -297,9 +318,9 @@ def loading_yard():
     layout.action()
     layout.go(22)
     layout.action()
-    layout.action()
+    layout.lock("09/trench")
     layout.go(18)
-    layout.action(seconds=3.2)
+    layout.pressure("09/trench")
     layout.climb(12, low, False)
     for column in [6, 20, 42]:
         layout.go(column)
@@ -368,8 +389,8 @@ def fire_response_hall():
     layout.go(56)
     layout.action()
     layout.go(48)
-    layout.action()
-    layout.action(seconds=1.7)
+    layout.lock("10/extract")
+    layout.pressure("10/extract")
     layout.climb(58, low, False)
     layout.exit(64)
     return layout, {"name": "Fire Response Hall", "background": "fire-response-hall",
@@ -406,14 +427,14 @@ def pump_station():
          "effect_cells": [[56, low]]},
     ]
     layout.climb(10, upper, True)
-    for source, valve, drain in [(14, 18, 22), (34, 38, 42)]:
+    for source, valve, drain, leak in [(14, 18, 22, "west"), (34, 38, 42, "east")]:
         layout.go(source, across_ladder=True)
         layout.action()
         layout.go(valve)
         layout.action()
-        layout.action()
+        layout.lock("11/" + leak)
         layout.go(drain)
-        layout.action(seconds=3.2)
+        layout.pressure("11/" + leak)
     layout.go(50)
     layout.action()
     layout.go(52)
@@ -421,8 +442,8 @@ def pump_station():
     layout.go(56, across_ladder=True)
     layout.action()
     layout.go(52, across_ladder=True)
-    layout.action()
-    layout.action(seconds=1.7)
+    layout.lock("11/pumps")
+    layout.pressure("11/pumps")
     layout.climb(54, low, False)
     layout.put(4, low, "E")
     layout.go(4)
@@ -463,8 +484,8 @@ def rooftop_air_handlers():
     layout.go(14)
     layout.action()
     layout.go(18)
-    layout.action()
-    layout.action(seconds=1.7)
+    layout.lock("12/air")
+    layout.pressure("12/air")
     layout.climb(10, low, False)
     layout.tray(24, 26)
     layout.route_column = 28
@@ -580,9 +601,9 @@ def facility_approach():
     layout.climb(12, service, True)
     layout.go(16)
     layout.action()
-    layout.action()
+    layout.lock("14/road")
     layout.go(24)
-    layout.action(seconds=3.2)
+    layout.pressure("14/road")
     layout.climb(30, low, False)
     layout.tray(34, 37)
     layout.route_column = 39
@@ -668,9 +689,9 @@ def expansion_site():
     layout.action()
     layout.go(24)
     layout.action()
-    layout.action()
+    layout.lock("15/seal")
     layout.go(28)
-    layout.action(seconds=3.2)
+    layout.pressure("15/seal")
     layout.go(34)
     layout.action()
     layout.go(32)
@@ -678,8 +699,8 @@ def expansion_site():
     layout.go(22)
     layout.action()
     layout.go(32)
-    layout.action()
-    layout.action(seconds=1.7)
+    layout.lock("15/cool")
+    layout.pressure("15/cool")
     layout.climb(40, low, False)
     layout.go(42)
     layout.action()

@@ -73,6 +73,17 @@ static func draw_icon(c: CanvasItem, icon: String, o: Vector2, s: float, color: 
 		"down":
 			for dy: float in [-0.7, 0.0]:
 				c.draw_polyline(PackedVector2Array([o + Vector2(-s * 0.7, s * dy), o + Vector2(0, s * (dy + 0.6)), o + Vector2(s * 0.7, s * dy)]), color, w * 1.3, true)
+		"up":
+			for dy: float in [0.7, 0.0]:
+				c.draw_polyline(PackedVector2Array([o + Vector2(-s * 0.7, s * dy), o + Vector2(0, s * (dy - 0.6)), o + Vector2(s * 0.7, s * dy)]), color, w * 1.3, true)
+		"swap":
+			for d: float in [-1.0, 1.0]:
+				var y := -s * 0.4 * d
+				c.draw_line(o + Vector2(-s * 0.8, y), o + Vector2(s * 0.8, y), color, w * 1.3, true)
+				c.draw_polyline(PackedVector2Array([o + Vector2(s * 0.3 * d, y - s * 0.3), o + Vector2(s * 0.8 * d, y), o + Vector2(s * 0.3 * d, y + s * 0.3)]), color, w * 1.3, true)
+		"stop":
+			c.draw_rect(Rect2(o + Vector2(-s * 0.7, -s * 0.7), Vector2(s * 1.4, s * 1.4)), color, false, w * 1.3)
+			c.draw_rect(Rect2(o + Vector2(-s * 0.25, -s * 0.25), Vector2(s * 0.5, s * 0.5)), color)
 		"left", "right":
 			var d := -1.0 if icon == "left" else 1.0
 			c.draw_line(o + Vector2(-s * 0.8 * d, 0), o + Vector2(s * 0.8 * d, 0), color, w * 1.3, true)
