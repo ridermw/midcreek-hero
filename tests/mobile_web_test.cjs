@@ -235,3 +235,20 @@ test("any touch on the playing screen asks the game to skip a wipe", () => {
   const script = fs.readFileSync(file, "utf8");
   assert.match(script, /addEventListener\("pointerdown",\s*event => \{\s*if \(event\.pointerType === "touch" && inPlay\(\)\) send\(\{type: "skip"\}\);\s*\}, true\)/);
 });
+
+test("the alert stays in the free band between the top buttons and the action pad", () => {
+  const css = fs.readFileSync(stylesheet, "utf8");
+  const rule = css.match(/#mobile-error\s*{([^}]*)}/)[1];
+  assert.match(rule, /left:\s*50%/, "The left half belongs to the stick.");
+  assert.match(rule, /top:\s*calc\(var\(--edge\) \+ 44px \+ var\(--gap\)\)/, "Below Pause and the status strip.");
+  assert.doesNotMatch(rule, /\bbottom:/, "Not pinned over the action pad.");
+  assert.match(rule, /--pad-height:\s*calc\(2 \* clamp\(44px, 12vmin, 56px\) \+ var\(--gap\)\)/);
+  assert.match(rule, /max-height:[^;]*var\(--pad-height\)/, "Tall text scrolls instead of reaching the action pad.");
+  assert.match(rule, /align-items:\s*flex-start/, "Overflow starts at the scroll origin.");
+  assert.match(rule, /touch-action:\s*pan-y/, "The alert can be swiped vertically.");
+  assert.match(css, /--key:\s*clamp\(44px, 12vmin, 56px\)/, "The pad height used above matches the real keys.");
+  const script = fs.readFileSync(file, "utf8");
+  assert.match(script, /noticeText\.setAttribute\("role", "alert"\)/);
+  assert.match(script, /element\("button", "Dismiss", notice\)/);
+  assert.match(script, /closest\("button:not\(\[data-action\]\), #mobile-tasks, #mobile-error"\)/, "Single-finger scrolling stays available inside the alert.");
+});

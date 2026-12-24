@@ -17,7 +17,7 @@ body { color: white; background-color: black; overflow: hidden; touch-action: no
 #status-progress { bottom: 10%; width: 50%; margin: 0 auto; }
 #status-notice { background-color: #5b3943; border-radius: .5rem; border: 1px solid #9b3943; color: #e0e0e0; font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif; line-height: 1.3; margin: 0 2rem; overflow: hidden; padding: 1rem; text-align: center; z-index: 1; }
 </style>
-<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="mobile-__BUILD__.css">
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
@@ -28,11 +28,15 @@ $GODOT_HEAD_INCLUDE
 <progress id="status-progress"></progress>
 <div id="status-notice"></div>
 </div>
-<script src="mobile.js"></script>
+<script src="mobile-__BUILD__.js"></script>
 <script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+// The publish step puts the commit in place of __BUILD__. Script, stylesheet and game file then use build-specific names.
+const pack = GODOT_CONFIG.executable + "-__BUILD__.pck";
+GODOT_CONFIG.fileSizes[pack] = GODOT_CONFIG.fileSizes[GODOT_CONFIG.executable + ".pck"];
+GODOT_CONFIG.mainPack = pack;
 if (window.MidcreekTouch?.enabled) {
   GODOT_CONFIG.focusCanvas = false;
 }

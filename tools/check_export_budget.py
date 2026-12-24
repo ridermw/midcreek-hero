@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import stat
 from pathlib import Path, PurePosixPath
 
@@ -13,7 +14,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--budget", type=Path, default=ROOT / "tests/export_budget.json")
+    parser.add_argument("--build-id", help="12-character commit prefix for build-specific web assets")
     args = parser.parse_args()
+    if args.build_id is not None and not re.fullmatch(r"[0-9a-f]{12}", args.build_id):
+        parser.error("--build-id must be a 12-character lowercase commit prefix")
     try:
         budget = json.loads(args.budget.read_text())
     except (OSError, ValueError) as error:
@@ -27,6 +31,12 @@ def main():
         for name in required
     ):
         parser.error("required_files must contain relative file paths inside the export")
+    if args.build_id is not None:
+        required.extend([
+            f"mobile-{args.build_id}.js",
+            f"mobile-{args.build_id}.css",
+            f"index-{args.build_id}.pck",
+        ])
     if not args.directory.is_dir() or args.directory.is_symlink():
         parser.error(f"Export directory does not exist or is a symlink: {args.directory}")
     files = {}

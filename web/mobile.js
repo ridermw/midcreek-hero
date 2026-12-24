@@ -223,7 +223,7 @@
     if (!inPlay() || !zoomNotice.hidden || !event.cancelable) return;
     // One finger must still click Pause, Move and Full screen, and scroll the task list.
     const single = event.type === "touchstart" && event.touches.length === 1;
-    if (single && event.target.closest("button:not([data-action]), #mobile-tasks")) return;
+    if (single && event.target.closest("button:not([data-action]), #mobile-tasks, #mobile-error")) return;
     event.preventDefault();
   }
   function setViewport(limits = "") {

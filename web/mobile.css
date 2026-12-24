@@ -90,5 +90,11 @@ body.mobile #canvas { position: fixed; inset: 0; max-width: 100vw; max-height: 1
 }
 #mobile-zoomed { position: fixed; inset: 0; z-index: 30; background: #0d1720; color: #f1f7fa; touch-action: pinch-zoom; }
 #mobile-zoomed p { position: absolute; box-sizing: border-box; display: grid; place-items: center; margin: 0; padding: 2%; font: 600 20px/1.4 system-ui, sans-serif; text-align: center; }
-#mobile-error { position: absolute; bottom: 0; left: 8px; right: 8px; display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 12px; background: #5b3943; color: white; z-index: 20; }
+/* The alert sits in the free band on the right, below the top buttons and above the action pad, so every control stays usable. */
+#mobile-error {
+  --pad-height: calc(2 * clamp(44px, 12vmin, 56px) + var(--gap));
+  position: absolute; z-index: 20; top: calc(var(--edge) + 44px + var(--gap)); left: 50%; right: var(--edge); box-sizing: border-box;
+  max-height: calc(100% - 2 * var(--edge) - 44px - var(--pad-height) - 2 * var(--gap)); overflow-y: auto; touch-action: pan-y;
+  display: flex; align-items: flex-start; gap: 12px; padding: 4px 4px 4px 12px; border-radius: 8px; background: #5b3943; color: white;
+}
 #mobile-error p { flex: 1; margin: 0; }
