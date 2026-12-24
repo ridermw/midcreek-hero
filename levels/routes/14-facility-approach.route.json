@@ -26,6 +26,8 @@
   {"wait": 0.35},
   {"hold": ["move_down"], "until_y": 607, "max_seconds": 8},
   {"wait": 0.35},
+  {"hold": ["move_right"], "until_x": 1058, "max_seconds": 8},
+  {"hold": ["move_right", "slide"], "seconds": 0.1},
   {"hold": ["move_right"], "until_x": 1246, "max_seconds": 8},
   {"hold": ["move_right"], "until_x": 1296, "max_seconds": 12},
   {"wait": 0.35},
