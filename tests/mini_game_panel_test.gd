@@ -92,9 +92,20 @@ func check_placement(view: Vector2, phone: bool, machine: Rect2, label: String) 
 	var border: float = MiniGamePanel.BORDER_EXTENT * placed["scale"]
 	for other: Rect2 in avoid:
 		check(not rect.grow(border).intersects(other), "The panel for " + label + " stays off the timer and buttons.")
-	check(not rect.intersects(machine), "The panel for " + label + " does not cover its rack.")
+	check(not rect.grow(MiniGamePanel.INK_EXTENT * placed["scale"]).intersects(machine),
+		"The panel border for " + label + " does not cover its rack.")
 	check(Rect2(Vector2.ZERO, view).encloses(rect), "The panel for " + label + " stays inside the view.")
 	check(placed["pointer"] != "none", "The pointer for " + label + " lands on the rack.")
+	var tip := rect.position
+	match placed["pointer"]:
+		"down", "up":
+			tip.x += clampf((machine.get_center().x - rect.position.x) / placed["scale"], 10.0, 128.0) * placed["scale"]
+			tip.y += (MiniGamePanel.PLATE.y + MiniGamePanel.POINTER if placed["pointer"] == "down" else -MiniGamePanel.POINTER) * placed["scale"]
+		"left", "right":
+			tip.y += clampf((machine.get_center().y - rect.position.y) / placed["scale"], 10.0, MiniGamePanel.PLATE.y - 10.0) * placed["scale"]
+			tip.x += (MiniGamePanel.PLATE.x + MiniGamePanel.POINTER if placed["pointer"] == "right" else -MiniGamePanel.POINTER) * placed["scale"]
+	check(Rect2(machine.position - Vector2.ONE, machine.size + Vector2(2, 2)).has_point(tip),
+		"The pointer tip for " + label + " reaches the rack.")
 	var gap := maxf(maxf(machine.position.x - rect.end.x, rect.position.x - machine.end.x),
 		maxf(machine.position.y - rect.end.y, rect.position.y - machine.end.y))
 	check(gap <= MiniGamePanel.POINTER * placed["scale"] + 1.0, "The panel for " + label + " sits right against its rack.")
@@ -222,6 +233,8 @@ func run() -> void:
 	check_placement(Vector2(1480, 684), true, Rect2(358, 88, 40, 107), "a raised rack on a phone")
 	check_placement(Vector2(1480, 684), true, Rect2(358, 250, 40, 105), "a floor rack on a phone")
 	check_placement(Vector2(1280, 720), false, Rect2(600, 150, 80, 192), "a raised rack on a desktop")
+	check_placement(Vector2(1280, 720), false, Rect2(710, 150, 80, 192), "a rack near the plate edge")
+	check_placement(Vector2(1280, 720), false, Rect2(1188, 400, 80, 192), "a rack near the screen edge")
 
 	var panel_source := FileAccess.get_file_as_string("res://game/mini_game_panel.gd")
 	check(panel_source.contains("draw_rect(Rect2(-2.5, -1.5, PLATE.x + 5.0, PLATE.y + 3.0), INK, false, BORDER_EXTENT)")

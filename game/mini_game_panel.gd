@@ -7,6 +7,7 @@ const POINTER := 7.0
 const SCALE := 3.0
 const EDGE := 8.0
 const BORDER_EXTENT := 2.5
+const INK_EXTENT := BORDER_EXTENT * 1.5
 const TOP_SAFE := 84.0
 const BOTTOM_SAFE_FRACTION := 0.62
 const MIN_SCALE := 2.0
@@ -160,7 +161,7 @@ func _cost(rect: Rect2, scale_factor: float, view: Vector2, goal: Rect2) -> floa
 	for other: Rect2 in _avoid:
 		if rect.grow(border + EDGE).intersects(other):
 			return INF
-	if target.has_area() and rect.grow(1.0).intersects(target):
+	if target.has_area() and rect.grow(INK_EXTENT * scale_factor).intersects(target):
 		return INF
 	var cost := _distance(rect, goal) + (minf(SCALE, (view.x - 2.0 * EDGE) / PLATE.x) - scale_factor) * SMALL_COST
 	if _pointer_for(rect, scale_factor, goal) == "none":
@@ -186,15 +187,14 @@ func _pointer_y(rect: Rect2, scale_factor: float, goal: Rect2) -> float:
 
 
 func _pointer_for(rect: Rect2, scale_factor: float, goal: Rect2) -> String:
-	var slack := POINTER * scale_factor
 	var tip_x := rect.position.x + _pointer_x(rect, scale_factor, goal) * scale_factor
-	if tip_x >= goal.position.x - slack and tip_x <= goal.end.x + slack:
+	if tip_x >= goal.position.x - 1.0 and tip_x <= goal.end.x + 1.0:
 		if rect.end.y <= goal.position.y + 0.5:
 			return "down"
 		if rect.position.y >= goal.end.y - 0.5:
 			return "up"
 	var tip_y := rect.position.y + _pointer_y(rect, scale_factor, goal) * scale_factor
-	if tip_y >= goal.position.y - slack and tip_y <= goal.end.y + slack:
+	if tip_y >= goal.position.y - 1.0 and tip_y <= goal.end.y + 1.0:
 		if rect.end.x <= goal.position.x + 0.5:
 			return "right"
 		if rect.position.x >= goal.end.x - 0.5:
