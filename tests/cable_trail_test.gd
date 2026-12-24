@@ -109,6 +109,7 @@ func ledge_and_ladder() -> void:
 	trail.begin(start, start)
 	var x := start.x
 	var feet := start
+	var searches_before := Cable.searches
 	while x < 14 * 32:
 		x += 4.0
 		# Walks along the ledge, steps off it and keeps going on the floor below.
@@ -118,6 +119,8 @@ func ledge_and_ladder() -> void:
 	for i in range(120):
 		trail.follow(feet, 1.0, DT)
 	check(trail.is_resting(), "Cable settles and stops moving.")
+	print("Trail path searches while following over a ledge: %d" % (Cable.searches - searches_before))
+	check(Cable.searches == searches_before, "Following the hero does not search for cable paths.")
 	var cells := trail.all_cells()
 	check(cells.size() > 100 and not cells.any(func(block: Vector2i) -> bool: return Cable.blocked(solids, block)), "Cable over a ledge stays out of solid tiles.")
 	var on_ledge := cells.filter(func(block: Vector2i) -> bool: return block.x * 2 < 9 * 32 and block.y * 2 > 6 * 32 - 20)

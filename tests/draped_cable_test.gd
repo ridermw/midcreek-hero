@@ -41,6 +41,10 @@ func run() -> void:
 	var middle := slack[slack.size() / 2]
 	check(middle.y * 2 > flat_a.y + 40, "A cable over open ground sags well below the straight line.")
 	var resting := Cable.drape(flat_a, flat_b, floor_row, 1.0)
+	Cable.blend_comparisons = 0
+	var interpolated := Cable.blend_route(slack, resting, {}, 0.5)
+	check(not interpolated.is_empty(), "Long cable interpolation produces a route.")
+	check(Cable.blend_comparisons <= 24 * (slack.size() + resting.size()), "Long cable interpolation uses indexed route matching instead of quadratic scans (%d operations)." % Cable.blend_comparisons)
 	var lowest := 0
 	for block: Vector2i in resting:
 		lowest = maxi(lowest, block.y)
@@ -48,6 +52,51 @@ func run() -> void:
 	check(lowest * 2 + 4 == 10 * 32, "Slack lies on top of the floor.")
 	check(Cable.drape(flat_a, flat_b, floor_row, 0.0)[100].y * 2 == roundi(flat_a.y), "A taut cable is straight before it drops.")
 	check(Cable.sag_factor(0.0) == 0.0 and Cable.sag_factor(Cable.SETTLE_SECONDS) == 1.0, "The cable starts taut and ends settled.")
+	var node := Cable.new()
+	var taut := Cable.drape(a, b, ledge, 0.0)
+	var before_searches := Cable.searches
+	node.connect_points(a, b, ledge, false)
+	check(node.cells == taut, "The cable starts on a collision-free taut route.")
+	var frames := 0
+	var moved_while_settling := false
+	var previous_cells := node.cells
+	var largest_jump := 0
+	while not node.is_settled():
+		node._process(1.0 / 60.0)
+		frames += 1
+		moved_while_settling = moved_while_settling or node.cells != taut
+		check(not node.cells.any(func(block: Vector2i) -> bool: return Cable.blocked(ledge, block)), "The swinging cable stays out of solid tiles.")
+		var disconnected := false
+		for i: int in range(1, node.cells.size()):
+			if absi(node.cells[i].x - node.cells[i - 1].x) + absi(node.cells[i].y - node.cells[i - 1].y) != 1:
+				disconnected = true
+		check(not disconnected, "The swinging cable stays connected.")
+		for i: int in range(mini(previous_cells.size(), node.cells.size())):
+			var jump := absi(node.cells[i].x - previous_cells[i].x) + absi(node.cells[i].y - previous_cells[i].y)
+			if jump > largest_jump:
+				largest_jump = jump
+		previous_cells = node.cells
+	check(frames > 60, "The settle runs over many frames.")
+	check(moved_while_settling, "The cable moves while settling.")
+	check(largest_jump <= 16, "Each cell settles without a large frame-to-frame jump.")
+	check(Cable.searches - before_searches <= 2, "A connection searches for its path at most twice, not once per frame.")
+	check(node.cells == drop, "The cable settles in the same place as a direct search.")
+	node.free()
+	var settled_node := Cable.new()
+	before_searches = Cable.searches
+	settled_node.connect_points(a, b, ledge, true)
+	check(Cable.searches - before_searches == 1, "An already-settled cable searches only for its resting path.")
+	check(settled_node.cells == drop, "An already-settled cable uses its resting route.")
+	settled_node.free()
+	var bridge_solids := {Vector2i(1, 1): "floor"}
+	var bridge := Cable.bridge_cells(Vector2i(14, 13), Vector2i(15, 34), bridge_solids, false)
+	var bridge_disconnected := bridge.is_empty()
+	var previous := Vector2i(14, 13)
+	for block: Vector2i in bridge:
+		if absi(block.x - previous.x) + absi(block.y - previous.y) != 1:
+			bridge_disconnected = true
+		previous = block
+	check(not bridge_disconnected and previous == Vector2i(15, 34), "The vertical-first bridge reaches its endpoint in adjacent cells.")
 	var parser := LevelParser.new()
 	var jobs := 0
 	for path: String in DirAccess.get_files_at("res://levels"):
