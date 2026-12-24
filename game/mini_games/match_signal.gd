@@ -78,6 +78,7 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 	if held >= hold_seconds():
 		held = 0.0
 		hit_left = HIT_SECONDS
+		wasted = 0
 		found += 1
 		if found >= ROUNDS:
 			done = true
@@ -89,10 +90,9 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 	return events
 
 
-# Turning a setting that was already right is a mistake; three in a row make the hold shorter.
+# Turning a setting that was already right is a mistake; three before a hold completes make the hold shorter.
 func _change(was_right: bool) -> void:
 	if not was_right:
-		wasted = 0
 		return
 	wasted += 1
 	if wasted >= EASE_AFTER:

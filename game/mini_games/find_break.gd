@@ -11,6 +11,8 @@ const WINDOW := 0.05
 const EASED_WINDOW := 0.075
 const MARK_SECONDS := 0.55
 const BAD_SECONDS := 0.35
+# How many seconds of pulse travel before the mark window the near cue sounds.
+const NEAR_SECONDS := 0.4
 const EASE_AFTER := 3
 const SPIKE := 0.012
 const INK := Color(0.04, 0.06, 0.09)
@@ -29,6 +31,7 @@ var break_at := 0.7
 var joints: Array[float] = []
 var pulse := 0.0
 var seen := 0.0
+var near_sounded := false
 var mark_left := 0.0
 var bad_left := 0.0
 var mistakes := 0
@@ -54,6 +57,7 @@ func _deal() -> void:
 	joints = [_rng.randf_range(0.14, 0.22), _rng.randf_range(0.3, 0.42)]
 	pulse = 0.0
 	seen = 0.0
+	near_sounded = false
 	mark_left = 0.0
 
 
@@ -66,7 +70,7 @@ func window() -> float:
 
 
 # input: a_pressed sends a new pulse, b_pressed marks the break. A hold or no press does nothing.
-# Returns what happened, for sounds: move, bad, repair, fixed.
+# Returns what happened, for sounds: move, near (the pulse is about to reach the break), bad, repair, fixed.
 func step(delta: float, input: Dictionary) -> Array[String]:
 	var events: Array[String] = []
 	bad_left = maxf(0.0, bad_left - delta)
@@ -90,6 +94,11 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 		events.append("move")
 	if pulse > 1.05:
 		pulse = 0.0
+	if input.get("a_pressed", false) or pulse == 0.0:
+		near_sounded = false
+	if not near_sounded and pulse >= break_at - window() - NEAR_SECONDS * speed() and pulse <= break_at + window():
+		near_sounded = true
+		events.append("near")
 	seen = maxf(seen, minf(1.0, pulse))
 	if input.get("b_pressed", false):
 		pressed_any = true
@@ -127,7 +136,7 @@ func buttons() -> Dictionary:
 func summary() -> String:
 	if done:
 		return "Break found"
-	return "Test %d of %d. The pulse is %d percent along the line" % [found + 1, ROUNDS, roundi(minf(pulse, 1.0) * 10.0) * 10]
+	return "Test %d of %d" % [found + 1, ROUNDS]
 
 
 # The height of the line at a point along it, in plate pixels: a slow slope, a spike and a step at each joint, then a spike and the floor at the break.
@@ -176,5 +185,8 @@ func draw(c: CanvasItem, _time: float, _reduced: bool) -> void:
 		var x := LEFT + break_at * WIDTH
 		c.draw_rect(Rect2(x - 0.7, 4, 1.6, 33), BAD)
 		c.draw_circle(Vector2(x, 7), 3.4, BAD)
+	if bad_left > 0.0:
+		c.draw_line(Vector2(61, 9), Vector2(73, 21), BAD, 2.4)
+		c.draw_line(Vector2(73, 9), Vector2(61, 21), BAD, 2.4)
 	for k: int in range(ROUNDS):
 		c.draw_rect(Rect2(60 + k * 8, 41, 6, 2.5), GOOD if k < found or done else DIM)

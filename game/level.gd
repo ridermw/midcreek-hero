@@ -977,6 +977,8 @@ func _step_mini_game(delta: float) -> void:
 				sound.emit("hit")
 			"move", "tick":
 				sound.emit("menu_move")
+			"near":
+				sound.emit("diagnose")
 			"enter", "exit":
 				sound.emit("menu_select")
 			"repair":

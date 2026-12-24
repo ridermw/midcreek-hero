@@ -83,6 +83,18 @@ func find_break() -> void:
 	check(game.edge() == "" and not game.done, "The frame settles and the job goes on.")
 
 	game = make(FindBreak)
+	var cues := 0
+	var cue_gap := -1.0
+	var early := game.summary()
+	while game.pulse < game.break_at + game.window() + 0.01:
+		var step_events: Array[String] = game.step(DT, {})
+		if "near" in step_events:
+			cues += 1
+			cue_gap = (game.break_at - game.window() - game.pulse) / game.speed()
+		check(game.summary() == early, "The spoken summary does not change as the pulse moves.")
+	check(cues == 1 and cue_gap > 0.2, "A cue sounds once, at least 0.2 s before the pulse reaches the mark window (%.2f s)." % cue_gap)
+
+	game = make(FindBreak)
 	var slow: float = game.speed()
 	for i: int in range(FindBreak.EASE_AFTER):
 		game.step(DT, {"b_pressed": true})
@@ -180,12 +192,13 @@ func match_signal() -> void:
 	check(not game.matched() and game.held == 0.0 and game.found == 0, "Turning away from the faint wave starts the hold over.")
 
 	game = make(MatchSignal)
-	game.spacing = game.target_spacing
 	game.height = game.target_height
-	for i: int in range(MatchSignal.EASE_AFTER):
+	game.spacing = (game.target_spacing + 1) % MatchSignal.SPACINGS
+	var presses := 0
+	while not game.eased and presses < 30:
 		tap(game, "a_pressed")
-		game.height = game.target_height
-	check(game.eased and game.hold_seconds() < MatchSignal.HOLD_SECONDS, "Three wrong turns in a row shorten the hold.")
+		presses += 1
+	check(game.eased and not game.done and game.hold_seconds() < MatchSignal.HOLD_SECONDS, "Overshooting the faint wave three times with button presses alone shortens the hold (%d presses)." % presses)
 
 	for button: String in ["a_down", "b_down"]:
 		var held: MatchSignal = make(MatchSignal)

@@ -206,10 +206,12 @@ def fiber_exchange():
     tasks = [
         {"id": "upper", "type": "run_cable", "required": True,
          "label": "Connect the upper fiber tray",
+         "games": ["clean_tip", "", "match_signal"],
          "sites": [[12, low], [18, top], [42, top]],
          "resources": [{"kind": "spool", "cell": [8, low]}]},
         {"id": "return", "type": "run_cable", "required": True,
          "label": "Connect the lower return route",
+         "games": ["find_break", "", "clean_tip"],
          "sites": [[46, low], [30, low], [14, low]],
          "resources": [{"kind": "spool", "cell": [48, low]}]},
         {"id": "exchange", "type": "assemble_rack", "required": True,
@@ -218,20 +220,39 @@ def fiber_exchange():
                        {"kind": "psu", "cell": [36, low]},
                        {"kind": "dimm", "cell": [20, low]}]},
     ]
+    def play(solve):
+        # "i" taps B and "j" taps A on the open panel; a number waits that many seconds.
+        # The panel opens on the press, ahead of the short wait that action() adds.
+        settle = layout.route.pop()
+        for token in solve.split():
+            if token in ("i", "j"):
+                layout.route.append({"tap": "interact" if token == "i" else "jump"})
+            else:
+                layout.route.append({"wait": float(token)})
+        layout.route.append(settle)
+
     layout.go(8)
     layout.action()
     layout.go(12)
     layout.action()
+    play("j .3167 i .3167 i .3167 i .9167")
     layout.climb(14, top, True)
-    for column in [18, 42]:
-        layout.go(column)
-        layout.action()
+    layout.go(18)
+    layout.action()
+    layout.go(42)
+    layout.action()
+    play("i .2 i .2 i .2 i .2 j .2 j .6833 i .2 j .6833")
     layout.climb(44, low, False)
     layout.go(48)
     layout.action()
-    for column in [46, 30, 14]:
-        layout.go(column)
-        layout.action()
+    layout.go(46)
+    layout.action()
+    play("1.8833 i 1.6667 i .5667")
+    layout.go(30)
+    layout.action()
+    layout.go(14)
+    layout.action()
+    play("j .3167 i .3167 i .3167 i .9167")
     for column in [50, 36, 20]:
         layout.go(column)
         layout.action()
