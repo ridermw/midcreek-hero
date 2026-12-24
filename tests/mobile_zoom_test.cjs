@@ -313,6 +313,10 @@ function tapper(page, node) {
       node.fire("pointerdown", {pointerId: id, pointerType: "touch", clientX: 10, clientY: 10});
       node.fire("pointerup", {pointerId: id, pointerType: "touch", clientX: 10, clientY: 10});
     },
+    press({pointerId, pointerType}) {
+      node.fire("pointerdown", {pointerId, pointerType, clientX: 10, clientY: 10});
+      node.fire("pointerup", {pointerId, pointerType, clientX: 10, clientY: 10});
+    },
     click({pointerId, pointerType, detail} = {}) {
       let defaultPrevented = false;
       node.fire("click", {pointerId, pointerType, detail, preventDefault() { defaultPrevented = true; }});
@@ -336,7 +340,8 @@ test("Pause opens from a tap while another finger holds the stick, and its click
   assert.deepEqual(page.commands.slice(-2).map(c => c.type), ["clear", "pause"], "The held direction is released on pause.");
   assert.equal(pause.click({detail: 0}), false, "A keyboard click is not suppressed when a two-finger tap has no follow-up click.");
   assert.equal(pauses(), 2);
-  assert.equal(pause.click({pointerType: "mouse", pointerId: 1}), false, "A mouse click is not suppressed.");
+  pause.press({pointerType: "mouse", pointerId: 1});
+  assert.equal(pause.click({pointerType: "mouse", pointerId: 1, detail: 1}), false, "A mouse press right after a tap still clicks.");
   assert.equal(pauses(), 3);
   pause.tap(3);
   assert.equal(pauses(), 4);
@@ -373,3 +378,26 @@ test("a touch that slides off Pause before lifting does not pause", () => {
   node.fire("pointerup", {pointerId: 2, pointerType: "touch", clientX: 200, clientY: 10});
   assert.equal(page.commands.some(c => c.type === "pause"), false);
 });
+
+// Safari reports the click after a touch as pointer 1, type "mouse". Before 18.2 it had no pointer type.
+for (const [name, click] of [["current Safari", {pointerType: "mouse", pointerId: 1, detail: 1}], ["older Safari", {detail: 1}]]) {
+  test(`one tap on Pause, Tasks or Full screen acts once in ${name}`, () => {
+    const page = boot({fullscreen: true});
+    page.document.documentElement = {requestFullscreen: () => { page.requested = (page.requested ?? 0) + 1; return Promise.resolve(); }};
+    page.show(false);
+    const tasks = tapper(page, page.node("mobile-tasks").children[0]);
+    for (const open of [true, false, true]) {
+      tasks.tap(2);
+      assert.equal(tasks.click(click), true, "The native click must not toggle the list back.");
+      assert.equal(page.node("mobile-tasks").open, open, "Each tap toggles the task list once.");
+    }
+    const full = tapper(page, page.node("mobile-fullscreen"));
+    full.tap(2);
+    full.click(click);
+    assert.equal(page.requested, 1);
+    const pause = tapper(page, page.node("mobile-pause"));
+    pause.tap(2);
+    pause.click(click);
+    assert.equal(page.commands.filter(c => c.type === "pause").length, 1, "One tap pauses once.");
+  });
+}

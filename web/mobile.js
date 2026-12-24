@@ -353,28 +353,29 @@
       if (!held(element)) endContact(id);
     }
   }
+  const TAP_CLICK_MS = 700;
   // Chromium sends no click for a tap made while another finger is down, so a touch tap acts on
-  // pointerup. The compatibility click from that touch is ignored; keyboard, mouse and screen
-  // readers still act on click.
+  // pointerup. The click that follows that touch is ignored. Safari labels it "mouse", or gives it no
+  // type, so match it by timing. A real mouse press comes with its own pointerdown, and keyboard
+  // clicks have detail 0, so both still act.
   function onTap(node, act, nativeClick = false) {
     const downs = new Set();
-    const tappedPointers = new Set();
+    let tappedAt = -Infinity;
     node.addEventListener("pointerdown", event => {
-      if (event.pointerType === "touch") {
-        tappedPointers.clear();
-        downs.add(event.pointerId);
-      }
+      tappedAt = -Infinity;
+      if (event.pointerType === "touch") downs.add(event.pointerId);
     });
     node.addEventListener("pointercancel", event => downs.delete(event.pointerId));
     node.addEventListener("pointerup", event => {
       if (!downs.delete(event.pointerId) || event.pointerType !== "touch") return;
       const box = node.getBoundingClientRect();
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
-      tappedPointers.add(event.pointerId);
+      tappedAt = Date.now();
       act(event);
     });
     node.addEventListener("click", event => {
-      if (event.pointerType === "touch" && tappedPointers.delete(event.pointerId)) {
+      if (event.detail !== 0 && Date.now() - tappedAt < TAP_CLICK_MS) {
+        tappedAt = -Infinity;
         event.preventDefault();
         return;
       }
