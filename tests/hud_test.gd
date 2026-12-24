@@ -3,6 +3,7 @@ extends SceneTree
 const Health = preload("res://game/health.gd")
 const SlaTimer = preload("res://game/sla_timer.gd")
 const TaskSystem = preload("res://game/task_system.gd")
+const CueMarks = preload("res://game/cue_marks.gd")
 const Hud = preload("res://game/hud.gd")
 const SpriteLibrary = preload("res://game/sprite_library.gd")
 
@@ -90,6 +91,22 @@ func run() -> void:
 	hud.refresh_tasks()
 	check(hud.task_list.visible and not (hud.task_list.get_child(0).get_child(1) as Label).visible, "Cue mode keeps task icons while hiding task labels.")
 	check(hud.prompt_label.accessibility_description.contains("Tasks: [x] Repair rack R1"), "Cue mode keeps task instructions in the native screen-reader description.")
+	var marks: Array[Dictionary] = []
+	for row: Node in hud.task_list.get_children():
+		var mark := row.get_child(2) as Control
+		marks.append({"type": mark.type_index, "color": mark.mark_color()})
+	check(marks[0]["type"] != marks[1]["type"] and marks[0]["color"] != marks[1]["color"], "Cue mode tells a repair job from a fetch job by a picture.")
+	check((marks[1]["color"] as Color).a < 1.0 and (marks[0]["color"] as Color).a == 1.0, "Cue mode dims optional jobs.")
+	check(hud.task_list.get_child(0).get_child(2).custom_minimum_size.x > 0, "Every cue-mode task row has a visible picture.")
+	await process_frame
+	check((hud.get_node("Panel") as Control).size.x < 120.0, "The task panel hugs the pictures instead of leaving an empty box.")
+	tasks.add_task("cool", "restore_cooling", true)
+	tasks.add_task("leak", "contain_leak", true)
+	hud.refresh_tasks()
+	var cooling := hud.task_list.get_child(hud.task_list.get_child_count() - 2).get_child(2)
+	var leak := hud.task_list.get_child(hud.task_list.get_child_count() - 1).get_child(2)
+	check(cooling.shape_index() == 1 and cooling.mark_color() == CueMarks.order_color(1), "A work order's picture matches its station cue (the second work order here).")
+	check(leak.shape_index() == 2 and leak.mark_color() == CueMarks.order_color(2), "The next work order's picture matches the third station cue.")
 	tasks.complete("f1")
 	check(hud.prompt_label.accessibility_description.contains("[x] Fix (optional)"), "Task completion refreshes the accessible task description.")
 	hud.show_training()
