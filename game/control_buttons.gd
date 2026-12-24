@@ -42,6 +42,8 @@ func _draw() -> void:
 	var glow := _glow_amount()
 	ControlIcons.draw_button(self, a["icon"], A_CENTER, RADIUS, ControlIcons.GREEN, a["enabled"], a.get("hold", false), a.get("ring", ""), a.get("fill", 0.0), glow, _clock)
 	ControlIcons.draw_button(self, b["icon"], B_CENTER, RADIUS, ControlIcons.ORANGE, b["enabled"], b["hold"], b.get("ring", ""), b.get("fill", 0.0), glow, _clock)
+	if model.get("quiet", false):
+		return
 	_label(font, ControlPrompt.graphic("jump", display).get("label", ""), A_CENTER)
 	_label(font, ControlPrompt.graphic("interact", display).get("label", ""), B_CENTER)
 

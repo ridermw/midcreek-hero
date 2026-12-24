@@ -86,6 +86,7 @@ func check_silent_prompts() -> void:
 	check(model["graphic"].is_empty() and not level.hud.prompt_graphic.visible, "No key label is drawn for it.")
 	check(model["status"] == "" and level.hud.prompt_label.text == "" and not level.hud.hold_label.visible, "No words are drawn for it.")
 	check(model["quiet"], "The phone controls are told to stay silent.")
+	check(level.hud.control_buttons.model.get("quiet", false), "The desktop buttons drop their key labels.")
 	load_level(HOT)
 	await process_frame
 	var rack_a: Node2D = level.entities["racks"].filter(func(rack: Node2D) -> bool: return rack.kind == "fetch")[0]
