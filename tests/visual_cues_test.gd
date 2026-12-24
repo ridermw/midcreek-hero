@@ -145,7 +145,7 @@ func check_later_levels() -> void:
 			check(model["quiet"] and model["status"] == "" and level.hud.prompt_label.text == "" and not level.hud.hold_label.visible and not level.hud.prompt_graphic.visible, "%s: '%s' draws no words." % [slug, spoken])
 		for node: Node in level.entities["switches"] + level.entities["work"] + level.entities["work_resources"]:
 			check(node.visual_cues, "%s: %s draws pictures, not labels." % [slug, node.name])
-		check(not level.hud.task_list.visible, "%s: task-list instructions are hidden in cue mode." % slug)
+		check(level.hud.task_list.get_child_count() > 0 and level.hud.task_list.get_children().all(func(row: Node) -> bool: return not (row.get_child(1) as Label).visible and row.get_child(0).visible), "%s: the task list keeps its done and open icons but draws no words." % slug)
 		check(level.hud.task_lines().size() == level.tasks.entries().size(), "%s: task instructions stay available to screen readers." % slug)
 		for panel in level.entities["switches"]:
 			check(panel.order >= 1 and panel.order <= 3, "%s: a switch counts its place with 1 to 3 pips." % slug)
@@ -168,6 +168,7 @@ func check_later_levels() -> void:
 			cooling.order.unit.filter_installed = false
 			cooling.queue_redraw()
 			check(cooling.shows_missing_filter_cue(), "06-cooling-gallery: the controller shows the missing filter cue.")
+			check(cooling.art.has("work", "filter"), "06-cooling-gallery: the filter picture the controller shows exists.")
 	level.free()
 
 

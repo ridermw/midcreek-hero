@@ -35,9 +35,8 @@ static func order_mark(canvas: CanvasItem, center: Vector2, index: int, color: C
 				center + Vector2(0, -5), center + Vector2(5, 4), center + Vector2(-5, 4),
 			]), color)
 		4:
-			canvas.draw_rect(Rect2(center - Vector2(5, 1), Vector2(10, 2)), color)
-			canvas.draw_rect(Rect2(center - Vector2(1, 5), Vector2(2, 10)), color)
-			canvas.draw_circle(center, 1.0, PLATE)
+			canvas.draw_line(center + Vector2(-4, -4), center + Vector2(4, 4), color, 2.0)
+			canvas.draw_line(center + Vector2(-4, 4), center + Vector2(4, -4), color, 2.0)
 		5:
 			canvas.draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), color)
 

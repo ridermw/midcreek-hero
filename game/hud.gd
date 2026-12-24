@@ -220,10 +220,10 @@ func refresh_tasks() -> void:
 		label.text = "%s%s" % [entry["label"], "" if entry["required"] else " (optional)"]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.visible = not visual_cues
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
 		task_list.add_child(row)
-	task_list.visible = not visual_cues
 
 
 func task_lines() -> Array[String]:
