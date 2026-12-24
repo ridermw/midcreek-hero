@@ -94,13 +94,13 @@ func test_level() -> void:
 	var shape_before: Vector2 = player.collision.shape.size
 	player.input_override = {"direction": 1.0, "jump_pressed": true, "jump_held": true}
 	player._physics_process(DT)
-	check(player.velocity.y < 0.0 and &"takeoff" in effects, "A jump is immediate and puffs dust.")
+	check(player.velocity.y < 0.0 and &"takeoff" in effects, "A jump is immediate and emits its effect signal.")
 	player.input_override = {"direction": 1.0, "jump_held": true}
 	for i: int in range(200):
 		player._physics_process(DT)
 		if &"land" in effects:
 			break
-	check(&"land" in effects and &"start" in effects, "Landing and starting to run puff dust.")
+	check(&"land" in effects and &"start" in effects, "Landing and starting to run emit effect signals.")
 	check(player.sprite.scale.y < 0.5, "A landing squashes the sprite.")
 	check(player.collision.shape.size == shape_before, "Squash never changes the collision shape.")
 	player.reduced_motion = true
@@ -111,11 +111,11 @@ func test_level() -> void:
 	player.input_override = {"direction": -1.0}
 	for i: int in range(30):
 		player._physics_process(DT)
-	check(&"turn" in effects, "Turning puffs dust.")
+	check(&"turn" in effects, "Turning emits its effect signal.")
 	player.input_override = {}
 	for i: int in range(30):
 		player._physics_process(DT)
-	check(&"stop" in effects, "Stopping puffs dust.")
+	check(&"stop" in effects, "Stopping emits its effect signal.")
 
 	level.wipe.skip()
 	level.player.position.y = 100000.0
@@ -147,7 +147,7 @@ func test_level() -> void:
 		player.input_override = {"jump_held": true}
 		rose = rose or player.velocity.y < 0.0
 	check(rose, "A jump pressed right after a respawn works.")
-	check(level.get_node("World").find_children("*", "", true, false).any(func(n: Node) -> bool: return n.get_script() == preload("res://game/dust.gd")), "Dust is drawn in the world.")
+	check(not FileAccess.file_exists("res://game/dust.gd") and not level.get_node("World").find_children("*", "Node2D", true, false).any(func(n: Node) -> bool: return n.get_script() != null and str(n.get_script().resource_path).contains("dust")), "No white dust specks are drawn under the hero.")
 
 	var played: Array[String] = []
 	level.sound.connect(func(name: String) -> void: played.append(name))
