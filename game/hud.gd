@@ -7,6 +7,7 @@ const Feel = preload("res://game/feel.gd")
 const ControlPrompt = preload("res://game/control_prompt.gd")
 const ControlGraphic = preload("res://game/control_graphic.gd")
 const ControlButtons = preload("res://game/control_buttons.gd")
+const TaskMark = preload("res://game/task_mark.gd")
 signal skip_requested
 
 const WARNING_COLOR := Color(1.0, 0.35, 0.3)
@@ -23,6 +24,7 @@ var warning_label := Label.new()
 var health_bar := HBoxContainer.new()
 var reduced_motion := false
 var task_list := VBoxContainer.new()
+var task_column := VBoxContainer.new()
 var prompt_label := Label.new()
 var prompt_graphic := ControlGraphic.new()
 var hold_label := Label.new()
@@ -91,12 +93,11 @@ func _ready() -> void:
 	add_child(pause_sign)
 	if OS.has_feature("web"):
 		reduced_motion = bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
-	var task_column := VBoxContainer.new()
 	task_column.position = Vector2(16, 16)
 	task_column.add_theme_constant_override("separation", 8)
 	task_column.resized.connect(func() -> void:
 		panel.size = Vector2(
-			maxf(220.0, task_column.position.x + task_column.size.x),
+			maxf(0.0 if visual_cues else 220.0, task_column.position.x + task_column.size.x),
 			maxf(50.0, task_column.position.y + task_column.size.y),
 		)
 	)
@@ -223,7 +224,13 @@ func refresh_tasks() -> void:
 		label.visible = not visual_cues
 		row.set_meta("done", entry["done"])
 		row.add_child(label)
+		if visual_cues:
+			var mark := TaskMark.new()
+			mark.show_type(entry["type"], entry["required"])
+			row.add_child(mark)
 		task_list.add_child(row)
+	# Pictures need far less room than words, so the panel shrinks to fit them.
+	task_column.size.x = 0.0 if visual_cues else TASK_COLUMN_WIDTH
 	_refresh_accessibility_description()
 
 
