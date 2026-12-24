@@ -8,6 +8,7 @@ const ControlPrompt = preload("res://game/control_prompt.gd")
 const ControlGraphic = preload("res://game/control_graphic.gd")
 const ControlButtons = preload("res://game/control_buttons.gd")
 const TaskMark = preload("res://game/task_mark.gd")
+const WorkOrder = preload("res://game/tasks/work_order.gd")
 signal skip_requested
 
 const WARNING_COLOR := Color(1.0, 0.35, 0.3)
@@ -214,7 +215,12 @@ func refresh_tasks() -> void:
 	for child: Node in task_list.get_children():
 		task_list.remove_child(child)
 		child.free()
+	var order_index := 0
 	for entry: Dictionary in _tasks.entries():
+		var work_order := -1
+		if entry["type"] in WorkOrder.UNITS:
+			work_order = order_index
+			order_index += 1
 		var row := HBoxContainer.new()
 		row.add_child(_icon("task-done" if entry["done"] else "task-open", 2))
 		var label := Label.new()
@@ -226,7 +232,7 @@ func refresh_tasks() -> void:
 		row.add_child(label)
 		if visual_cues:
 			var mark := TaskMark.new()
-			mark.show_type(entry["type"], entry["required"])
+			mark.show_type(entry["type"], entry["required"], work_order)
 			row.add_child(mark)
 		task_list.add_child(row)
 	# Pictures need far less room than words, so the panel shrinks to fit them.
