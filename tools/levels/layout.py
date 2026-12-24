@@ -97,12 +97,10 @@ class Layout:
         self.run_to(col * TILE - 104)
         self.jump()
 
-    def tray(self, first, last, *, walk_under=True):
+    def tray(self, first, last):
+        # Two tiles above the floor, so a standing hero walks under with room to spare.
         for x in range(first, last + 1):
-            self.put(x, self.stand - (2 if walk_under else 1), "T")
-        if not walk_under:
-            self.run_to(first * TILE - 30)
-            self.route.append({"hold": ["move_right", "slide"], "seconds": 0.1})
+            self.put(x, self.stand - 2, "T")
         self.run_to((last + 1) * TILE + 30)
 
     def rack(self, col, row, letter, mode="repair"):

@@ -5,7 +5,6 @@ const RouteRunner = preload("res://game/route_runner.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
 const ROUTES := "res://levels/routes/"
 const DT := 1.0 / 60.0
-const PLAYABLE_LEVEL_COUNT := 10
 
 var checks: int = 0
 var failures: int = 0
@@ -28,7 +27,7 @@ func run() -> void:
 	var files: Array[String] = []
 	for file_name: String in DirAccess.get_files_at(ROUTES):
 		var only := OS.get_environment("ROUTE_ONLY")
-		if file_name.ends_with(".route.json") and int(file_name.substr(0, 2)) <= PLAYABLE_LEVEL_COUNT and (only.is_empty() or file_name.begins_with(only)):
+		if file_name.ends_with(".route.json") and (only.is_empty() or file_name.begins_with(only)):
 			files.append(file_name)
 	check(not files.is_empty(), "At least one route exists.")
 	for file_name: String in files:

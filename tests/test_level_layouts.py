@@ -34,15 +34,11 @@ class LevelLayoutTest(unittest.TestCase):
         self.assertEqual(level.route[1], {"hold": ["move_right"], "until_hazard": 656, "gap": 62, "max_seconds": 12})
         self.assertEqual(level.route[2], {"hold": ["move_right", "jump"], "seconds": 0.45})
         for path in sorted((layout.ROOT / "levels/routes").glob("*.route.json")):
-            if int(path.name[:2]) > 10:
-                continue
             with self.subTest(route=path.name):
                 self.assertNotIn("slide", path.read_text())
 
     def test_no_low_gap_looks_passable_but_is_not(self):
         for path in sorted((layout.ROOT / "levels").glob("*.level")):
-            if int(path.name[:2]) > 10:
-                continue
             grid = path.read_text().split("\n---\n")[1].rstrip("\n").split("\n")
             for x in range(len(grid[0])):
                 for row, cell in enumerate(grid[:-1]):

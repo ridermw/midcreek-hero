@@ -421,7 +421,7 @@ def rooftop_air_handlers():
     layout.action()
     layout.action(seconds=1.7)
     layout.climb(10, low, False)
-    layout.tray(24, 26, walk_under=False)
+    layout.tray(24, 26)
     layout.route_column = 28
     layout.go(34)
     layout.action()
@@ -542,7 +542,7 @@ def facility_approach():
     layout.go(24)
     layout.action(seconds=3.2)
     layout.climb(30, low, False)
-    layout.tray(34, 37, walk_under=False)
+    layout.tray(34, 37)
     layout.route_column = 39
     for seconds in [2.1, 1.2]:
         layout.go(40)
@@ -562,8 +562,8 @@ def facility_approach():
     return layout, {"name": "Facility Approach", "background": "facility-approach",
                     "music": "level5", "par_seconds": 270, "sla_seconds": 540,
                     "tasks": tasks,
-                    "prompts": [{"x": 34, "action": "slide", "intent": "press",
-                                 "text": "pass through the low clearance", "status": ""}]}
+                    "prompts": [{"x": 34, "action": "move_right", "intent": "hold",
+                                 "text": "walk under the low clearance", "status": ""}]}
 
 
 def expansion_site():

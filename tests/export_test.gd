@@ -1,6 +1,5 @@
 extends SceneTree
 
-const PLAYABLE_LEVEL_COUNT := 10
 const SOURCE_DIRECTORIES: Array[String] = [
 	"res://docs",
 	"res://docs/evidence",
@@ -63,7 +62,7 @@ func _initialize() -> void:
 			continue
 		check(backgrounds.load_set(directory), "Declared environment loads: " + directory + ": " + backgrounds.error_message)
 	for file: String in DirAccess.get_files_at("res://levels"):
-		if not file.ends_with(".level") or int(file.substr(0, 2)) > PLAYABLE_LEVEL_COUNT:
+		if not file.ends_with(".level"):
 			continue
 		var parser = load("res://game/level_parser.gd").new()
 		var definition: Dictionary = parser.parse(FileAccess.get_file_as_string("res://levels/" + file), file)
