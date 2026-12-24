@@ -140,7 +140,7 @@ func _draw() -> void:
 			CueMarks.pips(self, sites[i] + Vector2(-(count * CueMarks.PIP + (count + 1) * CueMarks.GAP) / 2.0, -height - 22), count, tint)
 			CueMarks.order_mark(self, sites[i] + Vector2(18, -height - 16), order_index, tint)
 			if kind == "restore_cooling" and i == 0 and order.unit.valve_open and not order.unit.filter_installed and art != null:
-				draw_texture(art.texture("props", "filter"), sites[i] + Vector2(-8, -height - 42))
+				draw_texture(art.texture("work", "filter"), sites[i] + Vector2(-8, -height - 42))
 		else:
 			var label := "%s %d" % [order.definition["id"], i + 1]
 			draw_string(ThemeDB.fallback_font, sites[i] + Vector2(-24, -height - 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
