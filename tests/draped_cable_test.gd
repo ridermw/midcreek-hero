@@ -70,6 +70,21 @@ func run() -> void:
 	check(Cable.searches - before_searches <= 2, "A connection searches for its path at most twice, not once per frame.")
 	check(node.cells == drop, "The cable settles in the same place as a direct search.")
 	node.free()
+	var settled_node := Cable.new()
+	before_searches = Cable.searches
+	settled_node.connect_points(a, b, ledge, true)
+	check(Cable.searches - before_searches == 1, "An already-settled cable searches only for its resting path.")
+	check(settled_node.cells == drop, "An already-settled cable uses its resting route.")
+	settled_node.free()
+	var bridge_solids := {Vector2i(1, 1): "floor"}
+	var bridge := Cable.bridge_cells(Vector2i(14, 13), Vector2i(15, 34), bridge_solids, false)
+	var bridge_disconnected := bridge.is_empty()
+	var previous := Vector2i(14, 13)
+	for block: Vector2i in bridge:
+		if absi(block.x - previous.x) + absi(block.y - previous.y) != 1:
+			bridge_disconnected = true
+		previous = block
+	check(not bridge_disconnected and previous == Vector2i(15, 34), "The vertical-first bridge reaches its endpoint in adjacent cells.")
 	var parser := LevelParser.new()
 	var jobs := 0
 	for path: String in DirAccess.get_files_at("res://levels"):

@@ -30,9 +30,13 @@ func connect_points(a: Vector2, b: Vector2, solid_cells: Dictionary, settled: bo
 	solids = solid_cells
 	age = SETTLE_SECONDS if settled else 0.0
 	set_process(not settled)
-	taut_cells = drape(a, b, solid_cells, 0.0)
 	final_cells = drape(a, b, solid_cells)
-	swing_offsets = offsets_between(taut_cells, final_cells)
+	if settled:
+		taut_cells.clear()
+		swing_offsets.clear()
+	else:
+		taut_cells = drape(a, b, solid_cells, 0.0)
+		swing_offsets = offsets_between(taut_cells, final_cells)
 	_rebuild()
 
 
@@ -149,9 +153,6 @@ static func bridge_cells(from: Vector2i, to: Vector2i, solid_cells: Dictionary, 
 			var point := Vector2i(from.x, y)
 			if point != from:
 				vertical_first.append(point)
-	corner = Vector2i(to.x, from.y)
-	if corner != from and corner != to:
-		vertical_first.append(corner)
 	if vertical_first.is_empty() or vertical_first[vertical_first.size() - 1] != to:
 		vertical_first.append(to)
 	if vertical_first != horizontal_first:
