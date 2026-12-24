@@ -18,6 +18,8 @@ var from_point := Vector2.ZERO
 var to_point := Vector2.ZERO
 var solids: Dictionary = {}
 var age := 0.0
+var final_cells: Array[Vector2i] = []
+static var searches := 0
 
 
 func connect_points(a: Vector2, b: Vector2, solid_cells: Dictionary, settled: bool) -> void:
@@ -26,6 +28,7 @@ func connect_points(a: Vector2, b: Vector2, solid_cells: Dictionary, settled: bo
 	solids = solid_cells
 	age = SETTLE_SECONDS if settled else 0.0
 	set_process(not settled)
+	final_cells = drape(a, b, solid_cells)
 	_rebuild()
 
 
@@ -42,7 +45,7 @@ func _process(delta: float) -> void:
 
 
 func _rebuild() -> void:
-	cells = drape(from_point, to_point, solids, sag_factor(age))
+	cells = final_cells if is_settled() else swing(final_cells, from_point, to_point, solids, sag_factor(age))
 	queue_redraw()
 
 
@@ -55,6 +58,32 @@ static func sag_factor(seconds: float) -> float:
 	if seconds >= SETTLE_SECONDS:
 		return 1.0
 	return 1.0 - exp(-seconds * 5.0) * cos(seconds * 14.0)
+
+
+# Moves the settled path towards or past its resting shape using the sag factor. Cells that would
+# enter a solid tile stay where they settle, so no new search is needed.
+static func swing(final: Array[Vector2i], a: Vector2, b: Vector2, solid_cells: Dictionary, sag: float) -> Array[Vector2i]:
+	var first := Vector2i(roundi(a.x / PIXEL), roundi(a.y / PIXEL))
+	var last := Vector2i(roundi(b.x / PIXEL), roundi(b.y / PIXEL))
+	var span := last.x - first.x
+	var hang := minf(absf(b.x - a.x) * SAG_RATIO, MAX_SAG) / PIXEL
+	var result: Array[Vector2i] = []
+	for cell: Vector2i in final:
+		var t := 0.0 if span == 0 else clampf(float(cell.x - first.x) / span, 0.0, 1.0)
+		var line := lerpf(first.y, last.y, t)
+		var rest := line + 4.0 * hang * t * (1.0 - t)
+		var moved := Vector2i(cell.x, roundi(lerpf(line, rest, sag) + (cell.y - rest)))
+		if cell != first and cell != last and blocked(solid_cells, moved):
+			moved = cell
+		if not result.is_empty():
+			var step := result[result.size() - 1]
+			var dir := signi(moved.y - step.y)
+			while absi(moved.y - step.y) > 1:
+				step.y += dir
+				if not blocked(solid_cells, step):
+					result.append(step)
+		result.append(moved)
+	return result
 
 
 static func blocked(solids: Dictionary, block: Vector2i) -> bool:
@@ -74,6 +103,7 @@ static func blocked(solids: Dictionary, block: Vector2i) -> bool:
 
 # Returns the cable's centre line as 2 px blocks, left to right (or the reverse for a leftward span).
 static func drape(a: Vector2, b: Vector2, solids: Dictionary, sag := 1.0) -> Array[Vector2i]:
+	searches += 1
 	var first := Vector2i(roundi(a.x / PIXEL), roundi(a.y / PIXEL))
 	var last := Vector2i(roundi(b.x / PIXEL), roundi(b.y / PIXEL))
 	var hang := minf(absf(b.x - a.x) * SAG_RATIO, MAX_SAG) * sag

@@ -48,6 +48,18 @@ func run() -> void:
 	check(lowest * 2 + 4 == 10 * 32, "Slack lies on top of the floor.")
 	check(Cable.drape(flat_a, flat_b, floor_row, 0.0)[100].y * 2 == roundi(flat_a.y), "A taut cable is straight before it drops.")
 	check(Cable.sag_factor(0.0) == 0.0 and Cable.sag_factor(Cable.SETTLE_SECONDS) == 1.0, "The cable starts taut and ends settled.")
+	var node := Cable.new()
+	var before_searches := Cable.searches
+	node.connect_points(a, b, ledge, false)
+	var frames := 0
+	while not node.is_settled():
+		node._process(1.0 / 60.0)
+		frames += 1
+		check(not node.cells.any(func(block: Vector2i) -> bool: return Cable.blocked(ledge, block)), "The swinging cable stays out of solid tiles.")
+	check(frames > 60, "The settle runs over many frames.")
+	check(Cable.searches - before_searches <= 2, "A connection searches for its path at most twice, not once per frame.")
+	check(node.cells == drop, "The cable settles in the same place as a direct search.")
+	node.free()
 	var parser := LevelParser.new()
 	var jobs := 0
 	for path: String in DirAccess.get_files_at("res://levels"):
