@@ -38,6 +38,12 @@ func build(owner_main: Node, data: Dictionary) -> void:
 		next.pressed.connect(main.start_level.bind(next_id))
 		box.add_child(next)
 		buttons.append(next)
+	var training_id: String = main.training_after(level_id)
+	if not training_id.is_empty():
+		var training := UiKit.button(main.level_name(training_id), main.art)
+		training.pressed.connect(main.start_level.bind(training_id))
+		box.add_child(training)
+		buttons.append(training)
 	var retry := UiKit.button("Retry", main.art)
 	retry.pressed.connect(main.start_level.bind(level_id))
 	box.add_child(retry)

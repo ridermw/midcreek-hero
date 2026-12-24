@@ -58,13 +58,11 @@ func _build_list(box: VBoxContainer, ordered: Array) -> void:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation", 14)
 	scroll.add_child(rows)
-	var ids: Array[String] = main.level_ids()
-	if not explore and main.has_training():
-		ids.push_front(main.TRAINING_ID)
+	var ids: Array[String] = main.level_ids() if explore else main.list_ids()
 	for level_id: String in ids:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		var training: bool = level_id == main.TRAINING_ID
+		var training: bool = main.is_training(level_id)
 		var unlocked: bool = explore or training or main.save.is_unlocked(level_id)
 		var title: String = main.level_name(level_id) if training else ("%s  %s" % [level_id, main.level_name(level_id)] if unlocked else "%s  Locked" % level_id)
 		var play := UiKit.button(title, main.art)

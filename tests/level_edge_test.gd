@@ -22,7 +22,7 @@ func run() -> void:
 		if file.ends_with(".level"):
 			paths.append("res://levels/" + file)
 	paths.sort()
-	check(paths.size() == 17, "All 17 level files are covered.")
+	check(paths.size() == 18, "All 18 level files are covered.")
 	var animations := HeroAnimations.new()
 	if animations.load_manifest():
 		check_animation_bounds(animations)

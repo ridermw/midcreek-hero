@@ -12,6 +12,7 @@ const FinalScore = preload("res://game/final_score.gd")
 const LEVEL_SCENE := preload("res://game/level.tscn")
 const LEVEL_DIR := "res://levels/"
 const TRAINING_ID := "TA"
+const TRAINING_B_ID := "TB"
 # Landscape phones are short, so menus are drawn larger there; gameplay keeps its full view.
 const PHONE_MENU_SCALE := 1.25
 const SCREENS := {
@@ -240,15 +241,33 @@ func play_sfx(sound_name: String) -> void:
 func level_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for level_id: String in _level_files:
-		if level_id != TRAINING_ID:
+		if not is_training(level_id):
 			ids.append(level_id)
 	ids.sort()
 	return ids
 
 
-# Training sits before level 01 on the list and is not a campaign level.
+# Trainings sit on the level list but are not campaign levels: A comes before level 01, B between levels 05 and 06.
 func has_training() -> bool:
 	return _level_files.has(TRAINING_ID)
+
+
+func is_training(level_id: String) -> bool:
+	return level_id == TRAINING_ID or level_id == TRAINING_B_ID
+
+
+func list_ids() -> Array[String]:
+	var ids := level_ids()
+	if _level_files.has(TRAINING_B_ID):
+		ids.insert(ids.find("05") + 1, TRAINING_B_ID)
+	if has_training():
+		ids.push_front(TRAINING_ID)
+	return ids
+
+
+# The training that finishing this level offers next to the next work order.
+func training_after(level_id: String) -> String:
+	return TRAINING_B_ID if level_id == "05" and _level_files.has(TRAINING_B_ID) else ""
 
 
 func level_name(level_id: String) -> String:
@@ -470,7 +489,7 @@ func _show_results(result: Dictionary) -> void:
 func _scan_levels() -> void:
 	var parser := preload("res://game/level_parser.gd").new()
 	for file_name: String in DirAccess.get_files_at(LEVEL_DIR):
-		if not file_name.ends_with(".level") or (file_name.substr(0, 2) not in SaveStore.SHIPPED_IDS and file_name.substr(0, 2) != TRAINING_ID):
+		if not file_name.ends_with(".level") or (file_name.substr(0, 2) not in SaveStore.SHIPPED_IDS and not is_training(file_name.substr(0, 2))):
 			continue
 		var level_id := file_name.substr(0, 2)
 		var path := LEVEL_DIR + file_name
