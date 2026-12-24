@@ -394,7 +394,7 @@ try {
   }
   await screenshot("desktop-keyboard-gameplay");
   console.log("UI regressions:", JSON.stringify(regressions));
-  await cdp("Network.setBlockedURLs", {urls: ["*mobile.js"]});
+  await cdp("Network.setBlockedURLs", {urls: ["*mobile.js", "*mobile.js?v=*", "*mobile-*.js"]});
   await cdp("Page.navigate", {url});
   await wait('document.querySelector("#status") === null && document.querySelector(\'[role="alert"]\')');
   assert.equal(await evaluate('document.querySelector(\'[role="alert"]\')?.textContent.includes("touch interface")'), true, "Missing touch resources report an error without blocking desktop.");

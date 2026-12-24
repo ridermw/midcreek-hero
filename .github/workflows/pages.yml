@@ -153,6 +153,9 @@ jobs:
           cp web/mobile.js web/mobile.css build/web/
           test -s build/web/mobile.js
           test -s build/web/mobile.css
+          cp build/web/mobile.js "build/web/mobile-${GITHUB_SHA::12}.js"
+          cp build/web/mobile.css "build/web/mobile-${GITHUB_SHA::12}.css"
+          cp build/web/index.pck "build/web/index-${GITHUB_SHA::12}.pck"
           sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" build/web/index.html
           ! grep -q __BUILD__ build/web/index.html
           touch build/web/.nojekyll

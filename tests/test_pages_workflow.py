@@ -38,7 +38,7 @@ class PagesBuildStampTest(unittest.TestCase):
             self.assertEqual(run(check).returncode, 0)
             text = page.read_text()
             self.assertEqual(text.count("0123456789ab"), shell.count("__BUILD__"))
-            self.assertIn("mobile.js?v=0123456789ab", text)
+            self.assertIn("mobile-0123456789ab.js", text)
 
 
 class PagesSmokeAssertionTest(unittest.TestCase):

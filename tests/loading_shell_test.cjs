@@ -85,10 +85,10 @@ test("unsupported browsers show a visible explanation before starting", () => {
   assert.equal(app.progress, undefined);
 });
 
-test("script, stylesheet and game file all carry the same build", () => {
-  assert.match(shell, /<link rel="stylesheet" href="mobile\.css\?v=__BUILD__">/);
-  assert.match(shell, /<script src="mobile\.js\?v=__BUILD__"><\/script>/);
+test("script, stylesheet and game file all use the same build-specific names", () => {
+  assert.match(shell, /<link rel="stylesheet" href="mobile-__BUILD__\.css">/);
+  assert.match(shell, /<script src="mobile-__BUILD__\.js"><\/script>/);
   const app = boot({build: "abc123def456"});
-  assert.equal(app.config.mainPack, "index.pck?v=abc123def456");
-  assert.equal(app.config.fileSizes["index.pck?v=abc123def456"], 5, "Loading progress still knows the game size.");
+  assert.equal(app.config.mainPack, "index-abc123def456.pck");
+  assert.equal(app.config.fileSizes["index-abc123def456.pck"], 5, "Loading progress still knows the game size.");
 });
