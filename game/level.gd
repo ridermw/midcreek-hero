@@ -20,6 +20,7 @@ const WorkSchema = preload("res://game/tasks/work_schema.gd")
 
 const Rack = preload("res://game/entities/rack.gd")
 const BalanceLoad = preload("res://game/mini_games/balance_load.gd")
+const Lift = preload("res://game/entities/lift.gd")
 const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
 const ReelIn = preload("res://game/mini_games/reel_in.gd")
 const MiniGamePanel = preload("res://game/mini_game_panel.gd")
@@ -89,7 +90,7 @@ var mini_game_rack: Rack = null
 var mini_game_station: Node2D = null
 var mini_game_port: CablePort = null
 var mini_panel: Node2D
-var status_rect_provider: Callable
+var avoid_rects_provider: Callable
 var darkness: CanvasModulate
 var hit_stop_remaining: float = 0.0
 var pending_presses: Dictionary = {}
@@ -881,7 +882,7 @@ func _open_mini_game(rack: Rack) -> void:
 	mini_game_rack = rack
 	rack.diagnosed = true
 	rack.queue_redraw()
-	_open_panel(game, rack.position + Vector2(0, -Rack.SIZE.y))
+	_open_panel(game, rack.position + Vector2(0, -Rack.SIZE.y), Rect2(rack.position + Vector2(-Rack.SIZE.x / 2.0, -Rack.SIZE.y), Rack.SIZE))
 	sound.emit("diagnose")
 
 
@@ -902,7 +903,7 @@ func _open_reel_in(port: CablePort) -> void:
 	sound.emit("repair_tick")
 
 
-func _open_panel(game: RefCounted, at: Vector2) -> void:
+func _open_panel(game: RefCounted, at: Vector2, machine := Rect2()) -> void:
 	mini_game = game
 	player.velocity = Vector2.ZERO
 	player.locked = true
@@ -912,13 +913,19 @@ func _open_panel(game: RefCounted, at: Vector2) -> void:
 	_replayed_presses.clear()
 	health.protect(MINI_GAME_PROTECT_SECONDS)
 	hud.set_prompt(ControlPrompt.make())
-	mini_panel.anchor = get_viewport().get_canvas_transform() * at
-	if status_rect_provider.is_valid():
-		var status_rect: Rect2 = status_rect_provider.call()
-		var avoid: Array[Rect2] = []
-		if status_rect.has_area():
-			avoid.append(status_rect)
-		mini_panel.set_avoid(avoid)
+	var to_screen := get_viewport().get_canvas_transform()
+	mini_panel.anchor = to_screen * at
+	mini_panel.target = to_screen * machine if machine.has_area() else Rect2()
+	var keep_clear: Array[Rect2] = []
+	for lift in entities.get("lifts", []):
+		keep_clear.append(to_screen * Rect2(lift.position + Vector2(-Lift.SIZE.x / 2.0, 0.0), Lift.SIZE))
+	mini_panel.set_keep_clear(keep_clear)
+	var avoid: Array[Rect2] = []
+	if avoid_rects_provider.is_valid():
+		for rect: Rect2 in avoid_rects_provider.call():
+			if rect.has_area():
+				avoid.append(rect)
+	mini_panel.set_avoid(avoid)
 	mini_panel.open(mini_game)
 	_refresh_panel_buttons()
 

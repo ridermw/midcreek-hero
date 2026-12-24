@@ -168,17 +168,21 @@ func menu_model() -> Dictionary:
 	return model
 
 
-func status_rect_in_viewport() -> Rect2:
+# The timer, Full screen, Pause and Tasks, in game view pixels, for the mini-game panel to stay off.
+func avoid_rects_in_viewport() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
 	if not enabled or _browser == null:
-		return Rect2()
-	var normalized = JSON.parse_string(String(_browser.statusBounds()))
-	if not normalized is Array or normalized.size() != 4:
-		return Rect2()
+		return rects
+	var parsed = JSON.parse_string(String(_browser.avoidBounds()))
+	if not parsed is Array:
+		return rects
 	var view := get_viewport().get_visible_rect().size
-	return Rect2(
-		Vector2(float(normalized[0]) * view.x, float(normalized[1]) * view.y),
-		Vector2(float(normalized[2]) * view.x, float(normalized[3]) * view.y),
-	)
+	for normalized in parsed:
+		if normalized is Array and normalized.size() == 4:
+			rects.append(Rect2(
+				Vector2(float(normalized[0]) * view.x, float(normalized[1]) * view.y),
+				Vector2(float(normalized[2]) * view.x, float(normalized[3]) * view.y)))
+	return rects
 
 
 # Fractions of the game view, so the browser can place each screen reader control over its in-game twin.
