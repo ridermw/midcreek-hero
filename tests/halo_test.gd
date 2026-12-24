@@ -153,6 +153,7 @@ func run() -> void:
 	stations[1].sites[0] = blocked_site + Vector2(8.0, 0.0)
 	check(stations[0].order.prompt(1)["action"].is_empty() and not stations[1].order.prompt(0)["action"].is_empty(), "Overlapping stations include one blocked site and one actionable site.")
 	level.player.position = blocked_site
+	level.step(DT)
 	check(targets() == 0, "The nearest blocked station prevents a farther overlapping station from pulsing.")
 	stations[1].sites[0] = other_site
 	check(level.entities["hazards"].all(func(hazard: Node2D) -> bool: return Halo.collect(level).all(func(mark: Dictionary) -> bool: return mark["node"] != hazard)), "Hazards in the gallery have no halo.")

@@ -17,13 +17,14 @@ Built with Godot 4.7.2, GDScript and a single threaded Web export.
 export PATH="$HOME/.local/bin:$PATH"
 godot --headless --editor --path . --import
 godot --path .                       # run in the editor window
+BUILD="$(git rev-parse --short=12 HEAD)"
 mkdir -p build/web
 godot --headless --path . --export-release Web build/web/index.html
 cp web/mobile.js web/mobile.css build/web/
-cp build/web/mobile.js "build/web/mobile-${GITHUB_SHA::12}.js"
-cp build/web/mobile.css "build/web/mobile-${GITHUB_SHA::12}.css"
-cp build/web/index.pck "build/web/index-${GITHUB_SHA::12}.pck"
-sed -i "s/__BUILD__/$(git rev-parse --short=12 HEAD)/g" build/web/index.html
+cp build/web/mobile.js "build/web/mobile-${BUILD}.js"
+cp build/web/mobile.css "build/web/mobile-${BUILD}.css"
+cp build/web/index.pck "build/web/index-${BUILD}.pck"
+sed "s/__BUILD__/${BUILD}/g" build/web/index.html > build/web/index.tmp && mv build/web/index.tmp build/web/index.html
 python3 -m http.server 18765 --bind 127.0.0.1 --directory build/web
 ```
 
