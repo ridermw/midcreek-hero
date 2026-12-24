@@ -1,6 +1,7 @@
 extends SceneTree
 
 const LEVEL = preload("res://game/level.tscn")
+const Halo = preload("res://game/halo.gd")
 const DT := 1.0 / 60.0
 var checks := 0
 var failures := 0
@@ -53,6 +54,13 @@ func b_icon() -> String:
 	return level.hud.prompt_model()["b"]["icon"]
 
 
+func strength_of(node: Node2D) -> int:
+	for entry in Halo.collect(level):
+		if entry["node"] == node:
+			return entry["strength"]
+	return -1
+
+
 func run() -> void:
 	var things := fixture()
 	var part: Node2D = things["part"]
@@ -82,6 +90,31 @@ func run() -> void:
 	stand(part, 30.0)
 	press_b()
 	check(rack.diagnosed and not part.taken, "B diagnoses the nearer rack and leaves the part.")
+
+	things = fixture()
+	part = things["part"]
+	rack = things["rack"]
+	stand(part, 4.0)
+	check(strength_of(part) == Halo.TARGET and strength_of(rack) == Halo.USABLE, "The pulse marks the part B would pick up.")
+	stand(part, 30.0)
+	check(strength_of(rack) == Halo.TARGET and strength_of(part) == Halo.USABLE, "The pulse follows B to the rack.")
+	stand(part, 21.0)
+	check(strength_of(rack) == Halo.TARGET, "The pulse keeps the sticky choice.")
+
+	things = fixture()
+	part = things["part"]
+	rack = things["rack"]
+	stand(part, 30.0)
+	level.action_override = {&"interact": true}
+	for i in 150:
+		level.step(DT)
+	check(rack.diagnosed and rack.progress == 0.0, "Holding B through the inspection does not start repair.")
+	level.action_override = {}
+	level.step(DT)
+	level.action_override = {&"interact": true}
+	for i in 30:
+		level.step(DT)
+	check(rack.progress > 0.0, "A fresh B press repairs after the inspection.")
 	level.queue_free()
 	print("INTERACT_FOCUS_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

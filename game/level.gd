@@ -73,6 +73,9 @@ var _held_to := Vector2.ZERO
 var _diagnose_remaining: float = 0.0
 var _switch_error_remaining: float = 0.0
 var _focus: Node2D = null
+var _work_pick := {}
+var _work_key := ""
+var _repair_armed := true
 var _previous_actions: Dictionary = {}
 var _pressed_actions: Dictionary = {}
 var darkness: CanvasModulate
@@ -476,10 +479,44 @@ func _pick_focus(feet: Vector2, body: Rect2) -> Node2D:
 		if distance < best_distance:
 			best = candidate
 			best_distance = distance
+	var legacy_score := best_distance
 	if kept_distance < INF and kept_distance <= best_distance + FOCUS_STICKY:
 		best = _focus
+		legacy_score = kept_distance - FOCUS_STICKY
+	_work_pick = _best_work(feet)
+	if _work_pick["distance"] < INF and _work_pick["distance"] - (FOCUS_STICKY if _work_pick["kept"] else 0.0) < legacy_score:
+		best = null
+	_work_key = _work_pick["key"] if best == null and _work_pick["distance"] < INF else ""
 	_focus = best
 	return best
+
+
+# The nearest work site or resource, which keeps its place against a rival that is only slightly nearer.
+func _best_work(feet: Vector2) -> Dictionary:
+	var result := {"station": null, "site": -1, "source": null, "distance": INF, "key": "", "kept": false}
+	var best_score := INF
+	for station in entities["work"]:
+		if station.order.done:
+			continue
+		var site: int = station.site_in_range(feet)
+		if site < 0:
+			continue
+		var distance := feet.distance_to(station.sites[site])
+		var key := "s%d:%d" % [station.get_instance_id(), site]
+		var score := distance - (FOCUS_STICKY if key == _work_key else 0.0)
+		if score < best_score:
+			best_score = score
+			result = {"station": station, "site": site, "source": null, "distance": distance, "key": key, "kept": key == _work_key}
+	for source in entities["work_resources"]:
+		if not (source.available() and source.in_range(feet)):
+			continue
+		var distance := feet.distance_to(source.position)
+		var key := "r%d" % source.get_instance_id()
+		var score := distance - (FOCUS_STICKY if key == _work_key else 0.0)
+		if score < best_score:
+			best_score = score
+			result = {"station": null, "site": -1, "source": source, "distance": distance, "key": key, "kept": key == _work_key}
+	return result
 
 
 func _focus_is(focus: Node2D, group: String) -> bool:
@@ -617,22 +654,9 @@ func _update_work_interaction(delta: float, feet: Vector2, focus: Node2D) -> voi
 		_cancel_work()
 		_update_part(focus)
 		return
-	var target = null
-	var site := -1
-	var source_target = null
-	var distance := INF
-	for station in entities["work"]:
-		if station.order.done:
-			continue
-		var candidate: int = station.site_in_range(feet)
-		if candidate >= 0 and feet.distance_squared_to(station.sites[candidate]) < distance:
-			target = station
-			site = candidate
-			distance = feet.distance_squared_to(station.sites[candidate])
-	for source in entities["work_resources"]:
-		if source.available() and source.in_range(feet) and feet.distance_squared_to(source.position) < distance:
-			source_target = source
-			distance = feet.distance_squared_to(source.position)
+	var target = _work_pick.get("station")
+	var site: int = _work_pick.get("site", -1)
+	var source_target = _work_pick.get("source")
 	player.locked = false
 	player.action = &""
 	for rack in entities["racks"]:
@@ -790,6 +814,8 @@ func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
 	for rack in entities["racks"]:
 		if rack != target:
 			rack.cancel()
+	if not _action_held(&"interact"):
+		_repair_armed = true
 	if _diagnose_remaining > 0.0:
 		_diagnose_remaining -= delta
 		player.locked = true
@@ -800,6 +826,7 @@ func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
 		target.diagnosed = true
 		target.queue_redraw()
 		_diagnose_remaining = DIAGNOSE_SECONDS
+		_repair_armed = false
 		player.locked = true
 		player.action = &"secondary"
 		hud.set_prompt(ControlPrompt.make("", "", "", "Diagnosing..."))
@@ -810,7 +837,7 @@ func _update_repair(delta: float, feet: Vector2, focus: Node2D) -> void:
 		blocked = "Diagnose first"
 	elif target != null and target.kind == "fetch" and carried_part != target.task_id:
 		blocked = "Bring the %s to this rack" % _part_label(target)
-	var holding: bool = target != null and blocked.is_empty() and _action_held(&"interact")
+	var holding: bool = target != null and blocked.is_empty() and _repair_armed and _action_held(&"interact")
 	player.locked = holding
 	player.action = &"primary" if holding else &""
 	if target == null:

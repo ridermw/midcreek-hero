@@ -56,7 +56,7 @@ static func collect(level: Node2D) -> Array:
 	var target = _target(level, feet)
 	for part in level.entities["parts"]:
 		if not part.taken and not carrying:
-			result.append({"node": part, "rect": Rect2(part.position + Vector2(-16, -26), Vector2(32, 26)), "strength": USABLE})
+			result.append({"node": part, "rect": Rect2(part.position + Vector2(-16, -26), Vector2(32, 26)), "strength": TARGET if target != null and target["node"] == part else USABLE})
 	for pickup in level.entities["coolant"]:
 		if not pickup.taken and level.health.segments > 0 and level.health.segments < Health.MAX_SEGMENTS:
 			result.append({"node": pickup, "rect": Rect2(pickup.position + Vector2(-8, -16), Vector2(16, 16)), "strength": USABLE})
@@ -84,34 +84,19 @@ static func collect(level: Node2D) -> Array:
 	return result
 
 
-# Mirrors the order the level gives each object when the action button is pressed.
+# The level's own focus choice, so the pulse always marks what B would act on.
 static func _target(level: Node2D, feet: Vector2):
-	for panel in level.entities["switches"]:
-		if not level.tasks.is_done(panel.task_id) and not panel.on and panel.in_range(feet):
-			return {"node": panel, "site": -1}
-	for port in level.entities["ports"]:
-		if not port.done and (port.state == "active" or port.in_range(feet)):
-			return {"node": port, "site": -1}
-	for rack in level.entities["racks"]:
-		if not rack.done and rack.in_range(feet):
-			var usable: bool = rack.kind != "fetch" or level.carried_part == rack.task_id
-			return {"node": rack, "site": -1} if usable else null
+	var focus: Node2D = level._focus
+	if focus != null:
+		if level.entities["racks"].has(focus) and focus.kind == "fetch" and level.carried_part != focus.task_id:
+			return null
+		return {"node": focus, "site": -1}
 	var best = null
-	var distance := INF
-	for station in level.entities["work"]:
-		if station.order.done:
-			continue
-		var site: int = station.site_in_range(feet)
-		if site >= 0 and feet.distance_squared_to(station.sites[site]) < distance:
-			best = {"node": station, "site": site}
-			distance = feet.distance_squared_to(station.sites[site])
-	for source in level.entities["work_resources"]:
-		if source.available() and source.in_range(feet) and feet.distance_squared_to(source.position) < distance:
-			if level.carried_part.is_empty():
-				best = {"node": source, "site": -1}
-			else:
-				best = null
-			distance = feet.distance_squared_to(source.position)
+	var pick: Dictionary = level._work_pick
+	if pick.get("station") != null:
+		best = {"node": pick["station"], "site": pick["site"]}
+	elif pick.get("source") != null and level.carried_part.is_empty():
+		best = {"node": pick["source"], "site": -1}
 	if best != null and best.has("site") and best["site"] >= 0 and best["node"].order.prompt(best["site"])["action"].is_empty():
 		return null
 	return best
