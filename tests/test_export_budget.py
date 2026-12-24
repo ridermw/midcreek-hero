@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ExportBudgetTest(unittest.TestCase):
-    def run_check(self, files, required=None, legacy_limit=False):
+    def run_check(self, files, required=None, legacy_limit=False, build_id=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             export = root / "web"
@@ -26,9 +26,14 @@ class ExportBudgetTest(unittest.TestCase):
             if legacy_limit:
                 configuration["maximum_bytes"] = 53477376
             budget.write_text(json.dumps(configuration))
+            command = [
+                sys.executable, str(ROOT / "tools/check_export_budget.py"),
+                str(export), "--budget", str(budget),
+            ]
+            if build_id is not None:
+                command.extend(["--build-id", build_id])
             return subprocess.run(
-                [sys.executable, str(ROOT / "tools/check_export_budget.py"),
-                 str(export), "--budget", str(budget)],
+                command,
                 capture_output=True, text=True,
             )
 
@@ -51,6 +56,41 @@ class ExportBudgetTest(unittest.TestCase):
         result = self.run_check({"index.html": 2, "index.pck": 2, "source.metadata.json": 1})
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("source.metadata.json", result.stderr)
+
+    def test_build_specific_assets_are_required_and_declared(self):
+        build_id = "0123456789ab"
+        files = {
+            "index.html": 2,
+            "index.pck": 2,
+            "mobile.js": 2,
+            "mobile.css": 2,
+            f"mobile-{build_id}.js": 2,
+            f"mobile-{build_id}.css": 2,
+            f"index-{build_id}.pck": 2,
+        }
+        result = self.run_check(
+            files,
+            required=["index.html", "index.pck", "mobile.js", "mobile.css"],
+            build_id=build_id,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        del files[f"index-{build_id}.pck"]
+        result = self.run_check(
+            files,
+            required=["index.html", "index.pck", "mobile.js", "mobile.css"],
+            build_id=build_id,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"index-{build_id}.pck", result.stderr)
+
+    def test_build_id_must_be_a_commit_prefix(self):
+        result = self.run_check(
+            {"index.html": 2, "index.pck": 2},
+            build_id="not-a-commit",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--build-id", result.stderr)
 
     def test_pages_marker_is_allowed_without_becoming_a_runtime_requirement(self):
         result = self.run_check({"index.html": 2, "index.pck": 2, ".nojekyll": 0})

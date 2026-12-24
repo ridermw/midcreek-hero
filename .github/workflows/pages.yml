@@ -162,7 +162,7 @@ jobs:
 
       - name: Validate published files and report size
         run: |
-          python3 tools/check_export_budget.py build/web
+          python3 tools/check_export_budget.py build/web --build-id "${GITHUB_SHA::12}"
 
       - name: Check exported runtime resources
         run: |
