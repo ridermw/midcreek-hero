@@ -45,9 +45,9 @@
       vertical: Math.abs(dy) < threshold ? "" : dy < 0 ? "move_up" : "move_down"};
   }
 
-  // Jump and Slide never move or vanish. Only the work action follows the prompt.
+  // Jump never moves or vanishes. Only the work action follows the prompt.
   function actionVisible(action, prompt) {
-    return action === "jump" || action === "slide" || (action === prompt?.action && !prompt.approach);
+    return action === "jump" || (action === prompt?.action && !prompt.approach);
   }
 
   function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false, held = "") {
@@ -460,7 +460,7 @@
     buildJoystick(controls);
     const actions = element("div", "", controls);
     actions.className = "action-pad";
-    for (const [action, label] of [["jump", "Jump"], ["slide", "Slide"], ["repair", "Repair"], ["diagnose", "Diagnose"]]) {
+    for (const [action, label] of [["jump", "Jump"], ["repair", "Repair"], ["diagnose", "Diagnose"]]) {
       actionButton(action, label, actions);
     }
     const toolbar = element("div", "", shell);
@@ -597,8 +597,6 @@
       playing ? model.prompt : {}, playing ? model.carry : "",
       matchMedia("(prefers-reduced-motion: reduce)").matches, true, promptAnnouncement, false,
       playing ? model.held : "");
-    const slide = controls.querySelector('[data-action="slide"]');
-    slide?.classList.toggle("guidance-cue", playing && !!model.slide_nearby);
     if (revision !== model.revision) rebuildTwins();
     placeTwins();
   }

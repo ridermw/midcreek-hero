@@ -51,7 +51,6 @@ body.mobile #canvas { position: fixed; inset: 0; max-width: 100vw; max-height: 1
 .action-pad button::before { content: ""; position: absolute; inset: -2px; }
 #mobile-controls [data-action] { height: var(--key); padding: 0; touch-action: none; }
 #mobile-controls [data-action="jump"] { grid-area: 1 / 2 / 3 / 3; border-radius: 50%; width: calc(1.5 * var(--action-width)); height: calc(1.5 * var(--key)); font-size: 17px; }
-.action-pad [data-action="slide"] { grid-area: 1 / 1; }
 .action-pad :is([data-action="repair"], [data-action="diagnose"]) { grid-area: 2 / 1; }
 #mobile-controls button[aria-pressed="true"] { background: rgba(70, 108, 40, .65); border-color: #d0fc7e; }
 #mobile-controls button.guidance-cue { outline: 3px solid #c7f36a; outline-offset: 2px; }

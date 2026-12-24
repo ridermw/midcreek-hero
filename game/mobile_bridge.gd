@@ -121,7 +121,6 @@ func menu_model() -> Dictionary:
 			model["summary"] = main.error_message if not main.error_message.is_empty() else "Work order unavailable."
 			return model
 		model["prompt"] = hud.prompt_model()
-		model["slide_nearby"] = main.screen.slide_nearby() if main.screen.error_message.is_empty() else false
 		if main.screen.explore:
 			model["status"] = "Explore | No timer or damage"
 			model["explore"] = true

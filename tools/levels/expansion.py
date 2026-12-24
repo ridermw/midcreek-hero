@@ -562,8 +562,8 @@ def facility_approach():
     return layout, {"name": "Facility Approach", "background": "facility-approach",
                     "music": "level5", "par_seconds": 270, "sla_seconds": 540,
                     "tasks": tasks,
-                    "prompts": [{"x": 34, "action": "slide", "intent": "press",
-                                 "text": "pass through the low clearance", "status": ""}]}
+                    "prompts": [{"x": 34, "action": "move_right", "intent": "hold",
+                                 "text": "walk under the low clearance", "status": ""}]}
 
 
 def expansion_site():

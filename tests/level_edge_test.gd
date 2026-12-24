@@ -79,7 +79,7 @@ func check_level(path: String, explore: bool) -> void:
 		var column: int = 1 if end < 0 else screen.level["width"] - 2
 		var feet: Variant = ground_feet(screen.level, column)
 		if feet != null:
-			for variant: String in ["run", "jump", "slide"]:
+			for variant: String in ["run", "jump"]:
 				screen.player.respawn(feet)
 				screen.player.use_override = true
 				var start_hits: int = screen.health.hits_taken
@@ -88,8 +88,6 @@ func check_level(path: String, explore: bool) -> void:
 				var wall_contact := false
 				for frame: int in range(FRAMES):
 					var input := {"direction": float(end), "jump_held": variant == "jump", "jump_pressed": variant == "jump"}
-					if variant == "slide" and frame % 20 == 0:
-						input["slide_pressed"] = true
 					screen.player.input_override = input
 					await physics_frame
 					var x: float = screen.player.position.x

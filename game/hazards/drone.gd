@@ -2,15 +2,15 @@ extends Node2D
 
 const Patrol = preload("res://game/hazards/patrol.gd")
 
-const RANGE := 160.0
+const RANGE := 96.0
 const SPEED := 70.0
 const HOVER := 52.0
 const BOB := 4.0
 const SIZE := Vector2(24, 16)
-## The scanner beam covers 36 to 200 px above the floor: a slide (24 px) passes
-## under it, while standing (64 px), a jump apex, and a wall jump meet it.
-const BEAM_BOTTOM := 36.0
-const BEAM_TOP := 200.0
+## The scanner beam reaches from the floor to 44 px up, like a low pile: a
+## standing hero meets it, a jump (about 100 px high) clears it.
+const BEAM_BOTTOM := 0.0
+const BEAM_TOP := 44.0
 
 var active: bool = true
 var art: RefCounted

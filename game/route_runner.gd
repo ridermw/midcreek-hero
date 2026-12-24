@@ -2,7 +2,7 @@ extends RefCounted
 
 const PlayerMotor = preload("res://game/player_motor.gd")
 const ACTIONS: Array[String] = [
-	"move_left", "move_right", "move_up", "move_down", "jump", "repair", "diagnose", "slide"
+	"move_left", "move_right", "move_up", "move_down", "jump", "repair", "diagnose"
 ]
 # until_hazard prediction: piles within this range of the hero or the target, for at most 8 s, with 4 px
 # of clearance, and 0.3 s of running after landing.
@@ -17,8 +17,6 @@ var failed: bool = false
 var error_message: String = ""
 var _step_time: float = 0.0
 var _step_frames: int = 0
-var _slide_held: bool = false
-var _slide_pending: bool = false
 var _committed: bool = false
 
 
@@ -138,16 +136,21 @@ func _until_hazard(level: Object, step: Dictionary, held: Array, delta: float, f
 		error_message = "Route step %d found no clear jump over x=%.0f within %.1f s." % [index + 1, float(step["until_hazard"]), float(step["max_seconds"])]
 
 
+## The danger area of a pile, or the scanner beam of a drone.
+static func hit_size(hazard: Node2D) -> Vector2:
+	return hazard.hit_rect().size if hazard.has_method("beam_rect") else hazard.SIZE
+
+
 ## True when the full patrol range of a pile can reach a hero at `x`.
 static func in_zone(level: Object, hazard: Node2D, x: float) -> bool:
-	if not ("patrol" in hazard) or hazard.patrol == null or hazard.has_method("beam_rect"):
+	if not ("patrol" in hazard) or hazard.patrol == null:
 		return false
-	var reach: float = hazard.SIZE.x / 2.0 + level.player.BODY_SIZE.x / 2.0 + CLEAR_MARGIN
+	var reach: float = hit_size(hazard).x / 2.0 + level.player.BODY_SIZE.x / 2.0 + CLEAR_MARGIN
 	return x > hazard.patrol.min_x - reach and x < hazard.patrol.max_x + reach
 
 
 ## Predicts a run to `gap` px before `target` and a full jump, against the
-## deterministic patrol of every nearby pile. Drones are passed by sliding.
+## deterministic patrol of every nearby pile and drone beam.
 static func jump_clear(level: Object, target: Node2D, gap: float) -> bool:
 	var dt := 1.0 / 60.0
 	var player: Node2D = level.player
@@ -157,7 +160,7 @@ static func jump_clear(level: Object, target: Node2D, gap: float) -> bool:
 	var piles: Array[Dictionary] = []
 	for hazard in level.entities["hazards"]:
 		var near: bool = absf(hazard.position.x - x) < SIMULATION_RANGE or absf(hazard.position.x - target.position.x) < SIMULATION_RANGE
-		if "patrol" in hazard and hazard.patrol != null and not hazard.has_method("beam_rect") and (near or hazard == target):
+		if "patrol" in hazard and hazard.patrol != null and (near or hazard == target):
 			piles.append({"node": hazard, "x": hazard.position.x, "direction": hazard.patrol.direction})
 	var height := 0.0
 	var rise := 0.0
@@ -190,7 +193,7 @@ static func jump_clear(level: Object, target: Node2D, gap: float) -> bool:
 		elif landed > 0:
 			landed += 1
 		for pile: Dictionary in piles:
-			var size: Vector2 = pile["node"].SIZE
+			var size: Vector2 = hit_size(pile["node"])
 			if absf(x - pile["x"]) < size.x / 2.0 + half + CLEAR_MARGIN and height < size.y + CLEAR_MARGIN:
 				return false
 		if landed >= LANDED_FRAMES and x > target_x:
@@ -221,14 +224,6 @@ func _set_input(level: Object, held: Array, first_frame: bool) -> void:
 		input["jump_held"] = true
 		if first_frame:
 			input["jump_pressed"] = true
-	var slide_held := "slide" in held
-	if slide_held and not _slide_held:
-		_slide_pending = true
-	_slide_held = slide_held
-	# A slide needs floor contact, so a press made in the air waits for landing.
-	if _slide_pending and (not level.player.has_method("is_on_floor") or level.player.is_on_floor()):
-		input["slide_pressed"] = true
-		_slide_pending = false
 	level.player.input_override = input
 	var actions := {}
 	for action: String in ["repair", "diagnose", "jump"]:

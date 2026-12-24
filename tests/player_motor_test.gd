@@ -73,53 +73,10 @@ func run() -> void:
 			landing_x(rise * 32.0) >= across * 32.0 - 16.0,
 			"Motor reaches %d tiles across at %d tiles up." % [across, rise],
 		)
-	var slider := PlayerMotor.new()
-	slider.facing = 1.0
-	var slide := slider.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	check(slider.sliding and slide.x == PlayerMotor.SLIDE_SPEED, "Slide starts at 260 px/s in the facing direction.")
-	for i: int in range(26):
-		slide = slider.step({}, {"on_floor": true}, DT)
-	check(slider.sliding, "Slide lasts 0.45 s.")
-	for i: int in range(2):
-		slide = slider.step({}, {"on_floor": true, "ceiling_blocked": true}, DT)
-	check(slider.sliding, "Slide continues under a low ceiling.")
-	slide = slider.step({}, {"on_floor": true}, DT)
-	check(not slider.sliding, "Slide ends when the ceiling clears.")
-	var chain := PlayerMotor.new()
-	chain.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	for i: int in range(24):
-		chain.step({}, {"on_floor": true}, DT)
-	chain.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	var gapless := true
-	for i: int in range(8):
-		chain.step({}, {"on_floor": true}, DT)
-		gapless = gapless and chain.sliding
-	check(gapless, "A slide pressed near the end of a slide starts the next slide with no gap.")
-	var late := PlayerMotor.new()
-	late.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	late.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	for i: int in range(40):
-		late.step({}, {"on_floor": true}, DT)
-	check(not late.sliding, "An early press does not extend a slide.")
-	var lander := PlayerMotor.new()
-	lander.step({"slide_pressed": true}, {"on_floor": false}, DT)
-	lander.step({}, {"on_floor": true}, DT)
-	check(not lander.sliding, "A slide pressed in the air does not fire on landing.")
-	var ladder_slider := PlayerMotor.new()
-	ladder_slider.climbing = true
-	ladder_slider.step({"slide_pressed": true}, {"on_floor": false, "on_ladder": true}, DT)
-	ladder_slider.step({}, {"on_floor": true, "on_ladder": false}, DT)
-	check(not ladder_slider.sliding, "A slide pressed while climbing does not fire after the ladder.")
-	var held := PlayerMotor.new()
-	held.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	for i: int in range(24):
-		held.step({}, {"on_floor": true}, DT)
-	held.step({"slide_pressed": true}, {"on_floor": true}, DT)
-	for i: int in range(8):
-		held.step({}, {"on_floor": true, "locked": true}, DT)
-	check(not held.sliding and held.velocity.x == 0.0, "A locked player does not start a chained slide.")
-	var air := PlayerMotor.new()
-	check(not air.step({"slide_pressed": true}, {"on_floor": false}, DT).x == PlayerMotor.SLIDE_SPEED and not air.sliding, "Slide needs the floor.")
+	var runner := PlayerMotor.new()
+	runner.facing = 1.0
+	var run_step := runner.step({"slide_pressed": true}, {"on_floor": true}, DT)
+	check(run_step == Vector2(0.0, 0.0), "A Slide input does nothing: the hero stays still without a direction.")
 	var wall := PlayerMotor.new()
 	wall.velocity.y = 400.0
 	var falling := wall.step({"direction": 1.0}, {"on_wall": true, "wall_normal_x": -1.0}, DT)

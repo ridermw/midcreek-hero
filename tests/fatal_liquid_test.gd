@@ -65,7 +65,7 @@ func run() -> void:
 		check(level.player.sprite.frame == 0, "Fatal contact restarts the reaction even if ordinary hurt already finished.")
 		var at_death: Vector2 = level.player.position
 		level.player.use_override = true
-		level.player.input_override = {"direction": 1.0, "jump_pressed": true, "slide_pressed": true}
+		level.player.input_override = {"direction": 1.0, "jump_pressed": true}
 		level.player._physics_process(0.2)
 		check(level.player.position == at_death, "Death does not move the player or buffer a movement action.")
 		level.mobile_input.set_action(&"jump", true)
@@ -81,7 +81,7 @@ func run() -> void:
 		level.mobile_input.clear()
 		check(Input.is_action_pressed(&"move_right"), "Recovery does not synthesize a physical key release.")
 		Input.action_release(&"move_right")
-		check(not level.player.input_override.has("jump_pressed") and not level.player.input_override.has("slide_pressed"), "Death-time input cannot replay after recovery.")
+		check(not level.player.input_override.has("jump_pressed"), "Death-time input cannot replay after recovery.")
 		level.step(0.1)
 		check(level.respawns == 1 and deaths[0] == 1, "The fatal contact cannot request a second restoration.")
 		level.player.position = level.entities["checkpoints"][0].position

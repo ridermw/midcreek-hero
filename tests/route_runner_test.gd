@@ -65,48 +65,13 @@ func run() -> void:
 	for i: int in range(10):
 		stuck.apply(level, DT)
 	check(stuck.failed and stuck.error_message.contains("step 1"), "until_x fails after max_seconds.")
-	var climb := RouteRunner.new([{"hold": ["move_up", "move_right"], "seconds": 0.1}, {"tap": "jump"}, {"hold": ["slide"], "seconds": 0.1}])
+	var climb := RouteRunner.new([{"hold": ["move_up", "move_right"], "seconds": 0.1}, {"tap": "jump"}])
 	climb.apply(level, DT)
 	check(level.player.input_override.get("vertical") == -1.0 and level.player.input_override.get("direction") == 1.0, "move_up sets vertical -1.")
 	for i: int in range(6):
 		climb.apply(level, DT)
 	check(level.action_override.get(&"jump") == true, "A jump tap is also an action press for reseats.")
-	climb.apply(level, DT)
-	check(level.player.input_override.get("slide_pressed") == true, "slide presses on the first frame of a hold.")
-	climb.apply(level, DT)
-	check(not level.player.input_override.has("slide_pressed"), "A held slide is not pressed again every frame.")
-	var slide_runner := RouteRunner.new([
-		{"hold": ["move_right", "slide"], "seconds": 0.5},
-		{"hold": ["move_right", "slide"], "seconds": 0.4},
-		{"wait": 0.1},
-		{"tap": "slide"},
-	])
-	var motor := PlayerMotor.new()
-	slide_runner.apply(level, DT)
-	motor.step(level.player.input_override, true, DT)
-	check(motor.sliding, "Holding slide starts one slide.")
-	for i: int in range(53):
-		slide_runner.apply(level, DT)
-		motor.step(level.player.input_override, true, DT)
-	check(not motor.sliding and motor.velocity.x == PlayerMotor.RUN_SPEED, "Holding slide across route steps does not restart an expired slide.")
-	for i: int in range(6):
-		slide_runner.apply(level, DT)
-		motor.step(level.player.input_override, true, DT)
-	slide_runner.apply(level, DT)
-	motor.step(level.player.input_override, true, DT)
-	check(motor.sliding, "Releasing slide before another tap starts a new slide.")
-	var airborne := RouteRunner.new([{"hold": ["move_right", "slide"], "seconds": 0.05}, {"hold": ["move_right"], "seconds": 1.0}])
-	level.player.grounded = false
-	var pressed_in_air := false
-	for i: int in range(5):
-		airborne.apply(level, DT)
-		pressed_in_air = pressed_in_air or level.player.input_override.has("slide_pressed")
-	check(not pressed_in_air, "A route slide press waits while the hero is in the air.")
-	level.player.grounded = true
-	airborne.apply(level, DT)
-	check(level.player.input_override.get("slide_pressed") == true, "A waiting route slide press happens on landing, even in the next step.")
-	airborne.apply(level, DT)
-	check(not level.player.input_override.has("slide_pressed"), "A landed slide press happens once.")
+	check(not RouteRunner.new([{"hold": ["slide"], "seconds": 0.1}]).error_message.is_empty(), "A route can no longer hold Slide.")
 	check(RouteRunner.new([{"hold": ["move_up"], "until_y": 100, "max_seconds": 1}]).error_message.is_empty(), "until_y is a valid stop condition.")
 	var up := RouteRunner.new([{"hold": ["move_up"], "until_y": 50.0, "max_seconds": 1.0}])
 	level.player.position.y = 80.0

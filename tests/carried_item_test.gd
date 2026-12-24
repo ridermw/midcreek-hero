@@ -46,7 +46,7 @@ func fetch_part() -> void:
 	var left: Vector2 = hands.icon.global_position - level.player.global_position
 	check(right.x > 0.0 and is_equal_approx(right.x, -left.x) and right.y == left.y, "The object turns with the hero.")
 	check(right.y < -16.0 and right.y > -48.0, "The object is held at chest height, whatever the clip.")
-	for clip: StringName in [&"run", &"jump", &"slide", &"climb"]:
+	for clip: StringName in [&"run", &"jump", &"climb"]:
 		hands.pose(1.0, clip)
 		var spot: Vector2 = hands.icon.position
 		check(spot.y < -8.0 and absf(spot.x) < 20.0, "The object stays against the body while %s." % clip)

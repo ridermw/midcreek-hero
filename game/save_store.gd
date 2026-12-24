@@ -5,6 +5,8 @@ const LEVEL_IDS: Array[String] = ["01", "02", "03", "04", "05", "06", "07", "08"
 # The game ends after the last of these.
 const SHIPPED_IDS: Array[String] = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
 const DEFAULT_SETTINGS := {"music_volume": 0.8, "sfx_volume": 0.9}
+# Older saves may carry a Slide setting; it is ignored and not written back.
+const RETIRED_SETTING := "slide"
 const CONTROL_DISPLAYS := ["keyboard", "gamepad", "touch"]
 
 var path: String
@@ -54,6 +56,8 @@ func load_data() -> void:
 			unlocked.append(next)
 	for key: String in data.get("settings", {}):
 		var value: Variant = data["settings"][key]
+		if key == RETIRED_SETTING:
+			continue
 		if key == "control_display":
 			if value is String and value in CONTROL_DISPLAYS:
 				settings[key] = value
@@ -154,7 +158,7 @@ func _is_valid(data: Variant) -> bool:
 		if not data["settings"] is Dictionary:
 			return false
 		for key: Variant in data["settings"]:
-			if key == "control_display":
+			if key == "control_display" or key == RETIRED_SETTING:
 				continue
 			if key not in DEFAULT_SETTINGS or not _is_number(data["settings"][key]):
 				return false

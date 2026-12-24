@@ -64,6 +64,12 @@ func run() -> void:
 		check(preference.stars("01") == 2 and preference.is_unlocked("02"), "Display choice does not reset progress.")
 	if FileAccess.file_exists("user://test-save.corrupt.json"):
 		DirAccess.remove_absolute("user://test-save.corrupt.json")
+	var old_file := FileAccess.open(PATH, FileAccess.WRITE)
+	old_file.store_string('{"version":1,"character":"woman","levels":{"01":{"stars":2,"best_seconds":42}},"unlocked":["01","02"],"settings":{"slide":"shift","music_volume":0.4}}')
+	old_file.close()
+	var slide_save := SaveStore.new(PATH)
+	slide_save.load_data()
+	check(slide_save.stars("01") == 2 and slide_save.is_unlocked("02") and not slide_save.settings.has("slide") and is_equal_approx(float(slide_save.settings["music_volume"]), 0.4), "A save with an old Slide setting opens and the setting is ignored.")
 	var cosmetic_file := FileAccess.open(PATH, FileAccess.WRITE)
 	cosmetic_file.store_string('{"version":1,"character":"woman","levels":{"01":{"stars":2,"best_seconds":42}},"unlocked":["01","02"],"settings":{"control_display":{"bad":true},"music_volume":0.4}}')
 	cosmetic_file.close()
