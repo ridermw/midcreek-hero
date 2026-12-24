@@ -31,6 +31,13 @@ func at(cell: Vector2i) -> void:
 	level.step(DT)
 
 
+func press_b() -> void:
+	level.use_action_override = true
+	level.action_override = {&"interact": true}
+	level.step(DT)
+	level.action_override = {}
+
+
 func strengths(node: Node) -> Array:
 	var found := []
 	for mark: Dictionary in Halo.collect(level):
@@ -85,6 +92,7 @@ func run() -> void:
 	for mark: Dictionary in Halo.collect(level):
 		check(not mark["node"] in level.entities["hazards"], "Hazards never get a halo.")
 	at(Vector2i(12, 2))
+	press_b()
 	check(level.carried_part == "f1" and strengths(part).is_empty(), "A picked up part loses its halo.")
 	check(strengths(rack) == [Halo.USABLE] and targets() == 0, "The rack gets the usable halo once its part is carried.")
 	at(Vector2i(6, 2))
@@ -124,7 +132,7 @@ func run() -> void:
 			check(not (mark["node"] == station and mark["rect"].size.x == 0.0), "Work sites have a visible halo area.")
 	at(Vector2i(6, 18))
 	check(targets() == 1 and strengths(sources[0]) == [Halo.TARGET], "Standing at a resource makes it the one pulse.")
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	level.step(DT)
 	level.action_override = {}
 	level.step(DT)

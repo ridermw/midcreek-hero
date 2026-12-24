@@ -1,6 +1,7 @@
 extends Control
 
 # A drawn phone screen that shows where each touch control lives during play.
+const ControlIcons = preload("res://game/control_icons.gd")
 const SIZE := Vector2(720, 260)
 const LINE := Color(0.55, 0.6, 0.66)
 const TEXT := Color(0.92, 0.96, 0.98)
@@ -11,7 +12,7 @@ func _init() -> void:
 	custom_minimum_size = SIZE
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	accessibility_name = "Touch controls layout"
-	accessibility_description = "Touch the left half of the screen and drag to run or climb, or tap Move to show direction buttons. Jump is at the lower right. Repair and Diagnose appear beside Jump at work sites. The timer and health are at the top center, Tasks is at the top left; Full screen and Pause are at the top right."
+	accessibility_description = "Touch the left half of the screen and drag to run or climb. A, the green button near the right edge, jumps. B, the orange button below and left of A, shows a picture of what it does: pick up, fit, diagnose, repair, switch, connect or exit. The timer and health are at the top center, Tasks is at the top left; Full screen and Pause are at the top right."
 
 
 func _draw() -> void:
@@ -30,14 +31,13 @@ func _draw() -> void:
 	_text(font, Vector2(180, 134), "to run or climb", 20, TEXT)
 	draw_arc(Vector2(180, 196), 40, 0, TAU, 48, Color(TEXT, 0.6), 3.0, true)
 	draw_circle(Vector2(201, 189), 17, Color(TEXT, 0.75))
-	_pill(font, Rect2(16, 204, 92, 40), "Move", false)
 	_pill(font, Rect2(462, 14, 128, 36), "Full screen", false)
 	_pill(font, Rect2(598, 14, 106, 36), "Pause", false)
-	_text(font, Vector2(540, 108), "Repair / Diagnose at work sites", 17, LINE)
-	_pill(font, Rect2(484, 190, 100, 48), "Repair", true)
-	draw_circle(Vector2(646, 190), 50, Color(ACCENT, 0.25))
-	draw_arc(Vector2(646, 190), 50, 0, TAU, 64, ACCENT, 3.0, true)
-	_text(font, Vector2(646, 197), "Jump", 20, TEXT)
+	_text(font, Vector2(540, 108), "B shows what it does now", 17, LINE)
+	ControlIcons.draw_button(self, "wrench", Vector2(560, 212), 32.0, ControlIcons.ORANGE, true, true)
+	_text(font, Vector2(560, 256), "B", 17, TEXT)
+	ControlIcons.draw_button(self, "jump", Vector2(654, 160), 32.0, ControlIcons.GREEN, true, false)
+	_text(font, Vector2(654, 204), "A", 17, TEXT)
 
 
 func _text(font: Font, center: Vector2, text: String, font_size: int, color: Color) -> void:

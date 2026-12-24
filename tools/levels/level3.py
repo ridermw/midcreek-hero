@@ -2,11 +2,6 @@
 
 from tools.levels.layout import Layout, catwalk, ladder_tower, mover_run, pit_run, snag_run, stairs, tray_run
 
-SEQUENCES = {
-    "c2": ["diagnose", "diagnose", "jump"],
-    "o2": ["repair", "diagnose", "jump"],
-    "c4": ["diagnose", "jump", "diagnose"],
-}
 HEADER = {'name': 'Cable Jungle',
  'sla_seconds': 200,
  'par_seconds': 125,
@@ -41,7 +36,7 @@ def build():
     L.route.append({"wait": 0.0})
     L.run_to(L.cx(17))
     L.jump()
-    L.port(28, "A", SEQUENCES["c2"])
+    L.port(28, "A")
     L.ladder(38, 9, 39, 44)
     L.rack(42, 9, "G")
     L.run_to(L.cx(47))
@@ -53,7 +48,7 @@ def build():
     L.tray(84, 90)
     L.rack(96, S, "B", "deliver")
     L.ladder(102, 7, 103, 108)
-    L.port(106, "H", SEQUENCES["o2"], row=7)
+    L.port(106, "H", row=7)
     L.run_to(L.cx(111))
     L.mover(122)
     L.tray(128, 133)
@@ -66,7 +61,7 @@ def build():
     L.mover(x + 18)
     x += 30
     x = catwalk(L, x + 2, 3)
-    L.port(x + 3, "U", SEQUENCES["c4"])
+    L.port(x + 3, "U")
     x += 9
     L.checkpoint(x)
     x = stairs(L, x + 4, 3)

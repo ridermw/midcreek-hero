@@ -26,7 +26,7 @@ func run() -> void:
 		var runner := Runner.new([
 			{"hold": ["move_right"], "until_x": 190, "max_seconds": 3},
 			{"wait": 0.3},
-			{"hold": ["repair"], "seconds": 2.15},
+			{"hold": ["interact"], "seconds": 2.15},
 			{"hold": ["move_right"], "until_x": 360, "max_seconds": 4},
 		])
 		var protected := false

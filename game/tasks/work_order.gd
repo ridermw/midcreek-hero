@@ -54,13 +54,13 @@ func prompt(site: int) -> Dictionary:
 				return _blocked("Connect point %d first" % (unit.next_point + 1))
 			if site == 0 and not _carrying("spool"):
 				return _need("spool")
-			return _action("repair", "press", "Connect cable point %d" % (site + 1))
+			return _action("repair", "press", "Connect cable point %d" % (site + 1), "plug")
 		"assemble_rack":
 			if "chassis" not in unit.installed and not _carrying("chassis"):
 				return _need("chassis")
 			for component: String in ["chassis", "psu", "dimm"]:
 				if component not in unit.installed and _carrying(component):
-					return _action("repair", "press", "Install " + component)
+					return _action("repair", "press", "Install " + component, "hand")
 			for component: String in ["chassis", "psu", "dimm"]:
 				if component not in unit.installed:
 					return _need(component)
@@ -75,28 +75,28 @@ func prompt(site: int) -> Dictionary:
 			if not unit.diagnosed:
 				return _action("diagnose", "press", "Diagnose cooling") if site == 0 else _blocked("Diagnose controller at " + _where(0))
 			if not unit.valve_open:
-				return _action("repair", "press", "Open cooling valve") if site == 1 else _blocked("Open valve at " + _where(1))
+				return _action("repair", "press", "Open cooling valve", "switch") if site == 1 else _blocked("Open valve at " + _where(1))
 			if site != 0:
 				return _blocked("Return to controller at " + _where(0))
 			if not unit.filter_installed:
-				return _action("repair", "press", "Install filter") if _carrying("filter") else _need("filter")
+				return _action("repair", "press", "Install filter", "hand") if _carrying("filter") else _need("filter")
 			return _action("repair", "hold", "Start and verify fan")
 		"contain_leak":
 			if not unit.valve_closed:
-				return _action("repair", "press", "Close leak supply") if site == 0 else _blocked("Close valve at " + _where(0))
+				return _action("repair", "press", "Close leak supply", "switch") if site == 0 else _blocked("Close valve at " + _where(0))
 			if not unit.seal_installed:
 				if site != 0:
 					return _blocked("Install seal at " + _where(0))
-				return _action("repair", "press", "Install seal") if _carrying("seal") else _need("seal")
+				return _action("repair", "press", "Install seal", "hand") if _carrying("seal") else _need("seal")
 			return _action("repair", "hold", "Drain contained leak") if site == 1 else _blocked("Operate drain at " + _where(1))
 		"restore_power":
 			if not unit.isolated:
-				return _action("repair", "press", "Isolate power branch")
+				return _action("repair", "press", "Isolate power branch", "switch")
 			if not unit.fuse_installed:
-				return _action("repair", "press", "Install fuse") if _carrying("fuse") else _need("fuse")
+				return _action("repair", "press", "Install fuse", "hand") if _carrying("fuse") else _need("fuse")
 			if not unit.continuity_passed:
 				return _action("diagnose", "hold", "Test branch continuity")
-			return _action("repair", "press", "Energize power branch")
+			return _action("repair", "press", "Energize power branch", "switch")
 	return _blocked("Unknown work type.")
 
 
@@ -122,7 +122,7 @@ func step(site: int, repair_held: bool, repair_pressed: bool, diagnose_held: boo
 	response["completed"] = done
 	response["prompt"] = prompt(site)
 	if not done and model["intent"] == "hold" and response["prompt"]["action"] == model["action"] and response["prompt"]["text"] == model["text"]:
-		response["prompt"] = ControlPrompt.make(model["action"], "hold", model["text"], "Working...", true)
+		response["prompt"] = ControlPrompt.make(model["action"], "hold", model["text"], "Working...", true, model["icon"])
 	return response
 
 
@@ -236,5 +236,5 @@ func _blocked(message: String) -> Dictionary:
 	return ControlPrompt.make("", "", "", message)
 
 
-func _action(action: String, intent: String, text: String) -> Dictionary:
-	return ControlPrompt.make(action, intent, text)
+func _action(action: String, intent: String, text: String, icon := "") -> Dictionary:
+	return ControlPrompt.make(action, intent, text, "", false, icon)

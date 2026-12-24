@@ -1,0 +1,50 @@
+extends RefCounted
+
+# The pictures on the A and B buttons, drawn with plain shapes so they scale with the button.
+const GREEN := Color(0.24, 0.66, 0.34)
+const ORANGE := Color(0.93, 0.52, 0.16)
+const GRAY := Color(0.42, 0.45, 0.48)
+const INK := Color(1, 1, 1)
+
+
+static func draw_button(canvas: CanvasItem, icon: String, center: Vector2, radius: float, base: Color, enabled: bool, ring: bool) -> void:
+	var fill := base if enabled else GRAY
+	canvas.draw_circle(center, radius, Color(fill, 0.85 if enabled else 0.6))
+	canvas.draw_arc(center, radius, 0.0, TAU, 40, Color(INK, 0.9 if enabled else 0.4), 2.0, true)
+	if ring:
+		canvas.draw_arc(center, radius + 5.0, 0.0, TAU, 40, Color(INK, 0.95 if enabled else 0.4), 2.5, true)
+	draw_icon(canvas, icon, center, radius * 0.62, Color(INK, 1.0 if enabled else 0.55))
+
+
+# The icon fits a square of side 2 * s around the center.
+static func draw_icon(c: CanvasItem, icon: String, o: Vector2, s: float, color: Color) -> void:
+	var w := maxf(2.0, s * 0.18)
+	match icon:
+		"jump":
+			c.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -s), o + Vector2(s * 0.85, -s * 0.1), o + Vector2(-s * 0.85, -s * 0.1)]), color)
+			c.draw_rect(Rect2(o + Vector2(-s * 0.28, -s * 0.15), Vector2(s * 0.56, s * 1.1)), color)
+		"hand":
+			c.draw_rect(Rect2(o + Vector2(-s * 0.7, -s * 0.05), Vector2(s * 1.4, s * 0.95)), color)
+			for i: int in range(4):
+				var x := -s * 0.7 + i * s * 0.4
+				c.draw_rect(Rect2(o + Vector2(x, -s * (0.9 - 0.1 * (i % 2 + (1 if i == 0 or i == 3 else 0)))), Vector2(s * 0.28, s * 1.0)), color)
+		"wrench":
+			c.draw_line(o + Vector2(-s * 0.8, s * 0.8), o + Vector2(s * 0.3, -s * 0.3), color, w * 1.8, true)
+			c.draw_circle(o + Vector2(s * 0.45, -s * 0.45), s * 0.5, color)
+			c.draw_circle(o + Vector2(s * 0.6, -s * 0.6), s * 0.2, Color(0.1, 0.1, 0.1, 0.9))
+		"magnifier":
+			c.draw_arc(o + Vector2(-s * 0.15, -s * 0.15), s * 0.6, 0.0, TAU, 28, color, w * 1.3, true)
+			c.draw_line(o + Vector2(s * 0.28, s * 0.28), o + Vector2(s * 0.9, s * 0.9), color, w * 1.8, true)
+		"switch":
+			c.draw_rect(Rect2(o + Vector2(-s * 0.9, -s * 0.4), Vector2(s * 1.8, s * 0.8)), color, false, w)
+			c.draw_rect(Rect2(o + Vector2(s * 0.0, -s * 0.28), Vector2(s * 0.8, s * 0.56)), color)
+		"plug":
+			c.draw_rect(Rect2(o + Vector2(-s * 0.45, -s * 0.15), Vector2(s * 0.9, s * 0.7)), color)
+			c.draw_rect(Rect2(o + Vector2(-s * 0.3, -s * 0.8), Vector2(s * 0.14, s * 0.65)), color)
+			c.draw_rect(Rect2(o + Vector2(s * 0.16, -s * 0.8), Vector2(s * 0.14, s * 0.65)), color)
+			c.draw_line(o + Vector2(0, s * 0.55), o + Vector2(0, s * 0.95), color, w * 1.5, true)
+		"door":
+			c.draw_rect(Rect2(o + Vector2(-s * 0.55, -s * 0.9), Vector2(s * 1.1, s * 1.8)), color, false, w)
+			c.draw_circle(o + Vector2(s * 0.28, s * 0.05), s * 0.12, color)
+		_:
+			c.draw_circle(o, s * 0.2, color)

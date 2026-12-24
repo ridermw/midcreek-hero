@@ -45,9 +45,30 @@
       vertical: Math.abs(dy) < threshold ? "" : dy < 0 ? "move_up" : "move_down"};
   }
 
-  // Jump never moves or vanishes. Only the work action follows the prompt.
-  function actionVisible(action, prompt) {
-    return action === "jump" || (action === prompt?.action && !prompt.approach);
+  // A and B never move or vanish. Only B's picture and state follow the prompt.
+  function actionVisible(action) {
+    return action === "jump" || action === "interact";
+  }
+
+  const ICONS = {
+    jump: '<path d="M12 20V6M6 12l6-6 6 6"/>',
+    hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V11m0-3a1.5 1.5 0 0 1 3 0v6c0 3-2 5-5 5h-1c-2 0-3-1-4-2.5L5 14.5a1.5 1.5 0 0 1 2.5-1.5L8 14"/>',
+    wrench: '<path d="M14.5 6a4 4 0 0 0 4.7 5L9 21.2a2 2 0 0 1-3-3L16 8a4 4 0 0 0-1.5-2z"/>',
+    magnifier: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5.5 5.5"/>',
+    switch: '<rect x="4" y="8" width="16" height="8" rx="4"/><circle cx="16" cy="12" r="2.2"/>',
+    plug: '<path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+    door: '<path d="M6 21V4h10v17M4 21h16"/><circle cx="13.5" cy="12.5" r=".8"/>',
+    dot: '<circle cx="12" cy="12" r="3"/>',
+  };
+
+  function bModel(prompt) {
+    const b = prompt?.b;
+    return b ? {icon: ICONS[b.icon] ? b.icon : "dot", enabled: b.enabled !== false, hold: !!b.hold, label: b.label || "Nothing to do"}
+      : {icon: "dot", enabled: false, hold: false, label: "Nothing to do"};
+  }
+
+  function iconMarkup(icon) {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[icon] ?? ICONS.dot}</svg>`;
   }
 
   function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false, held = "") {
@@ -76,7 +97,7 @@
     }
   }
 
-  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, renderPrompt, menuStartId, menuStartTarget};
+  if (typeof module !== "undefined") module.exports = {isPhone, TouchState, stickVector, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
   const enabled = isPhone({
     touch: navigator.maxTouchPoints,
@@ -357,35 +378,12 @@
         if (stick?.id === event.pointerId) endStick();
       });
     }
-    // Movement remains operable without performing a drag.
+    // No Move button is drawn. Screen readers still reach these four movement buttons.
     const movement = element("div", "", parent);
-    movement.className = "movement-alternatives";
-    const toggle = element("button", "Move", movement);
-    toggle.type = "button";
-    toggle.className = "movement-alternatives-toggle";
-    toggle.setAttribute("aria-label", "Show movement buttons");
-    toggle.setAttribute("aria-expanded", "false");
-    const alternatives = element("div", "", movement);
-    alternatives.className = "stick-alternatives";
-    alternatives.id = "mobile-movement-buttons";
-    alternatives.hidden = true;
-    toggle.setAttribute("aria-controls", alternatives.id);
-    toggle.addEventListener("click", () => {
-      if (!alternatives.hidden) {
-        for (const [id, action] of activeContacts) {
-          if (!action.startsWith("move_")) continue;
-          activeContacts.delete(id);
-          state.release(id);
-        }
-        for (const action of ["move_left", "move_right", "move_up", "move_down"]) {
-          state.release(`assist-${action}`);
-        }
-      }
-      alternatives.hidden = !alternatives.hidden;
-      toggle.setAttribute("aria-expanded", String(!alternatives.hidden));
-      toggle.setAttribute("aria-label", alternatives.hidden ? "Show movement buttons" : "Hide movement buttons");
-      toggle.textContent = alternatives.hidden ? "Move" : "Hide";
-    });
+    movement.className = "movement-alternatives visually-hidden";
+    movement.setAttribute("role", "group");
+    movement.setAttribute("aria-label", "Movement");
+    const alternatives = movement;
     for (const label of ["Left", "Right", "Up", "Down"]) actionButton("move_" + label.toLowerCase(), label, alternatives);
   }
   function actionButton(action, text, parent) {
@@ -418,7 +416,7 @@
     button.addEventListener("click", event => {
       if (event.detail !== 0 || button.hidden) return;
       resumeAudio();
-      const heldWork = (action === "repair" || action === "diagnose") && model?.prompt?.intent === "hold";
+      const heldWork = action === "interact" && model?.prompt?.intent === "hold";
       if (action.startsWith("move_") || heldWork) {
         const id = `assist-${action}`;
         if (state.pointers.has(id)) state.release(id);
@@ -431,21 +429,28 @@
     return button;
   }
   function updateActions(prompt) {
-    for (const button of controls.querySelectorAll(".action-pad button")) {
-      const action = button.dataset.action;
-      const visible = actionVisible(action, prompt);
-      if (button.hidden === !visible) continue;
-      if (!visible) {
-        // A context change releases the old action without transferring its finger to the new one.
-        for (const [id, original] of activeContacts) {
-          if (original !== action) continue;
-          activeContacts.delete(id);
-          state.release(id);
-        }
-        state.release(`assist-${action}`);
+    const b = bModel(prompt);
+    const jump = controls.querySelector('.action-pad [data-action="jump"]');
+    if (jump) jump.classList.toggle("is-idle", prompt?.a?.enabled === false);
+    const button = controls.querySelector('.action-pad [data-action="interact"]');
+    if (!button) return;
+    const shape = `${b.icon}|${b.hold}|${b.enabled}|${b.label}`;
+    if (button.dataset.shape === shape) return;
+    if (button.dataset.icon !== b.icon) {
+      // A new target never inherits the finger that was on the old one.
+      for (const [id, original] of activeContacts) {
+        if (original !== "interact") continue;
+        activeContacts.delete(id);
+        state.release(id);
       }
-      button.hidden = !visible;
+      state.release("assist-interact");
     }
+    button.dataset.shape = shape;
+    button.dataset.icon = b.icon;
+    button.innerHTML = iconMarkup(b.icon);
+    button.classList.toggle("is-hold", b.hold);
+    button.classList.toggle("is-idle", !b.enabled);
+    button.setAttribute("aria-label", b.label);
   }
   function build() {
     document.body.classList.add("mobile");
@@ -460,8 +465,12 @@
     buildJoystick(controls);
     const actions = element("div", "", controls);
     actions.className = "action-pad";
-    for (const [action, label] of [["jump", "Jump"], ["repair", "Repair"], ["diagnose", "Diagnose"]]) {
-      actionButton(action, label, actions);
+    for (const [action, label] of [["jump", "Jump"], ["interact", "Nothing to do"]]) {
+      const button = actionButton(action, "", actions);
+      button.setAttribute("aria-label", label);
+      button.innerHTML = iconMarkup(action === "jump" ? "jump" : "dot");
+      button.classList.add(action === "jump" ? "button-a" : "button-b");
+      if (action === "interact") button.classList.add("is-idle");
     }
     const toolbar = element("div", "", shell);
     toolbar.className = "play-tools";

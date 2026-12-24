@@ -30,11 +30,10 @@ func run() -> void:
 		# Preserve lift timing while replacing all work inputs with idle time.
 		for i in range(steps.size()):
 			var step: Dictionary = steps[i]
-			if step.get("tap", "") in ["repair", "diagnose"]:
+			if step.get("tap", "") == "interact":
 				steps[i] = {"wait": DT}
 			elif "hold" in step:
-				step.hold.erase("repair")
-				step.hold.erase("diagnose")
+				step.hold.erase("interact")
 				if step.hold.is_empty():
 					steps[i] = {"wait": step.seconds}
 		var runner := Runner.new(steps)
@@ -44,7 +43,7 @@ func run() -> void:
 		level.use_action_override = false
 		level.player.use_override = false
 		await process_frame
-		check(not level.completed and level.hud.prompt.action == "move_up", file + ": arrival offers a choice.")
+		check(not level.completed and level.hud.prompt.action == "interact" and level.hud.prompt_model()["b"]["icon"] == "door", file + ": arrival offers the door on B.")
 		Input.action_press("move_up")
 		await process_frame
 		Input.action_release("move_up")
@@ -105,14 +104,14 @@ func check_recovery() -> void:
 	level.level_path = "res://tests/fixtures/liquid.level"
 	root.add_child(level)
 	Input.action_press("move_right")
-	Input.action_press("repair")
+	Input.action_press("interact")
 	var contact := false
 	for frame in range(150):
 		await physics_frame
 		if level.entities.liquids[0].hit_rect().intersects(level.player.hit_rect()):
 			contact = true
 	Input.action_release("move_right")
-	Input.action_release("repair")
+	Input.action_release("interact")
 	check(contact and level.player.position.x > 416 and level.respawns == 0, "Run through live liquid without dying.")
 	check(not level.player.locked and level.hud.task_lines().is_empty() and level.tasks.completed_ids().is_empty(), "Repair input cannot lock movement or start work.")
 	var spawn: Vector2 = level.checkpoints.spawn_position

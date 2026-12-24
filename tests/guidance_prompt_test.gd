@@ -25,9 +25,9 @@ func run() -> void:
 		hud.set_prompt({"action": "repair", "intent": "hold", "text": "repair", "status": ""})
 		check(hud.prompt_model()["graphic"] == {"shape": "keycap", "label": "E"}, "Keyboard prompt has one graphical keycap.")
 		hud.control_display = "gamepad"
-		check(hud.prompt_model()["graphic"] == {"shape": "button", "label": "X"}, "Gamepad preference resolves the same action to X.")
+		check(hud.prompt_model()["graphic"] == {"shape": "button", "label": "B"}, "Gamepad preference resolves the same action to B.")
 		hud.control_display = "touch"
-		check(hud.prompt_model()["description"] == "Hold Repair to repair", "Touch uses an action name rather than keyboard prose replacement.")
+		check(hud.prompt_model()["description"] == "Hold B to repair", "Touch uses an action name rather than keyboard prose replacement.")
 		hud.set_prompt({"action": "move_right", "intent": "hold", "text": "reach the rack", "status": ""})
 		check(visible_prompt_text(hud) == "→", "Touch steering shows its drag direction without a Hold badge.")
 		hud.set_prompt({"action": "", "intent": "", "text": "", "status": "Bring the PSU"})
@@ -41,8 +41,8 @@ func run() -> void:
 			if rack.kind == "fetch":
 				check(level.hud.prompt_model()["action"] == "" and level.hud.prompt_model()["status"].contains("PSU"), "Missing part preserves its notice, not a misleading repair cue.")
 			if rack.kind == "diagnose_repair":
-				check(level.hud.prompt_model()["action"] == "diagnose" and level.hud.prompt_model()["intent"] == "press", "Diagnosis comes before repair.")
-				level.action_override = {"diagnose": true}
+				check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "magnifier" and level.hud.prompt_model()["intent"] == "press", "Diagnosis comes before repair, both on B.")
+				level.action_override = {"interact": true}
 				level.step(0.01)
 				check(level.hud.prompt_model()["action"] == "" and level.hud.prompt_model()["status"] == "Diagnosing...", "Diagnosis in flight shows status only.")
 				level.action_override = {}
@@ -51,13 +51,13 @@ func run() -> void:
 				check(level.hud.prompt_model()["status"] == "Diagnosing...", "Active diagnosis restores its status after pause or help clears guidance.")
 				level.step(0.9)
 				level.step(0.01)
-				check(level.hud.prompt_model()["action"] == "repair" and level.hud.prompt_model()["intent"] == "hold", "Finished diagnosis offers just hold repair.")
+				check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "wrench" and level.hud.prompt_model()["b"]["hold"], "Finished diagnosis offers just hold B to repair.")
 				level.player.position.x += 64
 				level.step(0.01)
 				check(level.hud.prompt_model()["action"] != "diagnose", "Leaving a diagnosed rack cannot resurrect its authored diagnose cue.")
 				level.player.position = rack.position
 			level.carried_part = rack.task_id
-			level.action_override = {"repair": true}
+			level.action_override = {"interact": true}
 			level.step(0.01)
 			check(level.hud.prompt_model()["held"], "Held repair keeps its cue steady.")
 			level.step(3.0)
@@ -70,11 +70,11 @@ func run() -> void:
 		level.player.position = port.position
 		level.level["header"]["prompts"] = [{"x": floori(port.position.x / 32.0), "task": port.task_id, "action": "repair", "intent": "press", "text": "reseat the cable", "status": ""}]
 		level.step(0.01)
-		check(level.hud.prompt_model()["action"] == "repair", "Idle cable starts with repair.")
-		tap("repair")
-		for action: StringName in port.sequence_for(port.task_id):
-			check(level.hud.prompt_model()["action"] == String(action) and level.hud.prompt_model()["intent"] == "press", "Cable exposes only its current sequence action.")
-			tap(String(action), false)
+		check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "plug", "Idle cable offers B with a plug.")
+		tap("interact")
+		for plug: int in range(2):
+			check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "plug" and level.hud.prompt_model()["intent"] == "press", "Cable asks for B until the third plug.")
+			tap("interact", false)
 		check(level.hud.prompt_model()["action"] == "", "Cable completion immediately clears the last button.")
 		level.action_override = {}
 		level.step(0.01)
@@ -83,12 +83,12 @@ func run() -> void:
 		var panels: Array = level.entities["switches"]
 		level.player.position = panels[1].position
 		level.step(0.01)
-		check(level.hud.prompt_model()["action"] == "repair" and level.hud.prompt_model()["intent"] == "press", "Switch has press intent.")
-		tap("repair")
+		check(level.hud.prompt_model()["action"] == "interact" and level.hud.prompt_model()["b"]["icon"] == "switch" and level.hud.prompt_model()["intent"] == "press", "Switch has press intent.")
+		tap("interact")
 		check(level.hud.prompt_model()["action"] == "" and level.hud.prompt_model()["status"].contains("Wrong order"), "Wrong-order status stays visible without a misleading action.")
 		level.level["header"]["prompts"] = [{"x": floori(panels[0].position.x / 32.0), "task": panels[0].task_id, "action": "repair", "intent": "press", "text": "throw switch 1", "status": ""}]
 		level.player.position = panels[0].position
-		tap("repair")
+		tap("interact")
 		check(level.hud.prompt_model()["action"] == "", "Throwing switch 1 does not resurrect a spatial switch-1 cue.")
 		level._finish()
 		check(level.hud.prompt_model()["action"] == "", "Finishing clears guidance.")

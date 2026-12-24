@@ -132,13 +132,15 @@ async function checkPlayLayout() {
     const safe = document.querySelector("#mobile-shell").getBoundingClientRect();
     const zone = document.querySelector(".stick-zone").getBoundingClientRect();
     const jump = document.querySelector('[data-action="jump"]').getBoundingClientRect();
-    const buttons = [...document.querySelectorAll(".play-tools button, .action-pad button:not([hidden]), .movement-alternatives-toggle")]
+    const interact = document.querySelector('[data-action="interact"]').getBoundingClientRect();
+    const buttons = [...document.querySelectorAll(".play-tools button, .action-pad button:not([hidden])")]
       .filter(b => !b.closest("[hidden]"));
     return {
       viewport: [innerWidth, innerHeight], zoom: visualViewport.scale, game: [game.x, game.y, game.width, game.height],
       bufferAspect: canvas.width / canvas.height,
-      edgeGaps: [zone.left - safe.left, safe.right - jump.right, safe.bottom - jump.bottom],
-      jumpRatio: [jump.width / 60, jump.height / Math.min(56, Math.max(44, innerHeight * .12))],
+      edgeGaps: [zone.left - safe.left, safe.right - jump.right, safe.bottom - interact.bottom],
+      sameSize: [jump.width, jump.height, interact.width, interact.height], aHigher: jump.top < interact.top, bLeft: interact.right < jump.left + 1,
+      moveButton: !!document.querySelector(".movement-alternatives-toggle"),
       unreachable: buttons.filter(b => {
         const r = b.getBoundingClientRect();
         return r.width < 44 || r.height < 44 || r.left < safe.left || r.right > safe.right ||
@@ -153,7 +155,9 @@ async function checkPlayLayout() {
   assert.deepEqual(layout.game, [0, 0, w, h], "Gameplay fills the viewport, including behind safe areas.");
   assert.ok(Math.abs(layout.bufferAspect - w / h) < 0.01, "The render buffer matches the phone aspect without stretching.");
   assert.ok(layout.edgeGaps.every(n => n >= 0 && n <= 20), "The stick zone and Jump hug the safe edges.");
-  assert.ok(layout.jumpRatio.every(n => Math.abs(n - 1.5) < .01), "Jump is 1.5 times the old width and height.");
+  assert.ok(layout.sameSize[0] === layout.sameSize[2] && layout.sameSize[1] === layout.sameSize[3], "A and B are the same size.");
+  assert.ok(layout.aHigher && layout.bLeft, "A sits higher at the right and B sits lower, to its left.");
+  assert.equal(layout.moveButton, false, "There is no Move button.");
   assert.deepEqual(layout.unreachable, [], "All controls remain separate, reachable touch targets inside the safe area.");
   assert.ok(layout.translucent, "The game remains visible through the controls.");
 }
@@ -261,22 +265,19 @@ try {
   assert.equal(await evaluate('document.querySelector("#mobile-prompt").textContent.includes("A / D")'), false, "Mobile prompts do not require a keyboard.");
   await checkPlayLayout();
   await screenshot("phone-gameplay");
-  await tap("#mobile-controls .movement-alternatives-toggle");
-  assert.equal(await evaluate('document.querySelector("#mobile-controls .movement-alternatives-toggle").getAttribute("aria-expanded")'), "true", "The movement alternative opens with a normal touch.");
   await screenshot("phone-move-buttons");
-  const moveRight = await point('#mobile-controls .stick-alternatives [data-action="move_right"]');
-  await cdp("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{...moveRight, id: 1}]});
-  assert.equal(await evaluate('document.querySelector(\'[data-action="move_right"]\').getAttribute("aria-pressed")'), "true", "The revealed direction button holds movement on touch.");
-  await evaluate('document.querySelector("#mobile-controls .movement-alternatives-toggle").click()');
-  assert.equal(await evaluate('document.querySelector(\'[data-action="move_right"]\').getAttribute("aria-pressed")'), "false", "Collapsing the D-pad releases a held direction.");
-  assert.equal(await evaluate('document.querySelector("#mobile-controls .stick-alternatives").hidden'), true, "The direction buttons are hidden after collapsing them.");
-  await cdp("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+  // Screen readers keep movement through the hidden direction buttons.
+  await evaluate('document.querySelector(\'[data-action="move_right"]\').click()');
+  await delay(100);
+  assert.equal(await evaluate('document.querySelector(\'[data-action="move_right"]\').getAttribute("aria-pressed")'), "true", "A screen reader can hold a direction without a Move button.");
+  await evaluate('document.querySelector(\'[data-action="move_right"]\').click()');
+  assert.equal(await evaluate('document.querySelector(\'[data-action="move_right"]\').getAttribute("aria-pressed")'), "false", "A second activation releases the direction.");
   await tap("#mobile-tasks summary");
   await wait('document.querySelector("#mobile-tasks[open]")?.innerText.includes("Repair rack A12")');
   await tap("#mobile-tasks summary");
   await wait('document.querySelector(\'#mobile-prompt [role="status"]\')?.textContent === "Drag right to run right"');
   assert.equal(await evaluate('document.querySelector("#mobile-prompt .hint-visible").textContent'), "", "Steering does not add a visible caption.");
-  assert.deepEqual(await evaluate('[...document.querySelectorAll(".action-pad button:not([hidden])")].map(b => b.dataset.action)'), ["jump"]);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".action-pad button:not([hidden])")].map(b => b.dataset.action)'), ["jump", "interact"]);
   const repeatedMutations = await evaluate(`new Promise(resolve => {
     const node = document.querySelector('#mobile-prompt [role="status"]');
     let count = 0;
@@ -318,13 +319,13 @@ try {
   await cdp("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
   await cdp("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [origin]});
   await moveTouches([right]);
-  await wait('document.querySelector(\'.action-pad [data-action="repair"]:not([hidden])\') !== null');
-  const repair = {...await point('[data-action="repair"]'), id: 2};
+  await wait('document.querySelector(\'.action-pad [data-action="interact"].is-hold:not(.is-idle)\') !== null');
+  const repair = {...await point('[data-action="interact"]'), id: 2};
   await cdp("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [right, repair]});
   await moveTouches([origin, repair]);
   await wait('document.querySelector("#mobile-tasks").textContent.includes("[x] Repair rack A12")');
-  await wait('document.querySelector(\'[data-action="repair"]\').hidden');
-  assert.equal(await evaluate('document.querySelector(\'[data-action="repair"]\').getAttribute("aria-pressed")'), "false", "Finishing a rack releases its context button even before the finger lifts.");
+  await wait('document.querySelector(\'[data-action="interact"]\').classList.contains("is-idle")');
+  assert.equal(await evaluate('document.querySelector(\'[data-action="interact"]\').getAttribute("aria-pressed")'), "false", "Finishing a rack releases its context button even before the finger lifts.");
   await cdp("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
   await evaluate('document.querySelector(\'[data-action="move_up"]\').click()');
   await delay(100);

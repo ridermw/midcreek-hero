@@ -4,7 +4,6 @@ from tools.levels.layout import (
     Layout, arc_run, catwalk, drone_run, ladder_tower, lift_deck, snag_run, stairs, tray_run,
 )
 
-SEQUENCES = {"c3": ["diagnose", "jump", "repair"]}
 HEADER = {'name': 'Outage Night',
  'sla_seconds': 170,
  'par_seconds': 125,
@@ -44,7 +43,7 @@ def build():
     S = L.stand
     L.start()
     L.drone(12)
-    L.port(23, "A", SEQUENCES["c3"])
+    L.port(23, "A")
     L.vent(29)
     L.tray(38, 43)
     L.mover(50)

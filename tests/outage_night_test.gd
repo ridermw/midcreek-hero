@@ -72,14 +72,14 @@ func run() -> void:
 	check(row.size() == 4, "The final task has 4 racks in one row.")
 	for i: int in range(3):
 		level.player.position = row[i].position
-		level.action_override = {&"repair": true}
+		level.action_override = {&"interact": true}
 		for f: int in range(130):
 			level.step(DT)
 	level.action_override = {}
 	level.step(DT)
 	check(not level.tasks.is_done("row"), "3 of 4 racks do not finish the row.")
 	level.player.position = row[3].position
-	level.action_override = {&"repair": true}
+	level.action_override = {&"interact": true}
 	for f: int in range(130):
 		level.step(DT)
 	check(level.tasks.is_done("row"), "All 4 racks finish the row.")

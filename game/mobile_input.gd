@@ -1,6 +1,6 @@
 extends RefCounted
 
-const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"repair", &"diagnose"]
+const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"interact"]
 
 var _held: Dictionary = {}
 var _pending: Dictionary = {}

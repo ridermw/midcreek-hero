@@ -2,7 +2,7 @@ extends RefCounted
 
 const PlayerMotor = preload("res://game/player_motor.gd")
 const ACTIONS: Array[String] = [
-	"move_left", "move_right", "move_up", "move_down", "jump", "repair", "diagnose"
+	"move_left", "move_right", "move_up", "move_down", "jump", "interact"
 ]
 # until_hazard prediction: piles within this range of the hero or the target, for at most 8 s, with 4 px
 # of clearance, and 0.3 s of running after landing.
@@ -226,7 +226,7 @@ func _set_input(level: Object, held: Array, first_frame: bool) -> void:
 			input["jump_pressed"] = true
 	level.player.input_override = input
 	var actions := {}
-	for action: String in ["repair", "diagnose", "jump"]:
+	for action: String in ["interact", "jump"]:
 		if action in held:
 			actions[StringName(action)] = true
 	level.action_override = actions

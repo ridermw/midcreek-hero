@@ -35,9 +35,9 @@ func run() -> void:
 			check(found and main.control_display() == display.to_lower(), "Settings selects " + display)
 		main.set_control_display("gamepad")
 		main.mobile.enabled = false
-		Input.action_press("repair")
-		check(main.control_display() == "gamepad" and Input.is_action_pressed("repair"), "Display choice never switches with, or blocks, real input.")
-		Input.action_release("repair")
+		Input.action_press("interact")
+		check(main.control_display() == "gamepad" and Input.is_action_pressed("interact"), "Display choice never switches with, or blocks, real input.")
+		Input.action_release("interact")
 		main.save.path = "user://missing-guidance-directory/save.json"
 		main.set_control_display("keyboard")
 		check(not main.notice_message.is_empty(), "Failed preference save has a visible warning.")

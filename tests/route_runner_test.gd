@@ -37,7 +37,7 @@ func run() -> void:
 		{"hold": ["move_right"], "seconds": 0.5},
 		{"tap": "jump"},
 		{"hold": ["move_right", "jump"], "until_x": 100.0, "max_seconds": 1.0},
-		{"hold": ["repair"], "seconds": 0.1},
+		{"hold": ["interact"], "seconds": 0.1},
 		{"wait": 0.1},
 	]
 	var runner := RouteRunner.new(steps)
@@ -54,7 +54,7 @@ func run() -> void:
 	check(not level.player.input_override.has("jump_pressed") and level.player.input_override.get("jump_held") == true, "A held jump stays held without a new press.")
 	level.player.position.x = 120.0
 	runner.apply(level, DT)
-	check(level.action_override.get(&"repair") == true, "until_x ends the step when x is reached.")
+	check(level.action_override.get(&"interact") == true, "until_x ends the step when x is reached.")
 	for i: int in range(6):
 		runner.apply(level, DT)
 	check(level.action_override.is_empty() and level.player.input_override.get("direction", 0.0) == 0.0, "wait releases all input.")
@@ -107,10 +107,10 @@ func run() -> void:
 		{"tap": "jump", "wait": 1},
 		{"tap": "jump", "seconds": 2},
 		{"wait": 1, "max_seconds": 5},
-		{"hold": ["repair"], "seconds": 1, "max_seconds": 5},
+		{"hold": ["interact"], "seconds": 1, "max_seconds": 5},
 		{"tap": "jump", "unknown": true},
 		{"wait": 1, "unknown": true},
-		{"hold": ["repair"], "seconds": 1, "unknown": true},
+		{"hold": ["interact"], "seconds": 1, "unknown": true},
 		{"hold": ["move_right"], "until_x": 10, "max_seconds": 1, "unknown": true},
 		{"hold": ["move_up"], "until_y": 10, "max_seconds": 1, "unknown": true},
 		{"hold": ["move_down"], "until_y": 10, "max_seconds": 1, "seconds": 2},
