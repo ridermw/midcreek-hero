@@ -331,6 +331,8 @@ def fire_response_hall():
     layout.exit(64)
     return layout, {"name": "Fire Response Hall", "background": "fire-response-hall",
                     "music": "level4", "par_seconds": 240, "sla_seconds": 480,
+                    "lighting": {"style": "emergency", "lamp_row": 8,
+                                 "lamps": [6, 16, 26, 36, 46, 56, 64]},
                     "tasks": tasks}
 
 
