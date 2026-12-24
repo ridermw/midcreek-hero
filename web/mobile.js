@@ -433,7 +433,8 @@
     button.addEventListener("click", event => {
       if (event.detail !== 0 || button.hidden) return;
       resumeAudio();
-      const heldWork = action === "interact" && model?.prompt?.intent === "hold";
+      const heldWork = action === "interact" &&
+        (model?.prompt?.intent === "hold" || model?.prompt?.b?.hold);
       if (action.startsWith("move_") || heldWork) {
         const id = `assist-${action}`;
         if (state.pointers.has(id)) state.release(id);

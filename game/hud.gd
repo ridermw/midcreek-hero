@@ -288,7 +288,7 @@ func prompt_model() -> Dictionary:
 	if not panel_buttons.is_empty():
 		model["a"] = panel_buttons["a"]
 		var b: Dictionary = panel_buttons["b"]
-		model["b"] = {"icon": b["icon"], "enabled": b["enabled"], "hold": false, "ring": b["ring"], "fill": b["fill"], "label": b["label"]}
+		model["b"] = {"icon": b["icon"], "enabled": b["enabled"], "hold": b.get("hold", false), "ring": b["ring"], "fill": b["fill"], "label": b["label"]}
 		model["status"] = ""
 		model["description"] = "Mini-game. " + String(panel_buttons.get("summary", ""))
 	return model

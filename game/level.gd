@@ -921,7 +921,7 @@ func _step_mini_game(delta: float) -> void:
 	var a_pressed := _action_pressed(&"jump")
 	var b_pressed := _action_pressed(&"interact")
 	var events: Array[String] = mini_game.step(delta, {
-		"a_down": _action_held(&"jump"),
+		"a_down": _action_held(&"jump") or _action_pressed(&"jump"),
 		"a_pressed": a_pressed,
 		"a_released": _released_actions.get(&"jump", false),
 		"b_pressed": b_pressed,

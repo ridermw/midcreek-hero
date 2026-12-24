@@ -44,6 +44,7 @@ var tier: Dictionary = TIERS["03"]
 var _rng := RandomNumberGenerator.new()
 var _until_change := 0.0
 var _tick := 0.0
+var released_after_assistance := false
 
 
 # A seed that depends only on the text, so every platform and every replay gets the same catches.
@@ -68,6 +69,7 @@ func start(tier_name: String, seed_value: int) -> void:
 	done_left = 0.0
 	_until_change = tier["first"]
 	_tick = 0.0
+	released_after_assistance = false
 
 
 # input: a_down, b_down. Returns what happened, for sounds: reel (a tick that speeds up with tension), snap, done.
@@ -89,15 +91,23 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 	var soft := EASED if easier else 1.0
 	var index := 1 if caught else 0
 	if a_down:
+		if easier:
+			released_after_assistance = true
 		tension -= tier["slack"] * delta
 	elif b_down:
-		plug += tier["pull"][index] * delta
-		tension += tier["tight"][index] * soft * delta
-		_tick -= delta
-		if _tick <= 0.0:
-			_tick = lerpf(0.32, 0.1, clampf(tension, 0.0, 1.0))
-			events.append("reel")
+		if easier and not released_after_assistance:
+			tension = maxf(0.0, tension)
+			_tick = 0.0
+		else:
+			plug += tier["pull"][index] * (0.72 if easier else 1.0) * delta
+			tension += tier["tight"][index] * soft * delta
+			_tick -= delta
+			if _tick <= 0.0:
+				_tick = lerpf(0.32, 0.1, clampf(tension, 0.0, 1.0))
+				events.append("reel")
 	else:
+		if easier:
+			released_after_assistance = true
 		tension -= tier["ease"] * delta
 		plug -= tier["slip"] * delta
 		_tick = 0.0
@@ -140,7 +150,7 @@ func shake() -> float:
 func buttons() -> Dictionary:
 	return {
 		"a": {"icon": "slack", "enabled": not done, "ring": "", "fill": 0.0, "label": "Give slack"},
-		"b": {"icon": "reel", "enabled": not done, "ring": "", "fill": 0.0, "label": "Reel in"},
+		"b": {"icon": "reel", "enabled": not done, "hold": true, "ring": "", "fill": clampf(tension, 0.0, 1.0), "label": "Hold to reel"},
 	}
 
 

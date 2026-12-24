@@ -109,6 +109,18 @@ func run() -> void:
 			if "snap" in soft.step(DT, {"b_down": true}):
 				break
 	check(soft.easier and soft.snaps == 3, "Three snaps in a row make it a little easier.")
+	var assisted := started("03", 4)
+	for i: int in range(3):
+		for n: int in range(400):
+			if "snap" in assisted.step(DT, {"b_down": true}):
+				break
+	for i: int in range(1800):
+		assisted.step(DT, {"b_down": true})
+	check(assisted.easier and not assisted.done, "Assistance does not let a continuous B hold complete the cable.")
+	for i: int in range(30):
+		assisted.step(DT, {})
+	play(assisted)
+	check(assisted.done, "After easing, an assisted cable can still be completed.")
 	for g: ReelIn in [hard, soft]:
 		g.caught = false
 		g._until_change = 100.0
@@ -116,6 +128,7 @@ func run() -> void:
 		for i: int in range(30):
 			g.step(DT, {"b_down": true})
 	check(soft.tension < hard.tension, "Eased cables tighten more slowly.")
+	soft.step(DT, {})
 	play(soft)
 	check(soft.done and soft.snaps == 0, "An eased cable can be finished and the count starts again.")
 
