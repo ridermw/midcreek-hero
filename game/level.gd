@@ -22,6 +22,8 @@ const Rack = preload("res://game/entities/rack.gd")
 const BalanceLoad = preload("res://game/mini_games/balance_load.gd")
 const Lift = preload("res://game/entities/lift.gd")
 const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
+const HoldPressure = preload("res://game/mini_games/hold_pressure.gd")
+const LockDown = preload("res://game/mini_games/lock_down.gd")
 const ReelIn = preload("res://game/mini_games/reel_in.gd")
 const MiniGamePanel = preload("res://game/mini_game_panel.gd")
 const Health = preload("res://game/health.gd")
@@ -88,6 +90,7 @@ var _released_actions: Dictionary = {}
 var mini_game: RefCounted = null
 var mini_game_rack: Rack = null
 var mini_game_station: Node2D = null
+var mini_game_site := 0
 var mini_game_port: CablePort = null
 var mini_panel: Node2D
 var avoid_rects_provider: Callable
@@ -719,10 +722,11 @@ func _update_work_interaction(delta: float, feet: Vector2, focus: Node2D) -> voi
 		hud.set_prompt(_level_prompt(feet))
 		return
 	_held_to = target.sites[site] + Vector2(0, -24)
-	if target.order.needs_balance():
+	var kind: String = target.order.game_kind(site)
+	if not kind.is_empty():
 		hud.set_prompt(target.order.prompt(site))
 		if (player.is_on_floor() or is_zero_approx(player.velocity.y)) and _action_pressed(&"interact"):
-			_open_balance_game(target, site)
+			_open_station_game(target, site, kind)
 		return
 	var result: Dictionary = target.order.step(site, _action_held(&"interact"), _action_pressed(&"interact"), _action_held(&"interact"), _action_pressed(&"interact"), delta)
 	player.locked = result["locked"]
@@ -886,10 +890,22 @@ func _open_mini_game(rack: Rack) -> void:
 	sound.emit("diagnose")
 
 
-func _open_balance_game(station: Node2D, site: int) -> void:
-	var game := BalanceLoad.new()
-	game.start(String(station.order.definition["id"]).hash())
+func _open_station_game(station: Node2D, site: int, kind: String) -> void:
+	var id := String(station.order.definition["id"])
+	var seed_value := ReelIn.seed_for(level_path.get_file(), id + "/" + kind)
+	var game: RefCounted
+	match kind:
+		"lock":
+			game = LockDown.new()
+			game.start(seed_value)
+		"pressure":
+			game = HoldPressure.new()
+			game.start(seed_value)
+		_:
+			game = BalanceLoad.new()
+			game.start(id.hash())
 	mini_game_station = station
+	mini_game_site = site
 	_open_panel(game, station.sites[site] + Vector2(0, -48))
 	sound.emit("diagnose")
 
@@ -944,6 +960,7 @@ func _step_mini_game(delta: float) -> void:
 	var b_pressed := _action_pressed(&"interact")
 	var events: Array[String] = mini_game.step(delta, {
 		"a_down": _action_held(&"jump") or _action_pressed(&"jump"),
+		"b_down": _action_held(&"interact") or b_pressed,
 		"a_pressed": a_pressed,
 		"a_released": _released_actions.get(&"jump", false),
 		"b_pressed": b_pressed,
@@ -952,10 +969,12 @@ func _step_mini_game(delta: float) -> void:
 		mini_game_rack.set_faults(mini_game.faults)
 	for event: String in events:
 		match event:
-			"place":
+			"place", "flip":
 				sound.emit("menu_move")
-			"trip":
+			"trip", "slip", "miss":
 				sound.emit("hit")
+			"tick", "bolt":
+				sound.emit("repair_tick")
 			"move":
 				sound.emit("menu_move")
 			"enter", "exit":
@@ -969,11 +988,14 @@ func _step_mini_game(delta: float) -> void:
 	if mini_game.done and mini_game_station != null:
 		var station := mini_game_station
 		_close_mini_game(true)
-		station.order.finish_balance()
+		station.order.finish_game(mini_game_site)
 		station.apply_effects()
 		_refresh_work_sources()
-		_sparks(station.sites[0])
-		if tasks.complete(station.order.definition["id"]):
+		_sparks(station.sites[mini_game_site])
+		if station.order.done:
+			if tasks.complete(station.order.definition["id"]):
+				sound.emit("repair_done")
+		else:
 			sound.emit("repair_done")
 		return
 	if mini_game.done:

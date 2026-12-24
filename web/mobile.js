@@ -71,6 +71,9 @@
     down: '<path d="M6 5l6 6 6-6M6 12l6 6 6-6"/>',
     left: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
     right: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+    up: '<path d="M6 19l6-6 6 6M6 12l6-6 6 6"/>',
+    swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+    stop: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/>',
   };
 
   function bModel(prompt) {
@@ -81,8 +84,8 @@
 
   function aModel(prompt) {
     const a = prompt?.a;
-    return a ? {icon: ICONS[a.icon] ? a.icon : "jump", enabled: a.enabled !== false, ring: a.ring === "extra" ? "extra" : "", label: a.label || "Jump"}
-      : {icon: "jump", enabled: true, ring: "", label: "Jump"};
+    return a ? {icon: ICONS[a.icon] ? a.icon : "jump", enabled: a.enabled !== false, hold: !!a.hold, ring: a.ring === "extra" ? "extra" : "", label: a.label || "Jump"}
+      : {icon: "jump", enabled: true, hold: false, ring: "", label: "Jump"};
   }
 
   function iconMarkup(icon) {
@@ -230,7 +233,7 @@
     return {contexts, blocked};
   }
 
-  if (typeof module !== "undefined") module.exports = {installAudioGuard, isPhone, TouchState, stickVector, relativeRect, actionVisible, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
+  if (typeof module !== "undefined") module.exports = {installAudioGuard, isPhone, TouchState, stickVector, relativeRect, actionVisible, aModel, bModel, iconMarkup, renderPrompt, menuStartId, menuStartTarget};
   if (!root.document) return;
   installAudioGuard(root, root.document);
   const enabled = isPhone({
@@ -551,8 +554,9 @@
     button.addEventListener("click", event => {
       if (event.detail !== 0 || button.hidden) return;
       resumeAudio();
-      const heldWork = action === "interact" &&
-        (model?.prompt?.intent === "hold" || model?.prompt?.b?.hold);
+      const heldWork = action === "interact"
+        ? (model?.prompt?.intent === "hold" || model?.prompt?.b?.hold)
+        : action === "jump" && model?.prompt?.a?.hold;
       if (action.startsWith("move_") || heldWork) {
         const id = `assist-${action}`;
         if (state.pointers.has(id)) state.release(id);
@@ -569,11 +573,12 @@
     const jump = controls.querySelector('.action-pad [data-action="jump"]');
     if (jump) {
       const a = aModel(prompt);
-      const aShape = `${a.icon}|${a.enabled}|${a.ring}|${a.label}`;
+      const aShape = `${a.icon}|${a.hold}|${a.enabled}|${a.ring}|${a.label}`;
       if (jump.dataset.shape !== aShape) {
         jump.dataset.shape = aShape;
         jump.innerHTML = iconMarkup(a.icon);
         jump.classList.toggle("is-idle", !a.enabled);
+        jump.classList.toggle("is-hold", a.hold);
         jump.classList.toggle("ring-extra", a.ring === "extra");
         jump.setAttribute("aria-label", a.label);
       }

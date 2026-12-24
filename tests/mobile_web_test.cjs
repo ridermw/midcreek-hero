@@ -209,7 +209,7 @@ test("dragging a finger between pad directions releases the previous action", ()
 });
 
 test("A and B always stay put and B follows what is nearby", () => {
-  const {actionVisible, bModel, iconMarkup} = require(file);
+  const {actionVisible, aModel, bModel, iconMarkup} = require(file);
   assert.equal(actionVisible("slide"), false, "There is no Slide button.");
   for (const action of ["repair", "diagnose", "move"]) assert.equal(actionVisible(action), false, `No ${action} button.`);
   assert.equal(actionVisible("jump"), true);
@@ -220,6 +220,9 @@ test("A and B always stay put and B follows what is nearby", () => {
   assert.deepEqual(bModel(null), {icon: "dot", enabled: false, hold: false, ring: "", label: "Nothing to do"});
   assert.equal(bModel({b: {icon: "left", enabled: true}}).icon, "left", "Balance the load shows a left arrow on B.");
   for (const icon of ["left", "right"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} arrow has its own picture.`);
+  for (const icon of ["up", "down", "swap", "stop"]) assert.notEqual(iconMarkup(icon), iconMarkup("dot"), `The ${icon} picture is drawn for the cooling and leak games.`);
+  assert.equal(aModel({a: {icon: "up", enabled: true, hold: true}}).hold, true, "Hold the pressure shows A as a held button.");
+  assert.equal(aModel({a: {icon: "swap", enabled: true}}).hold, false);
   assert.equal(bModel({b: {icon: "unknown", enabled: true}}).icon, "dot");
 });
 

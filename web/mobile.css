@@ -53,6 +53,7 @@ body.mobile #canvas { position: fixed; inset: 0; max-width: 100vw; max-height: 1
 #mobile-controls .action-pad svg { width: 62%; height: 62%; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #mobile-controls .action-pad .button-a { right: 0; top: 0; background: rgba(40, 150, 80, .8); border-color: #b9f5c9; }
 #mobile-controls .action-pad .button-b { left: 0; bottom: 0; background: rgba(230, 120, 20, .85); border-color: #ffd9a8; }
+#mobile-controls .action-pad .button-a.is-hold,
 #mobile-controls .action-pad .button-b.is-hold { box-shadow: 0 0 0 5px rgba(255, 255, 255, .85); }
 /* A faint ring means holding does something extra; it fills while the button is held. */
 #mobile-controls .action-pad .ring-extra { box-shadow: 0 0 0 4px rgba(255, 255, 255, .3); }

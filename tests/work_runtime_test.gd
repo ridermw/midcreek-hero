@@ -1,6 +1,8 @@
 extends SceneTree
 
 const LEVEL = preload("res://game/level.tscn")
+const HoldPressure = preload("res://game/mini_games/hold_pressure.gd")
+const LockDown = preload("res://game/mini_games/lock_down.gd")
 var checks := 0
 var failures := 0
 
@@ -47,7 +49,14 @@ func run() -> void:
 		act(level, 24, "interact")
 		act(level, 28, "interact")
 		act(level, 24, "interact")
-		hold(level, 24, "interact", 100)
+		check(level.mini_game is LockDown and not level.tasks.is_done("cool"), "Fitting the filter opens the lock-down panel and does not finish by itself.")
+		play(level)
+		check(level.mini_game == null and level.entities["work"][1].order.unit.filter_installed and not level.tasks.is_done("cool"), "Locking the filter in fits it and the fan still waits.")
+		hold(level, 24, "interact", 200)
+		check(level.mini_game is HoldPressure and not level.tasks.is_done("cool"), "Holding B at the controller opens the pressure panel and never starts the fan.")
+		level.action_override = {}
+		level.step(1.0 / 60.0)
+		play(level)
 		check(level.tasks.is_done("cool"), "Cooling stages complete through level input.")
 		var vent = level.entities["hazards"][0]
 		vent.advance(10.0)
@@ -58,12 +67,13 @@ func run() -> void:
 		act(level, 36, "interact")
 		act(level, 40, "interact")
 		act(level, 40, "interact")
-		hold(level, 44, "interact", 60)
-		var drained: float = level.entities["work"][2].order.unit.drained_seconds
-		act(level, 44, "")
-		check(drained > 0.9 and level.entities["work"][2].order.unit.drained_seconds == drained, "Drain progress survives interruption.")
-		hold(level, 44, "interact", 130)
-		check(not level.entities["liquids"][0].active, "Completed drain disables only its bound liquid.")
+		check(level.mini_game is LockDown, "Fitting the seal opens the lock-down panel.")
+		play(level)
+		check(level.entities["work"][2].order.unit.seal_installed and not level.tasks.is_done("leak"), "Locking the seal in does not finish the leak.")
+		act(level, 44, "interact")
+		check(level.mini_game is HoldPressure and level.entities["liquids"][0].active, "The drain opens the pressure panel while the water stays.")
+		play(level)
+		check(level.tasks.is_done("leak") and not level.entities["liquids"][0].active, "Completed drain disables only its bound liquid.")
 		level.restore_state(before)
 		check(level.entities["liquids"][0].active, "Checkpoint rollback restores dangerous liquid.")
 	level.queue_free()
@@ -152,6 +162,24 @@ func act(level: Node, column: int, action: String) -> void:
 	level.step(1.0 / 60.0)
 	if not action.is_empty():
 		level.action_override = {action: true}
+		level.step(1.0 / 60.0)
+
+
+# Plays the open mini-game like a careful person until it closes.
+func play(level: Node) -> void:
+	level.action_override = {}
+	level.step(1.0 / 60.0)
+	var game: RefCounted = level.mini_game
+	for tick: int in range(1800):
+		if level.mini_game != game:
+			break
+		if game is LockDown:
+			level.action_override = {"interact": game.distance() < 0.1}
+		else:
+			level.action_override = {"jump": game.needle < 0.63, "interact": game.needle > 0.7}
+		level.step(1.0 / 60.0)
+	level.action_override = {}
+	for tick: int in range(40):
 		level.step(1.0 / 60.0)
 
 

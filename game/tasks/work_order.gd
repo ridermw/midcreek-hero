@@ -80,7 +80,7 @@ func prompt(site: int) -> Dictionary:
 				return _blocked("Return to controller at " + _where(0))
 			if not unit.filter_installed:
 				return _action("repair", "press", "Install filter", "hand") if _carrying("filter") else _need("filter")
-			return _action("repair", "hold", "Start and verify fan")
+			return _action("repair", "press", "Start the fan", "switch")
 		"contain_leak":
 			if not unit.valve_closed:
 				return _action("repair", "press", "Close leak supply", "switch") if site == 0 else _blocked("Close valve at " + _where(0))
@@ -88,7 +88,7 @@ func prompt(site: int) -> Dictionary:
 				if site != 0:
 					return _blocked("Install seal at " + _where(0))
 				return _action("repair", "press", "Install seal", "hand") if _carrying("seal") else _need("seal")
-			return _action("repair", "hold", "Drain contained leak") if site == 1 else _blocked("Operate drain at " + _where(1))
+			return _action("repair", "press", "Drain the leak", "switch") if site == 1 else _blocked("Operate drain at " + _where(1))
 		"restore_power":
 			if not unit.isolated:
 				return _action("repair", "press", "Isolate power branch", "switch")
@@ -124,15 +124,47 @@ func step(site: int, repair_held: bool, repair_pressed: bool, diagnose_held: boo
 	return response
 
 
-# The last step of restoring power is a mini-game that the level opens; B alone never finishes it.
-func needs_balance() -> bool:
-	return definition["type"] == "restore_power" and not done and unit.fuse_installed and not unit.energized
+# Some steps are mini-games the level opens, and B alone never finishes them: "lock" fits a part,
+# "pressure" starts the flow and "balance" restores power. Empty when this site has no mini-game to open.
+func game_kind(site: int) -> String:
+	if done or site < 0 or site >= definition["sites"].size():
+		return ""
+	match definition["type"]:
+		"restore_cooling":
+			if not unit.valve_open or site != 0:
+				return ""
+			if not unit.filter_installed:
+				return "lock" if _carrying("filter") else ""
+			return "pressure"
+		"contain_leak":
+			if not unit.valve_closed:
+				return ""
+			if not unit.seal_installed:
+				return "lock" if site == 0 and _carrying("seal") else ""
+			return "pressure" if site == 1 else ""
+		"restore_power":
+			return "balance" if unit.fuse_installed and not unit.energized else ""
+	return ""
 
 
-func finish_balance() -> void:
-	if needs_balance():
-		unit.balance()
-		done = _is_complete()
+# The mini-game for this site was won: the part is fitted, the flow starts or the power comes back.
+func finish_game(site: int) -> void:
+	match game_kind(site):
+		"lock":
+			if definition["type"] == "restore_cooling":
+				unit.install_filter()
+				_consume("filter")
+			else:
+				unit.install_seal()
+				_consume("seal")
+		"pressure":
+			if definition["type"] == "restore_cooling":
+				unit.verify(unit.VERIFY_SECONDS)
+			else:
+				unit.drain(unit.DRAIN_SECONDS)
+		"balance":
+			unit.balance()
+	done = _is_complete()
 
 
 func cancel() -> void:
@@ -175,20 +207,14 @@ func _execute(site: int, delta: float) -> String:
 			if not unit.valve_open:
 				return unit.open_valve()
 			if not unit.filter_installed:
-				var outcome: String = unit.install_filter()
-				if outcome == "installed":
-					_consume("filter")
-				return outcome
-			return unit.verify(delta)
+				return "lock"
+			return "pressure"
 		"contain_leak":
 			if not unit.valve_closed:
 				return unit.close_valve()
 			if not unit.seal_installed:
-				var outcome: String = unit.install_seal()
-				if outcome == "installed":
-					_consume("seal")
-				return outcome
-			return unit.drain(delta)
+				return "lock"
+			return "pressure"
 		"restore_power":
 			if not unit.isolated:
 				return unit.isolate()
