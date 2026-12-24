@@ -94,9 +94,7 @@ func prompt(site: int) -> Dictionary:
 				return _action("repair", "press", "Isolate power branch", "switch")
 			if not unit.fuse_installed:
 				return _action("repair", "press", "Install fuse", "hand") if _carrying("fuse") else _need("fuse")
-			if not unit.continuity_passed:
-				return _action("diagnose", "hold", "Test branch continuity")
-			return _action("repair", "press", "Energize power branch", "switch")
+			return _action("repair", "press", "Balance the load", "switch")
 	return _blocked("Unknown work type.")
 
 
@@ -126,8 +124,19 @@ func step(site: int, repair_held: bool, repair_pressed: bool, diagnose_held: boo
 	return response
 
 
+# The last step of restoring power is a mini-game that the level opens; B alone never finishes it.
+func needs_balance() -> bool:
+	return definition["type"] == "restore_power" and not done and unit.fuse_installed and not unit.energized
+
+
+func finish_balance() -> void:
+	if needs_balance():
+		unit.balance()
+		done = _is_complete()
+
+
 func cancel() -> void:
-	if definition["type"] in ["assemble_rack", "restore_cooling", "restore_power"]:
+	if definition["type"] in ["assemble_rack", "restore_cooling"]:
 		unit.cancel()
 
 
@@ -188,9 +197,7 @@ func _execute(site: int, delta: float) -> String:
 				if outcome == "installed":
 					_consume("fuse")
 				return outcome
-			if not unit.continuity_passed:
-				return unit.test_continuity(delta)
-			return unit.energize()
+			return "balance"
 	return "unknown_task"
 
 

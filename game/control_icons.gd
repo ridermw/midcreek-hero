@@ -73,6 +73,10 @@ static func draw_icon(c: CanvasItem, icon: String, o: Vector2, s: float, color: 
 		"down":
 			for dy: float in [-0.7, 0.0]:
 				c.draw_polyline(PackedVector2Array([o + Vector2(-s * 0.7, s * dy), o + Vector2(0, s * (dy + 0.6)), o + Vector2(s * 0.7, s * dy)]), color, w * 1.3, true)
+		"left", "right":
+			var d := -1.0 if icon == "left" else 1.0
+			c.draw_line(o + Vector2(-s * 0.8 * d, 0), o + Vector2(s * 0.8 * d, 0), color, w * 1.3, true)
+			c.draw_polyline(PackedVector2Array([o + Vector2(s * 0.1 * d, -s * 0.7), o + Vector2(s * 0.8 * d, 0), o + Vector2(s * 0.1 * d, s * 0.7)]), color, w * 1.3, true)
 		"door":
 			c.draw_rect(Rect2(o + Vector2(-s * 0.55, -s * 0.9), Vector2(s * 1.1, s * 1.8)), color, false, w)
 			c.draw_circle(o + Vector2(s * 0.28, s * 0.05), s * 0.12, color)

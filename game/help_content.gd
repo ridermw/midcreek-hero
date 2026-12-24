@@ -119,11 +119,10 @@ static func expansion_pages() -> Array:
 			step(3.0, "primary", 280, 280, valve, Prompt.make("repair", "hold", "operate the drain")),
 			step(1.2, "idle", 280, 280, valve, done),
 		]},
-		{"id": "restore_power", "title": "Restore a power branch", "instructions": "1. Collect the fuse. Press B to isolate the branch.\n2. Press B to install the fuse. Hold B for continuity.\n3. Press B to energize. The green indicator confirms completion.", "steps": [
+		{"id": "restore_power", "title": "Restore a power branch", "instructions": "1. Collect the fuse. Press B to isolate the branch.\n2. Press B to install the fuse, then B again to balance the load.\n3. B sends a block left and A sends it right. Keep both sides even and the power comes back.", "steps": [
 			step(1.2, "primary", 280, 280, cabinet, Prompt.make("repair", "press", "isolate the branch")),
 			step(1.2, "primary", 280, 280, [prop("fuse", 340, "work")], Prompt.make("repair", "press", "install the fuse")),
-			step(1.5, "secondary", 280, 280, cabinet, Prompt.make("diagnose", "hold", "test continuity")),
-			step(1.2, "primary", 280, 280, cabinet, Prompt.make("repair", "press", "energize the branch")),
+			step(1.5, "primary", 280, 280, cabinet, Prompt.make("repair", "press", "balance the load")),
 			step(1.2, "idle", 280, 280, [prop("switch-on", 340)], done),
 		]},
 	]

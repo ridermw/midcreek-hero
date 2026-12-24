@@ -2,6 +2,15 @@
 
 from tools.levels.layout import Layout
 
+# What BalanceLoad.blocks deals for each power job, which is the same every time.
+BALANCE_BLOCKS = {
+    "branch": [2, 1, 3, 2, 1, 3, 2, 1],
+    "yard": [2, 2, 1, 1, 1, 3, 1, 3],
+    "east": [2, 3, 3, 2, 3, 2, 2, 1],
+    "west": [2, 1, 1, 3, 2, 2, 3, 1],
+    "live": [1, 3, 3, 3, 1, 1, 1, 3],
+}
+
 
 class WorkLayout(Layout):
     def __init__(self, width, height=20):
@@ -26,6 +35,21 @@ class WorkLayout(Layout):
             else {"hold": [action], "seconds": seconds}
         )
         self.route.append({"wait": 0.1})
+
+    def balance(self, task):
+        """Open the balance-the-load panel and send each block to the lighter side."""
+        self.route.append({"wait": 0.1})
+        self.route.append({"tap": "interact"})
+        self.route.append({"wait": 0.3})
+        left = right = 0
+        for block in BALANCE_BLOCKS[task]:
+            if left <= right:
+                left += block
+                self.route.append({"tap": "interact"})
+            else:
+                right += block
+                self.route.append({"tap": "jump"})
+            self.route.append({"wait": 0.1})
 
     def climb(self, column, row, up):
         self.go(column)
@@ -163,8 +187,7 @@ def operations_suite():
     layout.go(50)
     layout.action()
     layout.action()
-    layout.action("interact", 1.7)
-    layout.action()
+    layout.balance("branch")
     layout.exit(56)
     return layout, {"name": "Operations Suite", "background": "operations-suite",
                     "music": "level3", "par_seconds": 210, "sla_seconds": 420,
@@ -269,8 +292,7 @@ def loading_yard():
     layout.go(40)
     layout.action()
     layout.action()
-    layout.action("interact", 1.7)
-    layout.action()
+    layout.balance("yard")
     layout.climb(34, low, False)
     layout.exit(56)
     return layout, {"name": "Loading Yard", "background": "loading-yard",
@@ -442,8 +464,7 @@ def rooftop_air_handlers():
     layout.go(62, across_ladder=True)
     layout.action()
     layout.action()
-    layout.action("interact", 1.7)
-    layout.action()
+    layout.balance("east")
     layout.climb(56, low, False)
     layout.exit(66)
     return layout, {"name": "Rooftop Air Handlers", "background": "rooftop-air-handlers",
@@ -482,8 +503,7 @@ def generator_courtyard():
     layout.go(32)
     layout.action()
     layout.action()
-    layout.action("interact", 1.7)
-    layout.action()
+    layout.balance("west")
     for seconds in [2.1, 1.2]:
         layout.climb(34, center, True)
         layout.go(36)
@@ -498,8 +518,7 @@ def generator_courtyard():
     layout.go(36)
     layout.action()
     layout.action()
-    layout.action("interact", 1.7)
-    layout.action()
+    layout.balance("east")
     layout.put(40, low, "E")
     layout.go(40)
     return layout, {"name": "Generator Courtyard", "background": "generator-courtyard",
@@ -658,8 +677,7 @@ def expansion_site():
     layout.go(66)
     layout.action()
     layout.action()
-    layout.action("interact", 1.7)
-    layout.action()
+    layout.balance("live")
     layout.go(70)
     layout.action()
     layout.climb(72, low, False)
