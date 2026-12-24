@@ -33,6 +33,7 @@ func run() -> void:
 	await check_gates()
 	check_inventory_b()
 	await check_route_b()
+	await check_swap_required_b()
 	await check_knock_back_b()
 	await check_gates_b()
 	print("TRAINING_TEST_COMPLETE: %d checks, %d failures" % [checks, failures])
@@ -207,6 +208,40 @@ func check_route_b() -> void:
 		print("TRAINING_B_ROUTE %s seconds=%.2f hits=%d" % [hero, frames / 60.0, level.health.hits_taken])
 		level.queue_free()
 		await process_frame
+
+
+# A player who takes the chassis first must swap it for another part before installing it.
+func check_swap_required_b() -> void:
+	var level := make_level("man", TRAINING_B)
+	var rack: RefCounted
+	for station: Node2D in level.entities["work"]:
+		var order: RefCounted = station.get("order")
+		if order.definition["id"] == "rack":
+			rack = order
+			break
+	check(rack != null, "Training B has a rack station that requires a swap.")
+	if rack == null:
+		level.queue_free()
+		await process_frame
+		return
+	check(rack.collect(0) == "taken", "The chassis-first route collects its chassis.")
+	var blocked: Dictionary = rack.prompt(0)
+	check(blocked["action"].is_empty() and blocked["status"].contains("Swap the chassis"), "The chassis cannot be installed before a swap.")
+	var attempt: Dictionary = rack.step(0, true, true, false, false, 0.1)
+	check(not attempt["completed"] and rack.unit.installed.is_empty(), "The chassis-first path cannot finish the rack without swapping.")
+	check(rack.collect(1) == "swapped" and rack.collect(0) == "swapped", "Collecting another part and returning to the chassis performs a swap.")
+	var state: Dictionary = rack.capture_state()
+	rack.swap_made = false
+	rack.restore_state(state)
+	check(rack.swap_made, "A checkpoint preserves the completed swap.")
+	check(rack.step(0, true, true, false, false, 0.1)["result"] == "installed", "The chassis can be installed after the swap.")
+	for index: int in [1, 2]:
+		rack.collect(index)
+		rack.step(0, true, true, false, false, 0.1)
+	var result: Dictionary = rack.step(0, false, false, true, true, 1.5)
+	check(result["completed"] and rack.done, "The rack completes once all parts are installed and a swap was made.")
+	level.queue_free()
+	await process_frame
 
 
 # The liquid kills at once, as in the real levels; here the hero only goes back to the start of the station.

@@ -16,6 +16,7 @@ var inventory: Inventory
 var unit: RefCounted
 var done := false
 var error_message := ""
+var swap_made := false
 
 
 func _init(task: Dictionary, bag: Inventory) -> void:
@@ -40,7 +41,10 @@ func collect(index: int) -> String:
 	if definition["type"] == "extinguish_fire" and unit.equipped:
 		unit.refill()
 		return "refilled"
-	return inventory.take(resource_id(index))
+	var result := inventory.take(resource_id(index))
+	if result == "swapped" and _requires_swap():
+		swap_made = true
+	return result
 
 
 func prompt(site: int) -> Dictionary:
@@ -58,6 +62,8 @@ func prompt(site: int) -> Dictionary:
 		"assemble_rack":
 			if "chassis" not in unit.installed and not _carrying("chassis"):
 				return _need("chassis")
+			if _requires_swap() and not swap_made and _carrying("chassis"):
+				return _blocked("Swap the chassis for another part first")
 			for component: String in ["chassis", "psu", "dimm"]:
 				if component not in unit.installed and _carrying(component):
 					return _action("repair", "press", "Install " + component, "hand")
@@ -195,11 +201,17 @@ func cancel() -> void:
 
 
 func capture_state() -> Dictionary:
-	return unit.capture_state()
+	var state: Dictionary = unit.capture_state()
+	if _requires_swap():
+		state["swap_made"] = swap_made
+	return state
 
 
 func restore_state(state: Dictionary) -> void:
-	unit.restore_state(state)
+	swap_made = bool(state.get("swap_made", false))
+	var unit_state: Dictionary = state.duplicate()
+	unit_state.erase("swap_made")
+	unit.restore_state(unit_state)
 	done = _is_complete()
 
 
@@ -249,7 +261,7 @@ func _execute(site: int, delta: float) -> String:
 func _is_complete() -> bool:
 	match definition["type"]:
 		"run_cable": return unit.next_point == unit.point_count
-		"assemble_rack": return unit.tested
+		"assemble_rack": return unit.tested and (not _requires_swap() or swap_made)
 		"extinguish_fire": return unit.intensity <= 0.0
 		"restore_cooling": return unit.running
 		"contain_leak": return unit.drained_seconds >= unit.DRAIN_SECONDS
@@ -262,6 +274,10 @@ func _carrying(kind: String) -> bool:
 		if definition["resources"][index]["kind"] == kind:
 			return inventory.carried == resource_id(index)
 	return false
+
+
+func _requires_swap() -> bool:
+	return bool(definition.get("require_swap", false))
 
 
 func _consume(kind: String) -> void:

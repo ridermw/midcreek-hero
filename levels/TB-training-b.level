@@ -161,6 +161,7 @@
       "type": "assemble_rack",
       "required": true,
       "label": "Assemble a rack",
+      "require_swap": true,
       "sites": [
         [
           117,

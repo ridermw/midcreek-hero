@@ -27,7 +27,7 @@ HEADER = {
         {"id": "leak", "type": "contain_leak", "required": True, "label": "Contain a leak",
          "sites": [[78, 18], [84, 18]], "resources": [{"kind": "seal", "cell": [72, 18]}],
          "effect_cells": [[column, 18] for column in range(88, 97)]},
-        {"id": "rack", "type": "assemble_rack", "required": True, "label": "Assemble a rack",
+        {"id": "rack", "type": "assemble_rack", "required": True, "label": "Assemble a rack", "require_swap": True,
          "sites": [[117, 18]],
          "resources": [{"kind": "chassis", "cell": [109, 18]}, {"kind": "psu", "cell": [106, 18]},
                        {"kind": "dimm", "cell": [112, 18]}]},

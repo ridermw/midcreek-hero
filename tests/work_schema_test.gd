@@ -45,6 +45,14 @@ func run() -> void:
 		],
 	}
 	check(schema.validate(rack, level).is_empty(), "Rack declares three unique components.")
+	var swap_rack: Dictionary = rack.duplicate(true)
+	swap_rack["require_swap"] = true
+	check(schema.validate(swap_rack, level).is_empty(), "A rack may require a carried-item swap.")
+	swap_rack["require_swap"] = "yes"
+	check(not schema.validate(swap_rack, level).is_empty(), "A rack swap requirement must be boolean.")
+	var swap_cable: Dictionary = cable.duplicate(true)
+	swap_cable["require_swap"] = true
+	check(not schema.validate(swap_cable, level).is_empty(), "Only a rack may require a carried-item swap.")
 	rack["resources"][2]["kind"] = "psu"
 	check(not schema.validate(rack, level).is_empty(), "Duplicate components cannot substitute for memory.")
 	for kind: String in ["extinguish_fire", "restore_cooling", "contain_leak", "restore_power"]:
