@@ -49,6 +49,13 @@ inside the grid and the strings `action`, `intent` (`press` or `hold`), `text`
 and `status`, plus an optional `task` id. The HUD shows the prompt while the
 player is within 3 columns of `x`, until the linked task is done.
 
+Optional header key `visual_cues`: a boolean, default `false`. When `true` the
+level draws no hint words on the phone or the desktop HUD: no status line, no
+Hold label and no key label. Pictures explain the level instead (halos, the ring
+on B, the part in the hero's hands, a lit machine with the part's picture and
+colour, and a shut exit that opens). The `prompts` stay in the header and are
+still announced to screen readers.
+
 Optional header key `training`: a boolean, default `false`. A training level
 has no clock, no stars and no score. A hit sends the player back to the last
 checkpoint, coolant works at full health, and reaching the exit or pressing

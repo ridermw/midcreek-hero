@@ -3,6 +3,9 @@ extends Node2D
 const REPAIR_SECONDS := 2.0
 const RANGE_X := 40.0
 const SIZE := Vector2(40, 96)
+# The colour of each part's badge. The badge also draws the part's own picture, so the pair
+# is told apart by shape as well as colour.
+const PART_COLORS := {"psu": Color(0.62, 0.78, 0.98), "dimm": Color(0.3, 0.9, 0.5)}
 const FindRedLights = preload("res://game/mini_games/find_red_lights.gd")
 
 var task_id: String = ""
@@ -11,6 +14,8 @@ var repair_seconds: float = REPAIR_SECONDS
 var diagnosed: bool = false
 var part_kind: String = ""
 var done: bool = false
+# True while the hero holds the part this rack takes.
+var lit: bool = false
 var progress: float = 0.0
 var art: RefCounted
 # A diagnose and repair rack is a job in the panel: the red lights still to fix, out of how many.
@@ -75,6 +80,16 @@ func restore_state(state: Dictionary) -> void:
 			progress = 1.0
 
 
+func set_lit(value: bool) -> void:
+	if value != lit:
+		lit = value
+		queue_redraw()
+
+
+func tint() -> Color:
+	return PART_COLORS.get(part_kind, Color(1.0, 0.97, 0.8))
+
+
 func set_done(value: bool) -> void:
 	done = value
 	progress = 1.0 if value else 0.0
@@ -85,6 +100,11 @@ func _draw_badge() -> void:
 	if done:
 		return
 	if kind == "fetch" and art != null and art.has("props", part_kind):
+		if lit:
+			draw_rect(Rect2(-18, -128, 36, 36), tint())
+			draw_rect(Rect2(-16, -126, 32, 32), Color(0.04, 0.07, 0.1, 0.95))
+			draw_texture_rect(art.texture("props", part_kind), Rect2(-14, -124, 28, 28), false)
+			return
 		draw_rect(Rect2(-11, -121, 22, 22), Color(0.04, 0.07, 0.1, 0.85))
 		draw_texture_rect(art.texture("props", part_kind), Rect2(-8, -118, 16, 16), false)
 	elif kind == "diagnose_repair" and not diagnosed:

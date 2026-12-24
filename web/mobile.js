@@ -118,7 +118,7 @@
   function renderPrompt(text, graphic, buttons, model = {}, carry = "", reducedMotion = false, compact = false, announcement = null, standaloneTouch = false, held = "") {
     const steering = compact && model.display === "touch" && model.action?.startsWith("move_");
     const hold = !steering && model.action && model.intent === "hold";
-    const hint = model.approach ? "Approach the work site" : hold ? "Hold" : "";
+    const hint = model.quiet ? "" : model.approach ? "Approach the work site" : hold ? "Hold" : "";
     const description = [model.description, carry, held].filter(Boolean).join(" | ");
     const visibleText = compact
       ? [hint, model.status, carry].filter(Boolean).join(" | ")
@@ -128,7 +128,7 @@
       if (announcement.textContent !== description) announcement.textContent = description;
     } else if (text.getAttribute("aria-label") !== description) text.setAttribute("aria-label", description);
     const glyph = model.graphic;
-    graphic.hidden = !model.action || !glyph || (model.display === "touch" && !standaloneTouch);
+    graphic.hidden = !!model.quiet || !model.action || !glyph || (model.display === "touch" && !standaloneTouch);
     if (!graphic.hidden) {
       graphic.textContent = glyph.label;
       graphic.dataset.shape = glyph.shape;

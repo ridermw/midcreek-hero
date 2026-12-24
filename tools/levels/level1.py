@@ -7,8 +7,9 @@ HEADER = {'name': 'Cold Aisle Onboarding',
  'par_seconds': 120,
  'music': 'level1',
  'background': 'cold-aisle',
+ 'visual_cues': True,
  'prompts': [{'x': 1, 'action': 'move_right', 'intent': 'hold', 'text': 'run right', 'status': ''},
-             {'x': 6, 'action': 'jump', 'intent': 'press', 'text': 'jump cables', 'status': ''},
+             {'x': 6, 'action': 'jump', 'intent': 'press', 'text': 'jump the gap in the floor', 'status': ''},
              {'x': 13, 'task': 'r1', 'action': 'repair', 'intent': 'hold', 'text': 'repair red racks', 'status': ''},
              {'x': 20, 'action': 'jump', 'intent': 'press', 'text': 'jump the open floor tiles', 'status': ''},
              {'x': 34, 'action': 'move_up', 'intent': 'hold', 'text': 'climb the catwalks', 'status': ''},
@@ -27,7 +28,7 @@ def build():
     L = Layout(520)
     S = L.stand
     L.start()
-    L.snag(9)
+    L.pit(9, 11)
     L.rack(15, S, "A")
     L.pit(22, 24)
     L.platform(11, 36, 39)

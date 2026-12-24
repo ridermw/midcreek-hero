@@ -1,5 +1,5 @@
 [
-  {"hold": ["move_right"], "until_x": 214, "max_seconds": 8},
+  {"hold": ["move_right"], "until_x": 228, "max_seconds": 8},
   {"hold": ["move_right", "jump"], "seconds": 0.45},
   {"hold": ["move_right"], "until_x": 458, "max_seconds": 8},
   {"wait": 0.2},
