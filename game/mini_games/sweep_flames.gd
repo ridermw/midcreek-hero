@@ -106,7 +106,7 @@ func step(delta: float, input: Dictionary) -> Array[String]:
 		spraying = false
 		return events
 	var b_down: bool = input.get("b_down", false)
-	_armed_b = _armed_b or not b_down
+	_armed_b = _armed_b or not b_down or input.get("b_pressed", false)
 	var hold := b_down and _armed_b
 	if input.get("a_pressed", false):
 		pressed_any = true

@@ -181,6 +181,12 @@ func run() -> void:
 	held_open.step(DT, {"b_down": true})
 	check(held_open.pressed_any and held_open.spraying, "It sprays after a release.")
 
+	var quick_press := Game.new()
+	quick_press.start(7)
+	quick_press.step(DT, {"b_down": true})
+	quick_press.step(DT, {"b_down": true, "b_pressed": true})
+	check(quick_press.pressed_any and quick_press.spraying, "A fresh B press arms spray even if no up sample reaches the panel.")
+
 	var one := job(3)
 	var two := job(3)
 	var same := true
